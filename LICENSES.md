@@ -1,0 +1,55 @@
+# LICENSES
+
+This project is an **original** work. It is inspired by the 1991 game *Mad TV* only in the sense of
+unprotected game-design ideas (genre, loop, mechanics). No copyrighted artwork, audio, text,
+character names, logos, or program titles from any existing product are used.
+
+## Own code
+
+- Project licence: see `LICENSE` (GPL-3.0-or-later, as established in the initial commit).
+- All simulation source in `src/` is written for this project.
+
+## TVTower (https://github.com/TVTower/TVTower)
+
+- **Source code licence:** custom restricted zLib/libpng-style licence. Terms observed on the
+  repository: (1) origin must not be misrepresented, (2) altered versions must be marked, (3) the
+  licence notice must be distributed, (4) **commercial use requires explicit permission of the
+  authors**.
+- **Consequence for this project: no TVTower source code, database content, or assets are
+  ported, translated, copied, or adapted.** The decision (see `ARCHITECTURE.md`) is an independent
+  TypeScript simulation engine. Only *design-level concepts* that are not copyrightable were
+  considered, and the public documentation (MIT) was used as the only reading material.
+- TVTower is written in BlitzMax/Lua; a port would additionally have required a C/BlitzMax
+  toolchain, which conflicts with the offline-PWA target.
+
+## TVTower Documentation (https://github.com/TVTower/Documentation)
+
+- **MIT licence.** Read for concepts (entity names, target-group modelling, effect/trigger
+  design). No text is copied into this repository; findings are paraphrased in
+  `references/tvtower/source-analysis/` and `RESEARCH.md`.
+
+## Third-party npm dependencies
+
+Dependencies are added only with permissive licences (MIT / BSD / Apache-2.0 / ISC / 0BSD / Python-style)
+or licences compatible with GPL-3.0 distribution. `npm run audit:licenses` (see `package.json`)
+checks the installed tree and fails on unknown or copyleft-incompatible runtime licences.
+Dev-only tools (Vitest, Playwright, ESLint) are not shipped to players.
+
+## Fonts, art, audio
+
+- Fonts: system font stack only until an open-licensed pixel font (OFL, e.g. a `0Yubiwaku`-class
+  font) is added; OFL files will carry their licence text in `public/assets/fonts/`.
+- Artwork: original pixel art created for this project, or CC0/CC-BY assets with attribution in
+  `public/assets/CREDITS.md`.
+- Audio: original or CC0/CC-BY, same attribution rule.
+
+## Reference material
+
+- `references/` contains **links and our own notes only**. No copyrighted screenshots, manual
+  scans, or game assets are stored. See `SOURCE_REGISTER.md` for the fetch audit trail.
+
+## Trademarks
+
+*Mad TV*, *TVTower*, Rainbow Arts, Thalion and all other names are property of their owners and are
+used here only for identification and commentary. The product name of this project may need to
+change before public release if "MadTV" creates trademark risk; tracked in `TODO.md`.

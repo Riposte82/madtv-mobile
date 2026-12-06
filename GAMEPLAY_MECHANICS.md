@@ -1,0 +1,142 @@
+# GAMEPLAY_MECHANICS — our concrete specifications
+
+These are **original designs**. They are informed by the mechanics described in
+`ORIGINAL_GAME_ANALYSIS.md` but every formula, name and constant is ours, chosen so the model is
+explainable, deterministic and tunable by automated runs.
+
+Conventions: one in-game day = 24 simulated hours. The **programming window** is 06:00–23:00
+(17 hours of clock, of which the station must fill its *required* hours). A tick is 5 simulated
+minutes. All randomness comes from the seeded PRNG; identical seed + identical commands ⇒ identical
+state.
+
+---
+
+## 1. Time and pacing
+
+- Tick = 5 in-game minutes. Speed multiplier scales real time per tick (pause / 1× / 2× / 4× / 8×).
+- At 1× one in-game day takes about 8 real minutes; at 8× about 1 minute. Simulation pauses when the
+  page is backgrounded (visibility change) and on manual pause.
+- Week = 7 days. Season = 4 in-game weeks per quarter; year = 16 weeks (keeps a year playable in
+  automated runs).
+- Day resolution happens at 00:00: audiences settle, contracts are judged, money moves, rivals act,
+  fatigue decays.
+
+## 2. Content catalogue (≥1000 titles, procedural, original)
+
+Generated at startup from the seed. Each title has:
+
+| Field | Notes |
+| --- | --- |
+| `id` | Stable hash of the generated attributes, so saves stay small. |
+| `title`, `originalTitle` | Generated from original name parts (word lists written for this project). German-first with English equivalents. |
+| `genre` | action, comedy, drama, thriller, horror, sci-fi, children, documentary, news, sports, talk, gameshow, reality, music, culture, science, series. |
+| `productionYear`, `country` | Affects licence price and audience fit. |
+| `quality` | 1–100. |
+| `popularity` | 0–100, drifts with genre popularity over time. |
+| `targetSegments` | Weighted subset of the 8 segments (see §3). |
+| `ageRating` | 0/6/12/16 — constrains which slots/segments can be targeted. |
+| `durationMin` | 20–180; drives slot length. |
+| `licenceType` | `exclusive` / `non-exclusive` / `daypart-only`; `licenceWeeks` remaining once bought. |
+| `licenceCost`, `perBroadcastCost` | Derived from quality × popularity × genre demand × rarity. |
+| `broadcastCount`, `lastBroadcastDay`, `fatigue` | Runtime state. |
+
+Determinism rule: catalogue generation reads **only** the seed and its own word lists — never the
+clock, never the UI, never `Math.random`.
+
+## 3. Audience segments
+
+Eight segments, each with a share of the total population and a time-of-day/day-of-week availability
+curve:
+
+`children`, `teens`, `youngAdults`, `families`, `workers`, `seniors`, `sportsFans`, `cultureFans`.
+
+Audience for a broadcast is computed **per segment** and summed, so a contract demanding "families
+≥ 400k" can fail even when total viewership is high.
+
+## 4. Audience formula (explainable, no hidden randomness)
+
+For a broadcast of programme `p` in slot `s` on station `k`:
+
+```
+reach(k)            = baseCoverage * transmitterLevel(k) * (1 + reputationBonus(k))
+slotFit(s, segment) = daypartCurve(segment, s.start, weekday)          # 0..1
+appeal(p, segment)  = genreAffinity(p.genre, segment)                  # 0..1
+                     * (0.5 + 0.5 * p.quality / 100)
+                     * (0.6 + 0.4 * p.popularity / 100)
+freshness           = decay(p.fatigue)                                 # 1 → 0.35 floor
+competition         = 1 / (1 + rivalDraw(k, s, p.genre))               # rivals airing a rival genre
+repetition          = 1 / (1 + 0.15 * p.broadcastCount)
+viewers(segment)    = reach(k) * slotFit * appeal * freshness
+                     * competition * repetition * segment.population
+```
+
+- `fatigue` increases by a fixed amount per broadcast of the same title and decays slowly on days
+  without broadcast. This is the rotation pressure.
+- `rivalDraw` counts rival broadcasts in the same daypart whose genre competes for the same segments.
+- Every factor is exposed by the engine as a **forecast** object so the UI can say *why* a slot is
+  predicted to perform — required by the spec ("explainable, forecastable, not random").
+- Market shares across all stations are normalised per daypart so total viewership is conserved
+  (sum of shares = 1 per slot); absolute numbers scale with coverage.
+
+## 5. Schedule
+
+- Each station has `channelCount` channels (starts at 2) and must fill `requiredHoursPerDay`
+  (starts at 7) of programming hours.
+- Slots are 30-minute grid cells; a programme occupies `ceil(duration/30)` cells, snapped to the grid
+  with padding loss recorded.
+- Unfilled required hours incur a penalty: reduced reputation growth and a fixed "dead air" cost.
+- Interaction: **tap-to-select then tap-to-place** (primary, reliable on a phone) *and* drag-and-drop
+  (secondary). Both must work; drag must not break scrolling.
+
+## 6. Advertising contracts
+
+| Field | Meaning |
+| --- | --- |
+| `advertiser`, `category` | Original fictional brands. |
+| `payment` | Paid per qualifying broadcast. |
+| `requiredViewers` | Threshold that a single broadcast must exceed. |
+| `targetSegments` + `minShare` | Demographic requirement. |
+| `requiredBroadcasts`, `deadlineDay` | Volume and time constraint. |
+| `penalty` | Charged if the deadline passes without fulfilment. |
+| `restrictions` | e.g. not on children's programming, not in prime time, age-rating cap. |
+
+Judgement at day resolution: a broadcast qualifies if it meets the threshold, demographic share and
+restrictions. Failing a deadline costs the penalty and reputation. Contracts are offered by
+advertiser AI that reacts to the player's reputation and market share.
+
+## 7. Economy
+
+- **Income:** ad payments, plus (later milestones) sponsorship and production revenue.
+- **Costs:** licence fees, per-broadcast fees, staff salaries, building/upkeep, transmitter upkeep,
+  loan interest.
+- **Loans:** available up to a valuation-based limit; interest is charged weekly; overdue loans raise
+  bankruptcy risk.
+- **Valuation** = f(cash, reputation, audience share, assets) — displayed as the player's score.
+- **Bankruptcy:** cash < 0 for two consecutive day resolutions with no available credit ⇒ game over.
+- Cultural/culture-genre programming yields reputation but weak ad income: the economy must keep this
+  tension alive (enforced by low `genreAffinity` for advertisers, not by an arbitrary rule).
+
+## 8. Rival AI (≥3 stations in the full game; ≥1 in M2)
+
+Deterministic heuristics, same rules and costs as the player:
+
+- **Aggressor:** buys aggressively, outbids for prime rights, targets big-brand contracts.
+- **Specialist:** focuses on a genre/segment niche, ignores bidding wars, high margins.
+- **Builder:** invests early in coverage/expansion, weaker short-term, stronger late.
+
+Each rival runs the same audience/economy functions. Rival actions are deterministic given the seed
+and are logged, so balance runs are reproducible.
+
+## 9. Progression
+
+Reputation tiers unlock: better licences, bigger contracts, more channels, transmitter levels,
+satellite coverage. Historic progression (new genres, new advertiser categories) arrives in later
+milestones as catalogued content packs generated from the same seeded system.
+
+## 10. Balancing method
+
+Automated harness runs ≥365 in-game days per seed across several seeds with a scripted "reasonable
+player" policy, reporting: cash curve, audience share, contract fulfilment rate, bankruptcy rate,
+genre mix. Targets: a competent policy survives year 1; an idle policy goes bankrupt; no single genre
+dominates >40% of audience share at equilibrium. Reports are written to `artifacts/balance/` and
+summarised in `TEST_RESULTS.md`.
