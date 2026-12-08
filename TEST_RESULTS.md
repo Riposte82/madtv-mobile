@@ -38,6 +38,52 @@ session transcript; this file summarises exit statuses and notable findings.
 | engine-hygiene.test.ts | 1 | no Math.random/Date/DOM/require in src/engine |
 
 ### Not yet run
-- `npm run test:balance` — `tests/balance/` not written yet (next milestone).
 - `npm run audit:licenses` — `scripts/audit-licenses.mjs` missing.
 - `npm run build` / `npm run test:e2e` — no UI yet.
+
+## 2026-12-08 increment: balance harness + normalised market share fix
+
+### `npm run test:balance` (vitest, vitest.balance.config.ts)
+- **5/5 passed, exit 0**, ≈ 1.7 s. Targets per GAMEPLAY_MECHANICS.md §10:
+  - Competent policy survives year 1 on all 5 seeds (alpha…echo): survived,
+    0 failed contracts, fulfilment rate 1.0, 282 contracts fulfilled on alpha.
+  - Idle policy goes bankrupt on day 175 on both seeds (matches the
+    250k cash / ≈1.4k daily burn / 3-day grace prediction), well before year end.
+  - No genre exceeds the 40% equilibrium audience-share cap: worst observed
+    12.1% (comedy, seed alpha); genre mix well spread over 15 genres.
+  - Artifact written to `artifacts/balance/balance-report.json` (gitignored);
+    event capture is lossless (`eventTruncationDays = 0` on all runs).
+
+### Engine bug found via harness: `DayReport.marketShare` could exceed 1
+- The harness artifact showed `marketShareEquilibriumAvg` up to **5.6** (560%).
+- Root cause: `resolveDay` computed `report.viewers / TOTAL_POPULATION`, but
+  `report.viewers` sums `totalViewers` over all broadcasts of the day;
+  programme audiences overlap, so the sum is not a population share.
+- Fix (matches the documented intent, GAMEPLAY_MECHANICS.md "market shares …
+  normalised per daypart"): `resolveDay` now accumulates per-station,
+  per-daypart viewers via `resolveBroadcasts` and computes the player's share
+  as the average of per-daypart `player / sum(stations)` shares, skipping
+  dayparts with zero total viewership. The share is now bounded in [0, 1] and
+  station shares sum to 1 per daypart.
+- New unit tests in `tests/sim.test.ts`: zero share when nobody aired; share
+  within (0, 1] for a busy schedule. No existing test asserted the old
+  semantics.
+
+### Verification after the fix
+- `npm run typecheck` — **exit 0**.
+- `npm run test` — **13 files / 74 tests passed, exit 0** (includes the two
+  new market-share tests; suite now also picks up `tests/balance/balance.test.ts`).
+- `npm run test:balance` — **5/5 passed, exit 0**; regenerated artifact shows
+  `marketShareEquilibriumAvg = 1` on all competent seeds.
+
+### Balance observations (not §10 violations, recorded for tuning)
+- **All three rivals go bankrupt on day ≈175 on every seed**, identical to the
+  idle-player trajectory: rivals fill only to the 14 required live cells, so
+  they still pay dead-air penalties for the remaining ≈40 cells, and their
+  contract revenue does not cover the burn. Consequence: the equilibrium
+  market-share average is 1.0 simply because no rival is alive after day 311
+  (the normalisation itself is correct — verified with a diagnostic run).
+  Rival economy sustainability needs tuning in a later milestone.
+- A competent policy grows cash to ≈2.5M by day 400 (offer supply of ≈3 per
+  4 days is the throughput bottleneck). Left as-is; difficulty tuning is a
+  documented follow-up.

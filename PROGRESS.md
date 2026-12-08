@@ -5,7 +5,7 @@
 - Design documents: `GAME_DESIGN.md`, `GAMEPLAY_MECHANICS.md`, `MASTER_SPEC.md`, `ARCHITECTURE.md`, `SOURCE_REGISTER.md`, `ORIGINAL_GAME_ANALYSIS.md`, `VISUAL_REFERENCE.md`.
 - Decision: original game only, no TVTower code port (licence incompatible with the project's original-asset rule). German-first, English-localizable, offline PWA.
 
-## Milestone 2: Toolchain and deterministic simulation engine (implemented, verified, awaiting commit)
+## Milestone 2: Toolchain and deterministic simulation engine (committed)
 - TypeScript strict (noUncheckedIndexedAccess), React 18, Vite 5, Vitest 2.1.4, Playwright configured. `npm run typecheck` passes.
 - Engine modules under `src/engine/` (pure, deterministic, UI-free):
   - `config.ts` — balance constants, 8 audience segments, channel/contract/loan limits.
@@ -27,12 +27,39 @@
 - `npm run typecheck` → exit 0
 - `npm run test` → 12 files, 67 tests passed, exit 0
 
+## Milestone 3: Balance harness + normalised market share (implemented, verified)
+- `tests/balance/policy.ts` — scripted "competent player" policy (fatigue-aware,
+  genre-capped schedule rebuild every 7 days, forecast-driven contract signing
+  with 1.35 margin, emergency loans) plus an idle policy; lossless per-day event
+  capture via stable `dayResolved` BusEvent references.
+- `tests/balance/balance.test.ts` — 5 tests validating GAMEPLAY_MECHANICS.md §10
+  (competent survives year 1 on 5 seeds, market actually used, no genre > 40%
+  equilibrium share, idle bankrupts well before year end) and writes
+  `artifacts/balance/balance-report.json` (gitignored).
+- Engine fix found via the harness: `DayReport.marketShare` previously divided
+  the day's summed (overlapping) broadcast viewers by `TOTAL_POPULATION` and
+  could exceed 1 (observed 5.6). `resolveDay` now accumulates per-station,
+  per-daypart viewers and reports the player's average per-daypart share of
+  summed station viewership, bounded in [0, 1] per GAMEPLAY_MECHANICS.md.
+  Two new unit tests in `tests/sim.test.ts` cover the new semantics.
+- §10 evidence: competent survives all 5 seeds (282 fulfilled / 0 failed on
+  alpha); idle bankrupts day 175 on both seeds; worst genre share 12.1%.
+- Observations recorded in TEST_RESULTS.md for later tuning: all rivals go
+  bankrupt ≈ day 175 on every seed (dead-air burn without contract income), so
+  equilibrium market share is 1.0 because no rival survives; competent-policy
+  cash grows to ≈ 2.5M by day 400 (offer supply is the bottleneck).
+
+## Verified commands (this increment)
+- `npm run typecheck` → exit 0
+- `npm run test` → 13 files, 74 tests passed, exit 0
+- `npm run test:balance` → 5/5 passed, exit 0
+
 ## Known gaps
 - `npm run audit:licenses` references `scripts/audit-licenses.mjs`, which does not exist yet.
-- `npm run test:balance` expects `tests/balance/`, which does not exist yet (next milestone).
+- Rival economy does not sustain rivals past ≈ day 175 (tuning milestone).
 - No UI yet: React screens, IndexedDB persistence, PWA service worker, Playwright e2e are outstanding.
 
 ## Next
-1. Balance harness (`tests/balance/`) with `npm run test:balance`.
-2. Add `scripts/audit-licenses.mjs` or adjust the script.
-3. React UI vertical slice: schedule editor, licence market, contracts, finance, touch controls; then persist (IndexedDB) and PWA shell.
+1. Add `scripts/audit-licenses.mjs` or adjust the script.
+2. React UI vertical slice: schedule editor, licence market, contracts, finance, touch controls; then persist (IndexedDB) and PWA shell.
+3. Tune rival economy so competitors remain viable through year 1+.

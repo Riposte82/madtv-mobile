@@ -56,6 +56,28 @@ describe('sim: clock and day resolution', () => {
     expect(state.day).toBe(4);
     expect(state.offers.length).toBeGreaterThan(0);
   });
+
+  it('reports zero market share when no station has aired anything', () => {
+    const state = createGame('sim-share-empty');
+    advanceTicks(state, CELLS_PER_DAY);
+    expect(state.reports[0]!.marketShare).toBe(0);
+  });
+
+  it('keeps the normalised player market share within [0, 1] for a busy schedule', () => {
+    const state = createGame('sim-share-busy');
+    // Fill both channels across the whole day; overlapping durations may
+    // reject some placements, which is fine for this assertion.
+    for (const channel of [0, 1]) {
+      for (let cell = 0; cell < CELLS_PER_DAY; cell += 1) {
+        applyCommand(state, { type: 'placeProgramme', programmeId: freeProgrammeId(state), channel, cell });
+      }
+    }
+    advanceTicks(state, CELLS_PER_DAY);
+    const report = state.reports[0]!;
+    expect(report.viewers).toBeGreaterThan(0);
+    expect(report.marketShare).toBeGreaterThan(0);
+    expect(report.marketShare).toBeLessThanOrEqual(1);
+  });
 });
 
 describe('sim: commands', () => {

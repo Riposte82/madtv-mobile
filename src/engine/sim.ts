@@ -7,6 +7,7 @@ import {
   CELLS_PER_DAY,
   COVERAGE_PER_CHANNEL,
   CONTRACT_OFFER_MIN_DAY,
+  DAYPARTS,
   GENRES,
   MAX_CHANNELS,
   RIVAL_STYLES,
@@ -30,7 +31,7 @@ import { acquireLicence, acquisitionCost, canBroadcastLicence, checkExpiries, is
 import { runRivalTurn } from './rivals';
 import { blockAt, blocksInSchedule, canPlaceAt, cellsForDuration, clearRange, liveCellsPerDay, placeProgramme, resizeSchedule } from './schedule';
 import { hashSeed } from './rng';
-import type { AudienceSegmentResult, Command, CommandError, CommandResult, DayReport, GameState, Genre, Station } from './types';
+import type { AudienceSegmentResult, Command, CommandError, CommandResult, DayReport, DaypartId, GameState, Genre, Station } from './types';
 
 export { forecast };
 
@@ -44,6 +45,11 @@ const GENRE_POP_DRIFT = 0.01;
 const REPUTATION_MAX = 100;
 const REF_VIEWERS_BASE = 80_000;
 const REF_VIEWERS_PER_REPUTATION = 1_200;
+
+const DAYPART_INDEX: Record<DaypartId, number> = {} as Record<DaypartId, number>;
+for (const [index, part] of DAYPARTS.entries()) {
+  DAYPART_INDEX[part.id] = index;
+}
 
 function makeStation(id: number, name: string, isPlayer: boolean, style: Station['style']): Station {
   return {
@@ -136,7 +142,12 @@ function resolveContractsFor(
   }
 }
 
-function resolveBroadcasts(state: GameState, station: Station, report: DayReport | null): void {
+function resolveBroadcasts(
+  state: GameState,
+  station: Station,
+  report: DayReport | null,
+  daypartViewers: number[] | null,
+): void {
   for (const block of blocksInSchedule(station.schedule)) {
     const programme = state.catalogue[block.programmeId];
     if (!programme || !canBroadcastLicence(state, station.id, programme)) continue;
@@ -151,6 +162,10 @@ function resolveBroadcasts(state: GameState, station: Station, report: DayReport
     const audience = broadcastAudience(state, station, programme, daypart, sameDayCount);
     programme.broadcastCount += 1;
     if (report) report.viewers += audience.totalViewers;
+    if (daypartViewers) {
+      const index = DAYPART_INDEX[daypart];
+      if (index !== undefined) daypartViewers[index] = (daypartViewers[index] ?? 0) + audience.totalViewers;
+    }
     emit(state, {
       type: 'broadcastCompleted',
       stationId: station.id,
@@ -206,14 +221,37 @@ function driftGenrePopularity(state: GameState): void {
   }
 }
 
+// Average of the player's per-daypart shares of summed station viewership.
+// report.viewers sums overlapping programme audiences, so it must not be
+// divided by TOTAL_POPULATION; normalising per daypart keeps the share in
+// [0, 1] and the station shares summing to 1 (GAMEPLAY_MECHANICS.md).
+function normalizedMarketShare(
+  playerDaypartViewers: readonly number[],
+  allStationsDaypartViewers: readonly (readonly number[])[],
+): number {
+  let shareSum = 0;
+  let counted = 0;
+  for (let i = 0; i < playerDaypartViewers.length; i += 1) {
+    let total = 0;
+    for (const stationViewers of allStationsDaypartViewers) {
+      total += stationViewers[i] ?? 0;
+    }
+    if (total <= 0) continue;
+    shareSum += (playerDaypartViewers[i] ?? 0) / total;
+    counted += 1;
+  }
+  return counted > 0 ? shareSum / counted : 0;
+}
+
 // Full day resolution in a fixed, deterministic order:
 // broadcasts -> costs/loans -> contract deadlines -> licence expiry -> fatigue
 // decay -> genre drift -> offer refresh -> rival turns -> report -> bankruptcy.
 export function resolveDay(state: GameState): void {
   const report: DayReport = { day: state.day, viewers: 0, marketShare: 0, adRevenue: 0, costs: 0, profit: 0, cash: 0 };
+  const viewersByStation: number[][] = state.stations.map(() => new Array<number>(DAYPARTS.length).fill(0));
   for (const station of state.stations) {
     if (!station.alive) continue;
-    resolveBroadcasts(state, station, station.isPlayer ? report : null);
+    resolveBroadcasts(state, station, station.isPlayer ? report : null, viewersByStation[station.id] ?? null);
   }
   for (const station of state.stations) {
     if (!station.alive) continue;
@@ -230,7 +268,7 @@ export function resolveDay(state: GameState): void {
     runRivalTurn(state, station);
   }
   const player = state.stations[0]!;
-  report.marketShare = report.viewers / TOTAL_POPULATION;
+  report.marketShare = normalizedMarketShare(viewersByStation[player.id] ?? [], viewersByStation);
   report.profit = report.adRevenue - report.costs;
   report.cash = player.cash;
   state.reports.push(report);

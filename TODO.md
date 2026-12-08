@@ -1,8 +1,10 @@
 # Next development steps
 
 ## Current milestone: playable vertical slice
-- [ ] Balance harness: `tests/balance/*.test.ts` run via `npm run test:balance` (config already expects this path; 300 s timeout). Simulate multi-year games with several seeds; assert cash flow, market share spread, offer/contract throughput stay in playable ranges; write artifacts to `artifacts/balance/`.
+- [x] Balance harness: `tests/balance/*.test.ts` run via `npm run test:balance` — 5/5 passing, §10 targets verified, artifact `artifacts/balance/balance-report.json` (see TEST_RESULTS.md 2026-12-08 increment).
+- [x] Normalised `DayReport.marketShare` fix + unit tests (found via balance harness).
 - [ ] Create `scripts/audit-licenses.mjs` so `npm run audit:licenses` works (check dependency licences against GPL-3.0-or-later; fail on incompatible/unknown).
+- [ ] Tune rival economy: rivals go bankrupt ≈ day 175 on every seed (dead-air burn ≈ idle trajectory; contract income insufficient). Target: rivals stay viable through year 1+ so competition is real.
 - [ ] React UI: game shell with day clock, schedule grid editor (touch drag/tap), licence market, contract list, finance panel, news ticker; wire to `applyCommand`/`advance`.
 - [ ] Persistence: IndexedDB save slots via `src/persist/` using `encodeSave`/`decodeSave`; autosave on day resolution.
 - [ ] PWA: vite-plugin or hand-rolled manifest + service worker for offline iPhone use; add to `vite.config.ts` and `index.html`.
