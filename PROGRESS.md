@@ -54,12 +54,21 @@
 - `npm run test` → 13 files, 74 tests passed, exit 0
 - `npm run test:balance` → 5/5 passed, exit 0
 
+## Milestone 4: Dependency licence audit (implemented, verified)
+- `scripts/audit-licenses.mjs` — audits the tracked `package-lock.json`
+  (lockfileVersion 3) against GPL-3.0-or-later without needing an installed
+  tree: permissive + GPL-3 family pass, dual licences pass only if every
+  alternative is allowed, unknown/missing/incompatible fail; root licence is
+  verified too.
+- First run correctly flagged `caniuse-lite` (CC-BY-4.0, transitive via
+  browserslist → vite/babel). Documented dev-only exception in the script
+  (applies only while `dev` in the lockfile) and in LICENSES.md.
+- Verified: `npm run audit:licenses` → 150 packages, exit 0.
+
 ## Known gaps
-- `npm run audit:licenses` references `scripts/audit-licenses.mjs`, which does not exist yet.
 - Rival economy does not sustain rivals past ≈ day 175 (tuning milestone).
 - No UI yet: React screens, IndexedDB persistence, PWA service worker, Playwright e2e are outstanding.
 
 ## Next
-1. Add `scripts/audit-licenses.mjs` or adjust the script.
-2. React UI vertical slice: schedule editor, licence market, contracts, finance, touch controls; then persist (IndexedDB) and PWA shell.
-3. Tune rival economy so competitors remain viable through year 1+.
+1. React UI vertical slice: schedule editor, licence market, contracts, finance, touch controls; then persist (IndexedDB) and PWA shell.
+2. Tune rival economy so competitors remain viable through year 1+.

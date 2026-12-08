@@ -31,9 +31,17 @@ character names, logos, or program titles from any existing product are used.
 ## Third-party npm dependencies
 
 Dependencies are added only with permissive licences (MIT / BSD / Apache-2.0 / ISC / 0BSD / Python-style)
-or licences compatible with GPL-3.0 distribution. `npm run audit:licenses` (see `package.json`)
-checks the installed tree and fails on unknown or copyleft-incompatible runtime licences.
-Dev-only tools (Vitest, Playwright, ESLint) are not shipped to players.
+or licences compatible with GPL-3.0 distribution. `npm run audit:licenses`
+(`scripts/audit-licenses.mjs`) reads the tracked `package-lock.json` (lockfileVersion 3) and fails
+on unknown or copyleft-incompatible licences. Dev-only tools (Vitest, Playwright, ESLint) are not
+shipped to players.
+
+Known exception (dev-only, documented in the script): `caniuse-lite` is CC-BY-4.0 — a transitive
+dependency of the browserslist/vite/babel build pipeline, used at build time only and never bundled
+into the app. The audit grants it an exception that only applies while it stays `dev` in the
+lockfile; a runtime occurrence fails the audit. Current audit result (2026-12-08): 150 packages —
+136 MIT, 6 Apache-2.0, 6 ISC, 1 BSD-3-Clause, 1 CC-BY-4.0 (caniuse-lite, dev-only exception) —
+exit 0.
 
 ## Fonts, art, audio
 

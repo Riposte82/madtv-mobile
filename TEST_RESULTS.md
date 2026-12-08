@@ -38,7 +38,6 @@ session transcript; this file summarises exit statuses and notable findings.
 | engine-hygiene.test.ts | 1 | no Math.random/Date/DOM/require in src/engine |
 
 ### Not yet run
-- `npm run audit:licenses` — `scripts/audit-licenses.mjs` missing.
 - `npm run build` / `npm run test:e2e` — no UI yet.
 
 ## 2026-12-08 increment: balance harness + normalised market share fix
@@ -87,3 +86,20 @@ session transcript; this file summarises exit statuses and notable findings.
 - A competent policy grows cash to ≈2.5M by day 400 (offer supply of ≈3 per
   4 days is the throughput bottleneck). Left as-is; difficulty tuning is a
   documented follow-up.
+
+## 2026-12-08 increment: dependency licence audit
+
+`npm run audit:licenses` (`scripts/audit-licenses.mjs`, new) reads the
+tracked `package-lock.json` (lockfileVersion 3) and checks every package's
+licence expression against GPL-3.0-or-later: permissive + GPL-3 family pass,
+dual licences pass only if every alternative is allowed, anything unknown,
+missing or copyleft-incompatible fails. It verifies the root licence stays
+GPL-3.0-or-later and needs no installed tree.
+
+- **Result: 150 packages audited, exit 0.** 136 MIT, 6 Apache-2.0, 6 ISC,
+  1 BSD-3-Clause, 1 CC-BY-4.0.
+- The audit's first run correctly failed on `caniuse-lite` (CC-BY-4.0,
+  transitive via browserslist → vite/babel). Resolved with a documented
+  dev-only exception in the script that only applies while the package stays
+  `dev` in the lockfile; a runtime occurrence fails the audit. Rationale
+  recorded in LICENSES.md.
