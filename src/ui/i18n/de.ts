@@ -1,6 +1,6 @@
 // German is the source language; every other locale must cover the same keys.
 export const de: Record<string, string> = {
-  'app.name': 'Fernsehturm',
+  'app.name': 'Senderhaus',
   'nav.schedule': 'Sendeplan',
   'nav.market': 'Lizenzen',
   'nav.ads': 'Werbung',

@@ -1,7 +1,7 @@
 // English locale. Must cover every key present in de.ts (missing keys fall
 // back to German at runtime, but type-checking keeps both in sync manually).
 export const en: Record<string, string> = {
-  'app.name': 'TV Tower',
+  'app.name': 'Senderhaus',
   'nav.schedule': 'Schedule',
   'nav.market': 'Licences',
   'nav.ads': 'Ads',
