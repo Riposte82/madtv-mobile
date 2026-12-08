@@ -65,10 +65,30 @@
   (applies only while `dev` in the lockfile) and in LICENSES.md.
 - Verified: `npm run audit:licenses` → 150 packages, exit 0.
 
+## Milestone 5: React UI vertical slice (implemented, verified)
+- `src/app/gameStore.ts` — store around the pure engine: accumulator tick
+  loop (1 s/cell at 1×, clamp 250 ms), speeds 0/1/2/4, `dispatch()` wrapping
+  `applyCommand` with error toasts, `useSyncExternalStore` integration.
+- `src/app/GameProvider.tsx` — React context, rAF loop with visibility pause,
+  language state, `useGame()` hook. `src/main.tsx` mounts the app.
+- `src/ui/` — six screens (schedule grid editor with airtime meter and
+  forecast sheet, licence market with filters, ad contracts, finance with
+  loans/ledger/day reports, building with daily-cost breakdown, rivals with
+  market share and news feed), dark touch-friendly theme, bottom nav, i18n
+  (`de` source + full `en` mirror, runtime switch), `Intl` money/number
+  formatting, genre palette. UI renders engine state and dispatches commands
+  only; no engine logic in UI code.
+- Verified: typecheck exit 0 (one missing import fixed in source), 13 files /
+  74 tests exit 0, `npm run build` exit 0 (63 kB gzip JS). Evidence in
+  TEST_RESULTS.md 2026-12-09 increment.
+
 ## Known gaps
 - Rival economy does not sustain rivals past ≈ day 175 (tuning milestone).
-- No UI yet: React screens, IndexedDB persistence, PWA service worker, Playwright e2e are outstanding.
+- No persistence yet (IndexedDB), no PWA service worker, no Playwright e2e.
+- UI verified by typecheck/test/build only; not yet exercised in a browser.
 
 ## Next
-1. React UI vertical slice: schedule editor, licence market, contracts, finance, touch controls; then persist (IndexedDB) and PWA shell.
-2. Tune rival economy so competitors remain viable through year 1+.
+1. IndexedDB save slots via `src/persist/` (`encodeSave`/`decodeSave`), autosave on day resolution, save/load UI.
+2. PWA shell: manifest + service worker for offline iPhone use.
+3. Playwright e2e smoke test against the built app.
+4. Tune rival economy so competitors remain viable through year 1+.

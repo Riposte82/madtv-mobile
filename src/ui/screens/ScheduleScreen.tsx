@@ -1,0 +1,177 @@
+import { useState } from 'react';
+import { useGame } from '../../app/GameProvider';
+import { playerStation } from '../../app/gameStore';
+import { CELLS_PER_DAY, DAYPARTS, REQUIRED_CELLS_PER_DAY } from '../../engine/config';
+import { cellLabel } from '../../engine/clock';
+import { forecast } from '../../engine/audience';
+import type { ScheduleBlock } from '../../engine/schedule';
+import { blocksInSchedule, liveCellsPerDay, remainingRequiredCells } from '../../engine/schedule';
+import { formatViewers } from '../format';
+import { genreColor } from '../genreColors';
+import { genreLabel, licenceLabel } from '../labels';
+
+export const CELL_W = 26;
+
+const DAYPART_STARTS = new Set<number>(DAYPARTS.map((d) => d.firstCell));
+const CELLS = Array.from({ length: CELLS_PER_DAY }, (_, i) => i);
+
+interface Props {
+  placing: number | null;
+  onPlaced: () => void;
+}
+
+export function ScheduleScreen({ placing, onPlaced }: Props) {
+  const { store, state, t } = useGame();
+  const player = playerStation(state);
+  const [sheet, setSheet] = useState<ScheduleBlock | null>(null);
+
+  const live = liveCellsPerDay(player.schedule);
+  const remaining = remainingRequiredCells(player.schedule);
+  const blocks = blocksInSchedule(player.schedule);
+  const placingProgramme = placing !== null ? state.catalogue[placing] : undefined;
+
+  const tapCell = (channel: number, cell: number): void => {
+    if (placing === null) return;
+    const result = store.dispatch({
+      type: 'placeProgramme',
+      programmeId: placing,
+      channel,
+      cell,
+    });
+    if (result.ok) onPlaced();
+  };
+
+  const sheetProgramme = sheet ? state.catalogue[sheet.programmeId] : undefined;
+
+  return (
+    <div>
+      <div className="card meter">
+        <div className="row">
+          <span>
+            {t('schedule.airtime')}: {live}/{CELLS_PER_DAY}
+          </span>
+          <span className={remaining === 0 ? 'positive' : 'warn'}>
+            {remaining === 0
+              ? t('schedule.done')
+              : `${t('schedule.required')}: −${remaining}`}
+          </span>
+        </div>
+        <div className="bar">
+          <span
+            style={{ width: `${Math.min(100, (live / REQUIRED_CELLS_PER_DAY) * 100)}%` }}
+          />
+        </div>
+      </div>
+
+      {blocks.length === 0 && placing === null && <p className="hint">{t('schedule.hint')}</p>}
+
+      <div className="grid-wrap">
+        <div className="grid-track">
+          <div className="grid-row time-row">
+            <div className="row-label" />
+            <div className="cells">
+              {CELLS.map((cell) => (
+                <div
+                  key={cell}
+                  className={`cell${DAYPART_STARTS.has(cell) ? ' daypart-start' : ''}`}
+                >
+                  {cell % 4 === 0 ? cellLabel(cell) : ''}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {player.schedule.map((row, channel) => (
+            <div className="grid-row" key={channel}>
+              <div className="row-label">
+                {t('schedule.channel')}
+                <br />
+                {channel + 1}
+              </div>
+              <div className="cells">
+                {row.map((slot, cell) =>
+                  slot === -1 ? (
+                    <button
+                      key={cell}
+                      type="button"
+                      aria-label={`${t('schedule.channel')} ${channel + 1} ${cellLabel(cell)}`}
+                      className={`cell${DAYPART_STARTS.has(cell) ? ' daypart-start' : ''}`}
+                      onClick={() => tapCell(channel, cell)}
+                    />
+                  ) : null,
+                )}
+                {blocks
+                  .filter((b) => b.channel === channel)
+                  .map((b) => {
+                    const programme = state.catalogue[b.programmeId];
+                    return (
+                      <button
+                        key={`${b.channel}-${b.startCell}`}
+                        type="button"
+                        className="block"
+                        style={{
+                          left: b.startCell * CELL_W,
+                          width: b.cellCount * CELL_W - 2,
+                          background: programme ? genreColor(programme.genre) : '#64748b',
+                        }}
+                        onClick={() => setSheet(b)}
+                      >
+                        {programme?.title ?? `#${b.programmeId}`}
+                      </button>
+                    );
+                  })}
+                <span className="now-line" style={{ left: state.cell * CELL_W }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {sheet && sheetProgramme && (
+        <div className="sheet">
+          <h3>{sheetProgramme.title}</h3>
+          <div className="item-meta">
+            {genreLabel(t, sheetProgramme.genre)} · {licenceLabel(t, sheetProgramme.licenceType)} ·{' '}
+            {t('schedule.minutes', { n: sheetProgramme.durationMin })}
+          </div>
+          <div className="kv">
+            <span className="muted">{t('schedule.expected')}</span>
+            <span>
+              {formatViewers(
+                forecast(state, player.id, sheet.programmeId, sheet.channel, sheet.startCell)
+                  .totalViewers,
+              )}
+            </span>
+          </div>
+          <div className="kv">
+            <span className="muted">{t('schedule.quality')}</span>
+            <span>{sheetProgramme.quality}</span>
+          </div>
+          <div className="kv">
+            <span className="muted">{t('schedule.popularity')}</span>
+            <span>{sheetProgramme.popularity}</span>
+          </div>
+          <div className="sheet-actions">
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                store.dispatch({ type: 'clearSlot', channel: sheet.channel, cell: sheet.startCell });
+                setSheet(null);
+              }}
+            >
+              {t('schedule.remove')}
+            </button>
+            <button type="button" className="btn" onClick={() => setSheet(null)}>
+              {t('common.close')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {placing !== null && placingProgramme === undefined && (
+        <p className="hint">{t('schedule.hint')}</p>
+      )}
+    </div>
+  );
+}

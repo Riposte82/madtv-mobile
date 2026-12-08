@@ -39,6 +39,7 @@ session transcript; this file summarises exit statuses and notable findings.
 
 ### Not yet run
 - `npm run build` / `npm run test:e2e` — no UI yet.
+(Both now verified in the 2026-12-09 React UI increment below.)
 
 ## 2026-12-08 increment: balance harness + normalised market share fix
 
@@ -103,3 +104,36 @@ GPL-3.0-or-later and needs no installed tree.
   dev-only exception in the script that only applies while the package stays
   `dev` in the lockfile; a runtime occurrence fails the audit. Rationale
   recorded in LICENSES.md.
+
+## 2026-12-09 increment: React UI vertical slice
+
+New UI layer per ARCHITECTURE.md: `src/ui/` (React screens, i18n, formatting)
+plus `src/app/` (GameStore, GameProvider, main.tsx). The store wraps the pure
+engine with an accumulator game loop (1 s per schedule cell at 1×, speeds
+0/1/2/4, 250 ms frame clamp, pauses when the tab is hidden) and dispatches
+Commands through `applyCommand`; UI never mutates engine state directly.
+
+- Screens: schedule grid (48 cells/day, genre-coloured blocks, airtime meter,
+  forecast bottom sheet), licence market (offers / my licences / library with
+  filters), ad contracts (offers + progress), finance (loans, day reports,
+  ledger), building (channels, coverage, reputation, daily costs), rivals
+  (market share, station cards, news feed). German default with full English
+  mirror dictionary and runtime language switch.
+
+### `npm run typecheck`
+- First run: **exit 1**, one genuine error — `ScheduleScreen.tsx` used
+  `genreColor` without importing it; added `import { genreColor } from
+  '../genreColors'`. Fixed in source.
+- Final run: **exit 0**, no errors.
+
+### `npm run test`
+- **13 files / 74 tests passed, exit 0**, ≈ 1.7 s. Engine untouched; suite
+  unchanged from the balance increment.
+
+### `npm run build` (tsc -b && vite build)
+- **Exit 0.** 58 modules transformed; `dist/` output: index.html 0.94 kB,
+  CSS 7.02 kB (gzip 1.96 kB), JS 199.03 kB (gzip 63.44 kB), ≈ 1.4 s.
+
+### Not yet run
+- `npm run test:e2e` — Playwright e2e against the built app is the next
+  milestone; manual iPhone/device testing still outstanding.

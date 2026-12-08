@@ -5,7 +5,7 @@
 - [x] Normalised `DayReport.marketShare` fix + unit tests (found via balance harness).
 - [x] `scripts/audit-licenses.mjs` created — audits `package-lock.json` against GPL-3.0-or-later, fails on incompatible/unknown; `caniuse-lite` CC-BY-4.0 documented as dev-only exception (LICENSES.md). 150 packages, exit 0.
 - [ ] Tune rival economy: rivals go bankrupt ≈ day 175 on every seed (dead-air burn ≈ idle trajectory; contract income insufficient). Target: rivals stay viable through year 1+ so competition is real.
-- [ ] React UI: game shell with day clock, schedule grid editor (touch drag/tap), licence market, contract list, finance panel, news ticker; wire to `applyCommand`/`advance`.
+- [x] React UI vertical slice: game shell with day clock, schedule grid editor (tap-to-place), licence market, contract list, finance panel, building, rivals/news; wired to `applyCommand`/`advance` via GameStore (Milestone 5, see PROGRESS.md/TEST_RESULTS.md). Follow-up: drag support on the grid, browser/device verification.
 - [ ] Persistence: IndexedDB save slots via `src/persist/` using `encodeSave`/`decodeSave`; autosave on day resolution.
 - [ ] PWA: vite-plugin or hand-rolled manifest + service worker for offline iPhone use; add to `vite.config.ts` and `index.html`.
 - [ ] Playwright e2e smoke test against built app (`npm run test:e2e`).
