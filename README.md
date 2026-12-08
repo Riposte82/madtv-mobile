@@ -17,6 +17,6 @@ Early development. A playable release is not available yet.
 
 Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and [QWEN.md](QWEN.md) for the initial development brief.
 
-## License
+## License and commercial edition
 
-GNU General Public License v3.0; see [LICENSE](LICENSE). Third-party assets and code must be separately reviewed for licensing compatibility before inclusion. This is an independent fan-inspired project, not an official release or distribution of the original game.
+The public community edition remains available under GNU GPL v3.0; see [LICENSE](LICENSE). The project owner reserves the option to distribute a separately licensed commercial edition, subject to the rights held in each component. See [LICENSING.md](LICENSING.md) for the licensing policy and [CLA.md](CLA.md) for the proposed contributor agreement. Existing GPL rights remain unaffected. Third-party assets and code require a separate commercial-compatibility and provenance review. This is an independent fan-inspired project, not an official release or distribution of the original game.
