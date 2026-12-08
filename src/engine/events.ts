@@ -1,0 +1,92 @@
+import type { BusEvent, Effect, GameEvent, GameState } from './types';
+
+export const EVENT_CAP = 200;
+export const NEWS_CAP = 120;
+export const FATIGUE_PER_BROADCAST = 8;
+export const FATIGUE_DECAY_PER_DAY = 3;
+
+const GENRE_POP_MIN = 0;
+const GENRE_POP_MAX = 100;
+// Popular genres get slightly less popular when overexposed; kept declarative via effects.
+const GENRE_POP_OVERUSE_DELTA = -0.4;
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+// Declarative effects derived from an event; handlers below apply them. State is
+// read-only here so derivation stays deterministic and side-effect free.
+export function deriveEffects(state: GameState, event: GameEvent): Effect[] {
+  const effects: Effect[] = [];
+  switch (event.type) {
+    case 'broadcastCompleted': {
+      effects.push({ kind: 'applyFatigue', programmeId: event.programmeId });
+      const programme = state.catalogue[event.programmeId];
+      if (programme && event.viewers > 120_000) {
+        effects.push({ kind: 'modifyGenrePopularity', genre: programme.genre, delta: GENRE_POP_OVERUSE_DELTA });
+      }
+      break;
+    }
+    case 'contractFulfilled': {
+      const contract = state.contracts.find((entry) => entry.id === event.contractId);
+      if (contract) {
+        effects.push({ kind: 'emitNews', key: 'contractFulfilled', params: { advertiser: contract.advertiser, day: event.day } });
+      }
+      break;
+    }
+    case 'contractFailed': {
+      const contract = state.contracts.find((entry) => entry.id === event.contractId);
+      if (contract) {
+        effects.push({ kind: 'emitNews', key: 'contractFailed', params: { advertiser: contract.advertiser, penalty: contract.penalty, day: event.day } });
+      }
+      break;
+    }
+    case 'licenceExpired':
+      effects.push({ kind: 'emitNews', key: 'licenceExpired', params: { programmeId: event.programmeId, day: event.day } });
+      break;
+    case 'stationBankrupt':
+      effects.push({ kind: 'emitNews', key: 'stationBankrupt', params: { stationId: event.stationId, day: event.day } });
+      break;
+    default:
+      break;
+  }
+  return effects;
+}
+
+export function applyEffect(state: GameState, effect: Effect): void {
+  switch (effect.kind) {
+    case 'modifyGenrePopularity': {
+      const current = state.genrePopularity[effect.genre] ?? 50;
+      state.genrePopularity[effect.genre] = clamp(current + effect.delta, GENRE_POP_MIN, GENRE_POP_MAX);
+      break;
+    }
+    case 'applyFatigue': {
+      const programme = state.catalogue[effect.programmeId];
+      if (programme) programme.fatigue += FATIGUE_PER_BROADCAST;
+      break;
+    }
+    case 'emitNews': {
+      state.news.push({ day: Number(effect.params.day ?? state.day), key: effect.key, params: effect.params });
+      if (state.news.length > NEWS_CAP) {
+        state.news.splice(0, state.news.length - NEWS_CAP);
+      }
+      break;
+    }
+  }
+}
+
+export function emit(state: GameState, event: GameEvent): BusEvent {
+  const busEvent: BusEvent = { event, effects: deriveEffects(state, event) };
+  state.events.push(busEvent);
+  if (state.events.length > EVENT_CAP) {
+    state.events.splice(0, state.events.length - EVENT_CAP);
+  }
+  for (const effect of busEvent.effects) {
+    applyEffect(state, effect);
+  }
+  return busEvent;
+}
+
+export function emitAll(state: GameState, events: readonly GameEvent[]): BusEvent[] {
+  return events.map((event) => emit(state, event));
+}

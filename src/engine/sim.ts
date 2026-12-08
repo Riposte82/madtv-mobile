@@ -1,0 +1,330 @@
+import { contractQualifies, refreshOffers, signContractOffer } from './ads';
+import { broadcastAudience, countSameDayBroadcasts, forecast } from './audience';
+import { advanceCell, daypartForCell, yearForDay } from './clock';
+import { createCatalogue } from './catalog';
+import {
+  BUILDING_UPGRADE_BASE_COST,
+  CELLS_PER_DAY,
+  COVERAGE_PER_CHANNEL,
+  CONTRACT_OFFER_MIN_DAY,
+  GENRES,
+  MAX_CHANNELS,
+  RIVAL_STYLES,
+  SAVE_VERSION,
+  START_CASH,
+  START_DAY,
+  TOTAL_POPULATION,
+} from './config';
+import { emit, FATIGUE_DECAY_PER_DAY } from './events';
+import {
+  addLedgerEntry,
+  chargeDailyCosts,
+  checkBankruptcy,
+  dailyCostsFor,
+  loanCapacity,
+  processLoanPayments,
+  takeLoan,
+} from './finance';
+import { RIVAL_NAMES, STATION_NAMES } from './names';
+import { acquireLicence, acquisitionCost, canBroadcastLicence, checkExpiries, isMarketOffer, perBroadcastFee } from './licensing';
+import { runRivalTurn } from './rivals';
+import { blockAt, blocksInSchedule, canPlaceAt, cellsForDuration, clearRange, liveCellsPerDay, placeProgramme, resizeSchedule } from './schedule';
+import { hashSeed } from './rng';
+import type { AudienceSegmentResult, Command, CommandError, CommandResult, DayReport, GameState, Genre, Station } from './types';
+
+export { forecast };
+
+const REPORT_CAP = 400;
+const COMMAND_LOG_CAP = 400;
+const START_CHANNELS = 2;
+const START_COVERAGE = 1;
+const START_REPUTATION = 50;
+const GENRE_POP_BASE = 50;
+const GENRE_POP_DRIFT = 0.01;
+const REPUTATION_MAX = 100;
+const REF_VIEWERS_BASE = 80_000;
+const REF_VIEWERS_PER_REPUTATION = 1_200;
+
+function makeStation(id: number, name: string, isPlayer: boolean, style: Station['style']): Station {
+  return {
+    id,
+    name,
+    isPlayer,
+    style,
+    channels: START_CHANNELS,
+    coverage: START_COVERAGE,
+    schedule: resizeSchedule([], START_CHANNELS),
+    cash: START_CASH,
+    reputation: START_REPUTATION,
+    negativeDays: 0,
+    alive: true,
+  };
+}
+
+function makeGenrePopularity(): Record<Genre, number> {
+  const table = {} as Record<Genre, number>;
+  for (const genre of GENRES) table[genre] = GENRE_POP_BASE;
+  return table;
+}
+
+export function createGame(seedText: string): GameState {
+  const seed = hashSeed(seedText);
+  const { catalogue, rng } = createCatalogue(seed);
+  const catalogueByTitleId = new Map<number, number>();
+  for (const programme of catalogue) {
+    if (!catalogueByTitleId.has(programme.id)) catalogueByTitleId.set(programme.id, programme.id);
+  }
+  const player = makeStation(0, STATION_NAMES[0] ?? 'Kanal Eins', true, null);
+  const rivals: Station[] = RIVAL_STYLES.map((style, index) =>
+    makeStation(index + 1, RIVAL_NAMES[index] ?? `Rivale ${index + 1}`, false, style),
+  );
+  return {
+    version: SAVE_VERSION,
+    seed,
+    rng,
+    day: START_DAY,
+    cell: 0,
+    year: yearForDay(START_DAY),
+    catalogue,
+    catalogueByTitleId,
+    stations: [player, ...rivals],
+    contracts: [],
+    offers: [],
+    loans: [],
+    ledger: [],
+    news: [],
+    events: [],
+    reports: [],
+    genrePopularity: makeGenrePopularity(),
+    nextContractDay: CONTRACT_OFFER_MIN_DAY,
+    commandLog: [],
+  };
+}
+
+function logCommand(state: GameState, command: Command): void {
+  state.commandLog.push(JSON.stringify(command));
+  if (state.commandLog.length > COMMAND_LOG_CAP) {
+    state.commandLog.splice(0, state.commandLog.length - COMMAND_LOG_CAP);
+  }
+}
+
+function referenceViewersFor(station: Station): number {
+  return REF_VIEWERS_BASE + station.reputation * REF_VIEWERS_PER_REPUTATION;
+}
+
+function resolveContractsFor(
+  state: GameState,
+  station: Station,
+  audience: readonly AudienceSegmentResult[],
+  report: DayReport | null,
+): void {
+  for (const contract of [...state.contracts]) {
+    if (contract.stationId !== station.id) continue;
+    if (!contractQualifies(contract, audience)) continue;
+    contract.broadcastsDone += 1;
+    const complete = contract.broadcastsDone >= contract.requiredBroadcasts;
+    // lumpSum pays only on completion; perBroadcast pays with every qualifying airing.
+    if (complete || contract.paymentKind === 'perBroadcast') {
+      station.cash += contract.amount;
+      if (report) report.adRevenue += contract.amount;
+      addLedgerEntry(state, station.id, state.day, `Werbung ${contract.advertiser}`, contract.amount);
+    }
+    if (!complete) continue;
+    // Emit before removal so deriveEffects can look the contract up by id.
+    emit(state, { type: 'contractFulfilled', stationId: station.id, contractId: contract.id, day: state.day });
+    state.contracts = state.contracts.filter((entry) => entry.id !== contract.id);
+  }
+}
+
+function resolveBroadcasts(state: GameState, station: Station, report: DayReport | null): void {
+  for (const block of blocksInSchedule(station.schedule)) {
+    const programme = state.catalogue[block.programmeId];
+    if (!programme || !canBroadcastLicence(state, station.id, programme)) continue;
+    const fee = perBroadcastFee(programme);
+    if (fee > 0) {
+      station.cash -= fee;
+      if (report) report.costs += fee;
+      addLedgerEntry(state, station.id, state.day, 'Lizenzen', -fee);
+    }
+    const daypart = daypartForCell(block.startCell);
+    const sameDayCount = countSameDayBroadcasts(station.schedule, programme.id);
+    const audience = broadcastAudience(state, station, programme, daypart, sameDayCount);
+    programme.broadcastCount += 1;
+    if (report) report.viewers += audience.totalViewers;
+    emit(state, {
+      type: 'broadcastCompleted',
+      stationId: station.id,
+      programmeId: programme.id,
+      day: state.day,
+      viewers: audience.totalViewers,
+      share: audience.totalViewers / TOTAL_POPULATION,
+    });
+    resolveContractsFor(state, station, audience.segments, report);
+    if (audience.totalViewers >= referenceViewersFor(station)) {
+      station.reputation = Math.min(REPUTATION_MAX, station.reputation + 0.4);
+    }
+  }
+}
+
+function resolveDeadAirAndCosts(state: GameState, station: Station, report: DayReport | null): void {
+  const live = liveCellsPerDay(station.schedule);
+  const costs = dailyCostsFor(state, station, live);
+  chargeDailyCosts(state, station, costs);
+  if (report) report.costs += costs.total;
+  const loanPaid = processLoanPayments(state, station);
+  if (report && loanPaid > 0) report.costs += loanPaid;
+}
+
+function judgeContractDeadlines(state: GameState, station: Station, report: DayReport | null): void {
+  const failed = state.contracts.filter(
+    (contract) => contract.stationId === station.id && contract.deadlineDay <= state.day,
+  );
+  for (const contract of failed) {
+    emit(state, { type: 'contractFailed', stationId: station.id, contractId: contract.id, day: state.day });
+    station.cash -= contract.penalty;
+    if (report) report.costs += contract.penalty;
+    addLedgerEntry(state, station.id, state.day, `Kontraktstrafe ${contract.advertiser}`, -contract.penalty);
+  }
+  if (failed.length > 0) {
+    const failedIds = new Set(failed.map((contract) => contract.id));
+    state.contracts = state.contracts.filter((contract) => !failedIds.has(contract.id));
+  }
+}
+
+function decayFatigue(state: GameState): void {
+  for (const programme of state.catalogue) {
+    if (programme.fatigue > 0) {
+      programme.fatigue = Math.max(0, programme.fatigue - FATIGUE_DECAY_PER_DAY);
+    }
+  }
+}
+
+function driftGenrePopularity(state: GameState): void {
+  for (const genre of GENRES) {
+    const current = state.genrePopularity[genre] ?? GENRE_POP_BASE;
+    state.genrePopularity[genre] = current + (GENRE_POP_BASE - current) * GENRE_POP_DRIFT;
+  }
+}
+
+// Full day resolution in a fixed, deterministic order:
+// broadcasts -> costs/loans -> contract deadlines -> licence expiry -> fatigue
+// decay -> genre drift -> offer refresh -> rival turns -> report -> bankruptcy.
+export function resolveDay(state: GameState): void {
+  const report: DayReport = { day: state.day, viewers: 0, marketShare: 0, adRevenue: 0, costs: 0, profit: 0, cash: 0 };
+  for (const station of state.stations) {
+    if (!station.alive) continue;
+    resolveBroadcasts(state, station, station.isPlayer ? report : null);
+  }
+  for (const station of state.stations) {
+    if (!station.alive) continue;
+    resolveDeadAirAndCosts(state, station, station.isPlayer ? report : null);
+    judgeContractDeadlines(state, station, station.isPlayer ? report : null);
+  }
+  for (const entry of checkExpiries(state)) {
+    emit(state, { type: 'licenceExpired', programmeId: entry.programmeId, day: state.day });
+  }
+  decayFatigue(state);
+  driftGenrePopularity(state);
+  refreshOffers(state);
+  for (const station of state.stations) {
+    runRivalTurn(state, station);
+  }
+  const player = state.stations[0]!;
+  report.marketShare = report.viewers / TOTAL_POPULATION;
+  report.profit = report.adRevenue - report.costs;
+  report.cash = player.cash;
+  state.reports.push(report);
+  if (state.reports.length > REPORT_CAP) {
+    state.reports.splice(0, state.reports.length - REPORT_CAP);
+  }
+  for (const station of state.stations) {
+    if (!station.alive) continue;
+    if (checkBankruptcy(state, station)) {
+      emit(state, { type: 'stationBankrupt', stationId: station.id, day: state.day });
+    }
+  }
+  emit(state, { type: 'dayResolved', day: state.day });
+}
+
+// Advances the in-day cell clock; resolves the finished day on rollover.
+export function advance(state: GameState, ticks: number): void {
+  for (let i = 0; i < ticks; i += 1) {
+    const boundary = advanceCell({ day: state.day, cell: state.cell });
+    state.cell = boundary.cell;
+    if (boundary.cell === 0) {
+      resolveDay(state);
+      state.day = boundary.day;
+      state.year = yearForDay(state.day);
+    }
+  }
+}
+
+function fail(reason: CommandError): CommandResult {
+  return { ok: false, reason };
+}
+
+export function applyCommand(state: GameState, command: Command): CommandResult {
+  const player = state.stations[0]!;
+  if (!player.alive) return fail('gameOver');
+  switch (command.type) {
+    case 'placeProgramme': {
+      const programme = state.catalogue[command.programmeId];
+      if (!programme) return fail('unknownProgramme');
+      if (programme.licenceType === 'flat' && programme.heldBy !== player.id) return fail('licenceNotAllowed');
+      if (command.channel < 0 || command.channel >= player.channels) return fail('unknownChannel');
+      if (command.cell < 0 || command.cell >= CELLS_PER_DAY) return fail('cellOutOfRange');
+      const check = canPlaceAt(player.schedule, command.channel, command.cell, cellsForDuration(programme.durationMin));
+      if (!check.ok) return fail(check.reason === 'occupied' ? 'slotOccupied' : 'cellOutOfRange');
+      placeProgramme(player.schedule, command.channel, command.cell, programme.id, programme.durationMin);
+      logCommand(state, command);
+      return { ok: true, events: [] };
+    }
+    case 'clearSlot': {
+      if (command.channel < 0 || command.channel >= player.channels) return fail('unknownChannel');
+      if (command.cell < 0 || command.cell >= CELLS_PER_DAY) return fail('cellOutOfRange');
+      const block = blockAt(player.schedule, command.channel, command.cell);
+      if (!block) return fail('slotEmpty');
+      clearRange(player.schedule, command.channel, block.startCell, block.cellCount);
+      logCommand(state, command);
+      return { ok: true, events: [] };
+    }
+    case 'acquireLicence': {
+      const programme = state.catalogue[command.programmeId];
+      if (!programme) return fail('unknownProgramme');
+      if (!isMarketOffer(programme)) return fail('licenceNotAllowed');
+      if (player.cash < acquisitionCost(programme)) return fail('insufficientFunds');
+      if (!acquireLicence(state, player.id, programme)) return fail('licenceNotAllowed');
+      logCommand(state, command);
+      return { ok: true, events: [] };
+    }
+    case 'signContract': {
+      const offer = state.offers.find((entry) => entry.id === command.offerId);
+      if (!offer) return fail('unknownOffer');
+      if (offer.deadlineDay < state.day) return fail('offerExpired');
+      const signed = signContractOffer(state, player.id, command.offerId);
+      if (!signed) return fail('offerExpired');
+      logCommand(state, command);
+      return { ok: true, events: [] };
+    }
+    case 'takeLoan': {
+      if (command.amount <= 0) return fail('loanLimitReached');
+      if (command.amount > loanCapacity(state, player)) return fail('loanLimitReached');
+      const loan = takeLoan(state, player.id, command.amount);
+      if (!loan) return fail('loanLimitReached');
+      logCommand(state, command);
+      return { ok: true, events: [] };
+    }
+    case 'buyChannel': {
+      if (player.channels >= MAX_CHANNELS) return fail('channelLimitReached');
+      if (player.cash < BUILDING_UPGRADE_BASE_COST) return fail('insufficientFunds');
+      player.cash -= BUILDING_UPGRADE_BASE_COST;
+      player.channels += 1;
+      player.coverage += COVERAGE_PER_CHANNEL;
+      player.schedule = resizeSchedule(player.schedule, player.channels);
+      logCommand(state, command);
+      return { ok: true, events: [] };
+    }
+    default:
+      return fail('unknownProgramme');
+  }
+}

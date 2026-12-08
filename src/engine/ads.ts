@@ -1,0 +1,115 @@
+import { AD_BASE_CPM, AD_CATEGORIES, AD_DAYPART_MULTIPLIERS, CONTRACT_OFFER_INTERVAL_DAYS, CONTRACT_VISIBLE_SLOTS, GENRE_AFFINITY, SEGMENTS } from './config';
+import { nextFloat, nextInt, nextRange, pick } from './rng';
+import { ADVERTISER_NAMES } from './names';
+import type { AudienceSegmentResult, Contract, GameState, Genre, SegmentId } from './types';
+
+// Offers must be signed within OFFER_VALID_DAYS; signed contracts are fulfilled within FULFIL_DAYS.
+export const OFFER_VALID_DAYS = 5;
+export const FULFIL_DAYS = 21;
+
+const REF_VIEWERS_BASE = 80_000;
+const REF_VIEWERS_PER_REPUTATION = 1_200;
+const LUMP_SUM_BONUS = 1.15;
+
+function nextContractId(state: GameState): number {
+  let maxId = 0;
+  for (const contract of state.contracts) maxId = Math.max(maxId, contract.id);
+  for (const offer of state.offers) maxId = Math.max(maxId, offer.id);
+  return maxId + 1;
+}
+
+function referenceViewers(state: GameState): number {
+  const player = state.stations.find((station) => station.isPlayer);
+  const reputation = player?.reputation ?? 50;
+  return REF_VIEWERS_BASE + reputation * REF_VIEWERS_PER_REPUTATION;
+}
+
+function segmentsForGenre(genre: Genre | null, box: Parameters<typeof pick>[0]): SegmentId[] {
+  if (!genre) {
+    const first = pick(box, SEGMENTS).id;
+    let second = pick(box, SEGMENTS).id;
+    let guard = 0;
+    while (second === first && guard < 8) {
+      second = pick(box, SEGMENTS).id;
+      guard += 1;
+    }
+    return [first, second];
+  }
+  const affinity = GENRE_AFFINITY[genre];
+  const ranked = SEGMENTS
+    .map((segment) => ({ id: segment.id, value: affinity[segment.id] ?? 0 }))
+    .sort((a, b) => b.value - a.value);
+  return [ranked[0]!.id, ranked[1]!.id];
+}
+
+export function generateOffer(state: GameState): Contract {
+  const box = state.rng;
+  const category = pick(box, AD_CATEGORIES);
+  const genre: Genre | null = nextInt(box, 100) < 20 ? null : category.genre;
+  const segments = segmentsForGenre(genre, box);
+  const ref = referenceViewers(state);
+  const minSegmentViewers = Math.round(ref * (0.3 + 0.3 * nextFloat(box)));
+  const requiredBroadcasts = nextRange(box, 4, 12);
+  const lumpSum = nextInt(box, 100) < 30;
+  const perBroadcastValue = (ref / 1000) * AD_BASE_CPM * AD_DAYPART_MULTIPLIERS.daytime;
+  const amount = lumpSum
+    ? Math.round(perBroadcastValue * requiredBroadcasts * LUMP_SUM_BONUS)
+    : Math.round(perBroadcastValue);
+  const day = state.day;
+  return {
+    id: nextContractId(state),
+    advertiser: pick(box, ADVERTISER_NAMES),
+    category: category.name,
+    genre,
+    segments,
+    minSegmentViewers,
+    requiredBroadcasts,
+    broadcastsDone: 0,
+    paymentKind: lumpSum ? 'lumpSum' : 'perBroadcast',
+    amount,
+    deadlineDay: day + OFFER_VALID_DAYS,
+    penalty: Math.round(amount * requiredBroadcasts * 0.5),
+    signedDay: 0,
+    stationId: null,
+  };
+}
+
+// Removes stale offers and tops the market back up; called at day resolution.
+export function refreshOffers(state: GameState): void {
+  state.offers = state.offers.filter((offer) => offer.deadlineDay >= state.day);
+  if (state.day < state.nextContractDay) return;
+  state.nextContractDay = state.day + CONTRACT_OFFER_INTERVAL_DAYS;
+  let attempts = 0;
+  while (state.offers.length < CONTRACT_VISIBLE_SLOTS && attempts < CONTRACT_VISIBLE_SLOTS * 2) {
+    state.offers.push(generateOffer(state));
+    attempts += 1;
+  }
+}
+
+export function signContractOffer(state: GameState, stationId: number, offerId: number): Contract | null {
+  const index = state.offers.findIndex((offer) => offer.id === offerId);
+  if (index < 0) return null;
+  const offer = state.offers[index]!;
+  if (offer.deadlineDay < state.day) return null;
+  state.offers.splice(index, 1);
+  const contract: Contract = {
+    ...offer,
+    signedDay: state.day,
+    deadlineDay: state.day + FULFIL_DAYS,
+    stationId,
+  };
+  state.contracts.push(contract);
+  return contract;
+}
+
+export function contractQualifies(contract: Contract, audience: readonly AudienceSegmentResult[]): boolean {
+  let segmentViewers = 0;
+  for (const result of audience) {
+    if (contract.segments.includes(result.segment)) segmentViewers += result.viewers;
+  }
+  return segmentViewers >= contract.minSegmentViewers;
+}
+
+export function activeContractsFor(state: GameState, stationId: number): Contract[] {
+  return state.contracts.filter((contract) => contract.stationId === stationId);
+}

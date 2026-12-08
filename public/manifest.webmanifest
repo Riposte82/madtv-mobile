@@ -1,0 +1,21 @@
+{
+  "name": "Fernsehturm — Senderleitung",
+  "short_name": "Fernsehturm",
+  "description": "Offline-Verwaltungsspiel ueber einen privaten TV-Sender.",
+  "lang": "de",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#10141c",
+  "theme_color": "#10141c",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

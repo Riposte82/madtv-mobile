@@ -1,0 +1,245 @@
+export type Genre =
+  | 'serie'
+  | 'comedy'
+  | 'action'
+  | 'drama'
+  | 'thriller'
+  | 'scifi'
+  | 'horror'
+  | 'documentary'
+  | 'news'
+  | 'sports'
+  | 'kids'
+  | 'cartoon'
+  | 'music'
+  | 'talk'
+  | 'game'
+  | 'soap'
+  | 'show';
+
+export type SegmentId =
+  | 'children'
+  | 'teens'
+  | 'youngAdults'
+  | 'families'
+  | 'workers'
+  | 'seniors'
+  | 'sportsFans'
+  | 'cultureFans';
+
+export type DaypartId = 'morning' | 'daytime' | 'primetime' | 'lateNight';
+
+export type AgeRating = 'all' | '6plus' | '12plus' | '16plus';
+
+export type LicenceType = 'free' | 'flat' | 'perBroadcast' | 'revenueShare';
+
+export type LicenceScope = 'once' | 'year' | 'open';
+
+export type RivalStyle = 'aggressor' | 'specialist' | 'builder';
+
+export interface RngBox {
+  state: number;
+}
+
+export interface SegmentDef {
+  id: SegmentId;
+  labelDe: string;
+  weight: number;
+}
+
+export interface DaypartDef {
+  id: DaypartId;
+  labelDe: string;
+  firstCell: number;
+  cellCount: number;
+  audienceFactor: number;
+}
+
+export interface GenreAffinity {
+  genre: Genre;
+  affinity: Record<SegmentId, number>;
+}
+
+export interface Programme {
+  id: number;
+  title: string;
+  genre: Genre;
+  productionYear: number;
+  country: string;
+  quality: number;
+  popularity: number;
+  targetSegments: SegmentId[];
+  ageRating: AgeRating;
+  durationMin: number;
+  licenceType: LicenceType;
+  licenceCost: number;
+  perBroadcastCost: number;
+  licenceScope: LicenceScope;
+  licenceExpiryDay: number | null;
+  broadcastCount: number;
+  fatigue: number;
+  heldBy: number | null;
+}
+
+export interface Contract {
+  id: number;
+  advertiser: string;
+  category: string;
+  genre: Genre | null;
+  segments: SegmentId[];
+  // Absolute viewer threshold summed over `segments` for a single broadcast to qualify.
+  minSegmentViewers: number;
+  requiredBroadcasts: number;
+  broadcastsDone: number;
+  paymentKind: 'perBroadcast' | 'lumpSum';
+  amount: number;
+  deadlineDay: number;
+  penalty: number;
+  signedDay: number;
+  stationId: number | null;
+}
+
+export interface Loan {
+  id: number;
+  stationId: number;
+  principal: number;
+  remaining: number;
+  annualRate: number;
+  weeklyPayment: number;
+}
+
+export interface Station {
+  id: number;
+  name: string;
+  isPlayer: boolean;
+  style: RivalStyle | null;
+  channels: number;
+  coverage: number;
+  schedule: number[][];
+  cash: number;
+  reputation: number;
+  negativeDays: number;
+  alive: boolean;
+}
+
+export interface LedgerEntry {
+  day: number;
+  label: string;
+  amount: number;
+  stationId: number;
+}
+
+export interface NewsItem {
+  day: number;
+  key: string;
+  params: Record<string, string | number>;
+}
+
+export type Effect =
+  | { kind: 'modifyGenrePopularity'; genre: Genre; delta: number }
+  | { kind: 'applyFatigue'; programmeId: number }
+  | { kind: 'emitNews'; key: string; params: Record<string, string | number> };
+
+export type GameEvent =
+  | { type: 'broadcastCompleted'; stationId: number; programmeId: number; day: number; viewers: number; share: number }
+  | { type: 'contractFulfilled'; stationId: number; contractId: number; day: number }
+  | { type: 'contractFailed'; stationId: number; contractId: number; day: number }
+  | { type: 'licenceExpired'; programmeId: number; day: number }
+  | { type: 'cashChanged'; stationId: number; delta: number; reason: string; day: number }
+  | { type: 'dayResolved'; day: number }
+  | { type: 'stationBankrupt'; stationId: number; day: number };
+
+export interface BusEvent {
+  event: GameEvent;
+  effects: Effect[];
+}
+
+export interface AudienceSegmentResult {
+  segment: SegmentId;
+  viewers: number;
+  share: number;
+}
+
+export interface Forecast {
+  day: number;
+  daypart: DaypartId;
+  stationId: number;
+  channelId: number;
+  programmeId: number | null;
+  totalViewers: number;
+  segments: AudienceSegmentResult[];
+  factors: {
+    quality: number;
+    popularity: number;
+    fatigue: number;
+    repetition: number;
+    competition: number;
+    daypartAudience: number;
+  };
+}
+
+export interface DayReport {
+  day: number;
+  viewers: number;
+  marketShare: number;
+  adRevenue: number;
+  costs: number;
+  profit: number;
+  cash: number;
+}
+
+export interface GameState {
+  version: number;
+  seed: number;
+  rng: RngBox;
+  day: number;
+  cell: number;
+  year: number;
+  catalogue: Programme[];
+  catalogueByTitleId: Map<number, number>;
+  stations: Station[];
+  contracts: Contract[];
+  offers: Contract[];
+  loans: Loan[];
+  ledger: LedgerEntry[];
+  news: NewsItem[];
+  events: BusEvent[];
+  reports: DayReport[];
+  genrePopularity: Record<Genre, number>;
+  nextContractDay: number;
+  commandLog: string[];
+}
+
+export interface SaveDocument {
+  version: number;
+  createdAt?: string;
+  seed: number;
+  state: Record<string, unknown>;
+}
+
+export type Command =
+  | { type: 'placeProgramme'; programmeId: number; channel: number; cell: number }
+  | { type: 'clearSlot'; channel: number; cell: number }
+  | { type: 'acquireLicence'; programmeId: number }
+  | { type: 'signContract'; offerId: number }
+  | { type: 'takeLoan'; amount: number }
+  | { type: 'buyChannel' };
+
+export type CommandError =
+  | 'gameOver'
+  | 'unknownProgramme'
+  | 'licenceNotAllowed'
+  | 'unknownChannel'
+  | 'cellOutOfRange'
+  | 'slotOccupied'
+  | 'slotEmpty'
+  | 'emptyCell'
+  | 'unknownOffer'
+  | 'offerExpired'
+  | 'insufficientFunds'
+  | 'loanLimitReached'
+  | 'channelLimitReached';
+
+export type CommandResult =
+  | { ok: true; events: BusEvent[] }
+  | { ok: false; reason: CommandError };

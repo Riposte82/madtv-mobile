@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Sender-Symbol">
+  <rect width="512" height="512" rx="96" fill="#10141c" />
+  <g stroke="#4dd2c0" stroke-width="28" stroke-linecap="round" fill="none">
+    <path d="M168 168a108 108 0 0 0 0 152" />
+    <path d="M344 168a108 108 0 0 1 0 152" />
+    <path d="M216 216a44 44 0 0 0 0 56" />
+    <path d="M296 216a44 44 0 0 1 0 56" />
+  </g>
+  <rect x="232" y="216" width="48" height="48" rx="10" fill="#f2c14e" />
+  <path d="M256 264v120" stroke="#f2c14e" stroke-width="28" stroke-linecap="round" />
+  <path d="M196 404h120" stroke="#f2c14e" stroke-width="28" stroke-linecap="round" />
+</svg>

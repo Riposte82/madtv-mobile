@@ -1,0 +1,82 @@
+import { SAVE_VERSION } from './config';
+import type { GameState, SaveDocument } from './types';
+
+const MAP_MARKER = '__mapEntries';
+
+// Map values survive JSON only via an explicit envelope; the reviver turns
+// them back into Maps so catalogueByTitleId keeps its identity semantics.
+function replacer(_key: string, value: unknown): unknown {
+  if (value instanceof Map) {
+    return { [MAP_MARKER]: Array.from(value.entries()) };
+  }
+  return value;
+}
+
+function reviver(_key: string, value: unknown): unknown {
+  if (value !== null && typeof value === 'object' && MAP_MARKER in (value as Record<string, unknown>)) {
+    const entries = (value as Record<string, unknown>)[MAP_MARKER] as [number, number][];
+    return new Map<number, number>(entries);
+  }
+  return value;
+}
+
+export function serializeState(state: GameState): Record<string, unknown> {
+  return JSON.parse(JSON.stringify(state, replacer)) as Record<string, unknown>;
+}
+
+export function encodeSave(state: GameState, createdAt?: string): SaveDocument {
+  return {
+    version: SAVE_VERSION,
+    createdAt,
+    seed: state.seed,
+    state: serializeState(state),
+  };
+}
+
+export class SaveFormatError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'SaveFormatError';
+  }
+}
+
+export function decodeSave(doc: SaveDocument): GameState {
+  if (!doc || typeof doc !== 'object') throw new SaveFormatError('Save document is not an object');
+  if (doc.version !== SAVE_VERSION) {
+    throw new SaveFormatError(`Unsupported save version ${doc.version}; expected ${SAVE_VERSION}`);
+  }
+  if (typeof doc.seed !== 'number') throw new SaveFormatError('Save document has no numeric seed');
+  const state = JSON.parse(JSON.stringify(doc.state), reviver) as GameState;
+  if (typeof state.day !== 'number' || !Array.isArray(state.stations) || !Array.isArray(state.catalogue)) {
+    throw new SaveFormatError('Save state is incomplete');
+  }
+  if (!(state.catalogueByTitleId instanceof Map)) {
+    throw new SaveFormatError('Save state lost its title index');
+  }
+  if (state.seed !== doc.seed) throw new SaveFormatError('Save seed does not match state');
+  return state;
+}
+
+// Stable canonical JSON (sorted keys) so two states can be compared for
+// determinism without depending on property insertion order.
+export function stableStringify(value: unknown): string {
+  return JSON.stringify(sortDeep(value), replacer);
+}
+
+function sortDeep(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sortDeep);
+  if (value instanceof Map) return value;
+  if (value !== null && typeof value === 'object') {
+    const source = value as Record<string, unknown>;
+    const out: Record<string, unknown> = {};
+    for (const key of Object.keys(source).sort()) {
+      out[key] = sortDeep(source[key]);
+    }
+    return out;
+  }
+  return value;
+}
+
+export function snapshot(state: GameState): string {
+  return stableStringify(state);
+}
