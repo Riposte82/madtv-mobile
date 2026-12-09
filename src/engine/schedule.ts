@@ -56,7 +56,7 @@ function findBlockStart(row: readonly number[], cell: number): number | null {
   for (let i = cell; i >= 0; i -= 1) {
     const value = row[i];
     if (value === DEAD_AIR) return null;
-    if (i + 1 < row.length && row[i + 1] !== value) return i;
+    if (i === 0 || row[i - 1] !== value) return i;
   }
   return null;
 }
@@ -97,6 +97,15 @@ export function clearRange(schedule: number[][], channel: number, startCell: num
 
 export function clearSchedule(schedule: number[][]): void {
   for (const row of schedule) row.fill(DEAD_AIR);
+}
+
+// Removes every cell referencing a programme, e.g. when its licence expires.
+export function clearProgramme(schedule: number[][], programmeId: number): void {
+  for (const row of schedule) {
+    for (let cell = 0; cell < row.length; cell += 1) {
+      if (row[cell] === programmeId) row[cell] = DEAD_AIR;
+    }
+  }
 }
 
 export function blocksInSchedule(schedule: readonly number[][]): ScheduleBlock[] {

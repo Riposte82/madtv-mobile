@@ -1,7 +1,7 @@
 import { signContractOffer } from './ads';
 import { BUILDING_UPGRADE_BASE_COST, COVERAGE_PER_CHANNEL, GENRES, MAX_CHANNELS } from './config';
 import { acquireLicence, canBroadcastLicence, isMarketOffer } from './licensing';
-import { findFirstFreeSlot, placeProgramme, requiredCellsMet } from './schedule';
+import { findFirstFreeSlot, placeProgramme, requiredCellsMet, resizeSchedule } from './schedule';
 import type { Contract, GameState, Genre, Programme, Station } from './types';
 
 const MAX_FILL_ATTEMPTS = 24;
@@ -118,6 +118,7 @@ function rivalBuilds(state: GameState, station: Station): void {
   station.cash -= cost;
   station.channels += 1;
   station.coverage += COVERAGE_PER_CHANNEL;
+  station.schedule = resizeSchedule(station.schedule, station.channels);
 }
 
 // One deterministic AI turn per rival, executed during day resolution.

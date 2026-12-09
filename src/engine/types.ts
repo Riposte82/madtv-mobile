@@ -201,6 +201,7 @@ export interface GameState {
   contracts: Contract[];
   offers: Contract[];
   loans: Loan[];
+  nextLoanId: number;
   ledger: LedgerEntry[];
   news: NewsItem[];
   events: BusEvent[];

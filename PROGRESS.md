@@ -82,6 +82,25 @@
   74 tests exit 0, `npm run build` exit 0 (63 kB gzip JS). Evidence in
   TEST_RESULTS.md 2026-12-09 increment.
 
+## Milestone 6: Engine defect fixes + regression tests (implemented, verified)
+- Tests-first workflow: `tests/engine-fixes.test.ts` (6 tests) written and
+  confirmed failing (6/6 red) before any fix, then green after the fixes.
+- Fixed defects:
+  - `finance.ts` — `processLoanPayments` now only debits the owning station;
+    loan ids come from a persistent monotonic `GameState.nextLoanId` counter
+    (repaid loans leave the list, so list-derived ids could be reused);
+    `decodeSave` backfills the counter for older saves.
+  - `rivals.ts` — builder rival upgrades call `resizeSchedule` after adding a
+    channel, restoring the schedule/channel invariant.
+  - `schedule.ts` — `findBlockStart` walks backward comparing the left
+    neighbour (`row[i - 1]`), fixing block resolution for blocks starting at
+    cell 0 and multi-cell block edges; new `clearProgramme` helper.
+  - `sim.ts` — expired flat licences now clear the programme from the holder's
+    schedule via `clearProgramme` before emitting `licenceExpired`.
+- Verified: typecheck exit 0, `npm run test` 14 files / 80 tests exit 0,
+  `npm run test:balance` 5/5 exit 0 (rival day-175 gap unchanged),
+  `npm run build` exit 0. Evidence in TEST_RESULTS.md 2026-12-09 increment.
+
 ## Known gaps
 - Rival economy does not sustain rivals past ≈ day 175 (tuning milestone).
 - No persistence yet (IndexedDB), no PWA service worker, no Playwright e2e.

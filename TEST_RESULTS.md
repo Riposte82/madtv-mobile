@@ -137,3 +137,43 @@ Commands through `applyCommand`; UI never mutates engine state directly.
 ### Not yet run
 - `npm run test:e2e` — Playwright e2e against the built app is the next
   milestone; manual iPhone/device testing still outstanding.
+
+## 2026-12-09 increment: engine defect fixes + regression tests
+
+Five engine defects found by review, each covered by a regression test written
+first and confirmed failing before the fix (`tests/engine-fixes.test.ts`,
+6 tests):
+
+1. **Loan ownership** — `processLoanPayments` debited every loan from every
+   station's cash. Now skips loans whose `stationId` is not the station being
+   processed.
+2. **Loan id uniqueness** — repaid loans are filtered out of `state.loans`, so
+   ids derived from the list could be reused. Added a persistent monotonic
+   counter `GameState.nextLoanId`; `createLoan` consumes it, `decodeSave`
+   backfills it for older saves.
+3. **Rival upgrades** — the builder rival added a channel without resizing its
+   schedule, breaking the schedule/channel invariant. `runRivalTurn` now calls
+   `resizeSchedule` after `channels += 1` (new rows are dead air).
+4. **Schedule block boundaries** — `findBlockStart` compared the *right*
+   neighbour while walking backward, so blocks starting at cell 0 (and any
+   multi-cell block edge) resolved to the wrong start. Now checks
+   `row[i - 1] !== value`; added `clearProgramme(schedule, programmeId)`
+   helper.
+5. **Expired licences** — `checkExpiries` cleared `heldBy` but left the
+   programme in the holder's schedule, producing dead-air references to
+   unowned licences. `resolveDay` now clears those cells via
+   `clearProgramme` and still emits `licenceExpired` (rivals may legitimately
+   re-acquire the flat licence during the same day resolution — rival turns run
+   after expiry clearing by design).
+
+### Red phase (tests first)
+- Initial `npm run test` with only the new test file added: **6/6 new tests
+  failed** as expected (ownership debit, id reuse `1 === 1`, schedule length
+  2 vs 3, `startCell` 1 vs 0, `clearSlot` rejected, expiry holder kept).
+
+### Final verification (all exit 0)
+- `npm run typecheck` — exit 0.
+- `npm run test` — **14 files / 80 tests passed**, ≈ 1.8 s.
+- `npm run test:balance` — 5/5 passed; competitor-survival unchanged (rival
+  bankruptcy ≈ day 175 remains a known tuning gap).
+- `npm run build` — exit 0; 58 modules, JS 199.26 kB (gzip 63.50 kB), ≈ 1.5 s.

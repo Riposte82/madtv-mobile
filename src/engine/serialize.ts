@@ -53,6 +53,9 @@ export function decodeSave(doc: SaveDocument): GameState {
   if (!(state.catalogueByTitleId instanceof Map)) {
     throw new SaveFormatError('Save state lost its title index');
   }
+  if (typeof state.nextLoanId !== 'number') {
+    state.nextLoanId = state.loans.reduce((max, loan) => Math.max(max, loan.id), 0) + 1;
+  }
   if (state.seed !== doc.seed) throw new SaveFormatError('Save seed does not match state');
   return state;
 }

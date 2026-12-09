@@ -29,7 +29,7 @@ import {
 import { RIVAL_NAMES, STATION_NAMES } from './names';
 import { acquireLicence, acquisitionCost, canBroadcastLicence, checkExpiries, isMarketOffer, perBroadcastFee } from './licensing';
 import { runRivalTurn } from './rivals';
-import { blockAt, blocksInSchedule, canPlaceAt, cellsForDuration, clearRange, liveCellsPerDay, placeProgramme, resizeSchedule } from './schedule';
+import { blockAt, blocksInSchedule, canPlaceAt, cellsForDuration, clearProgramme, clearRange, liveCellsPerDay, placeProgramme, resizeSchedule } from './schedule';
 import { hashSeed } from './rng';
 import type { AudienceSegmentResult, Command, CommandError, CommandResult, DayReport, DaypartId, GameState, Genre, Station } from './types';
 
@@ -97,6 +97,7 @@ export function createGame(seedText: string): GameState {
     contracts: [],
     offers: [],
     loans: [],
+    nextLoanId: 1,
     ledger: [],
     news: [],
     events: [],
@@ -259,6 +260,8 @@ export function resolveDay(state: GameState): void {
     judgeContractDeadlines(state, station, station.isPlayer ? report : null);
   }
   for (const entry of checkExpiries(state)) {
+    const holder = state.stations[entry.stationId];
+    if (holder) clearProgramme(holder.schedule, entry.programmeId);
     emit(state, { type: 'licenceExpired', programmeId: entry.programmeId, day: state.day });
   }
   decayFatigue(state);

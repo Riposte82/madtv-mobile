@@ -47,8 +47,11 @@ export function chargeDailyCosts(state: GameState, station: Station, costs: Dail
 
 export function createLoan(state: GameState, stationId: number, principal: number): Loan {
   const withInterest = Math.round(principal * (1 + (LOAN_ANNUAL_RATE * LOAN_WEEKS) / 52));
+  // Monotonic counter: fully repaid loans leave the list, so ids cannot be derived from it.
+  const id = state.nextLoanId;
+  state.nextLoanId += 1;
   return {
-    id: state.loans.length + 1,
+    id,
     stationId,
     principal,
     remaining: withInterest,
@@ -85,7 +88,7 @@ export function processLoanPayments(state: GameState, station: Station): number 
   if (state.day % WEEK_DAYS !== 0) return 0;
   let paid = 0;
   for (const loan of state.loans) {
-    if (loan.remaining <= 0) continue;
+    if (loan.stationId !== station.id || loan.remaining <= 0) continue;
     const payment = Math.min(loan.weeklyPayment, loan.remaining);
     loan.remaining -= payment;
     station.cash -= payment;
