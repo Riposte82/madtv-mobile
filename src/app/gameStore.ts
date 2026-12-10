@@ -1,5 +1,7 @@
 import { advance, applyCommand, createGame } from '../engine/sim';
 import type { Command, CommandError, CommandResult, GameState, Station } from '../engine/types';
+import { AUTO_SAVE_KEY, SaveSlots } from '../persist/saveSlots';
+import type { SaveSlotInfo } from '../persist/saveSlots';
 
 // Speed 0 pauses. 1x plays one 30-minute cell per real second, so a game day
 // takes 48 s. The engine stays deterministic; only this UI-side accumulator is
@@ -34,9 +36,13 @@ export class GameStore {
   private accumulator = 0;
   private pausedByVisibility = false;
   private noticeSeq = 0;
+  private slots: SaveSlots | null;
+  private lastDay: number;
 
-  constructor(seedText: string) {
+  constructor(seedText: string, slots?: SaveSlots) {
     this.state = createGame(seedText);
+    this.slots = slots ?? null;
+    this.lastDay = this.state.day;
   }
 
   newGame(seedText: string): void {
@@ -44,6 +50,7 @@ export class GameStore {
     this.accumulator = 0;
     this.speed = 1;
     this.notice = null;
+    this.lastDay = this.state.day;
     this.notify();
   }
 
@@ -79,7 +86,39 @@ export class GameStore {
     if (steps <= 0) return;
     this.accumulator -= steps * MS_PER_CELL_AT_1X;
     advance(this.state, steps);
+    if (this.state.day !== this.lastDay) {
+      this.lastDay = this.state.day;
+      if (this.slots) void this.slots.save(AUTO_SAVE_KEY, this.state);
+    }
     this.notify();
+  }
+
+  async listSlots(): Promise<SaveSlotInfo[]> {
+    return this.slots ? this.slots.list() : [];
+  }
+
+  async saveGame(key: string): Promise<void> {
+    if (this.slots) await this.slots.save(key, this.state);
+  }
+
+  // Returns false when no store is attached or the slot is missing/corrupt.
+  async loadGame(key: string): Promise<boolean> {
+    if (!this.slots) return false;
+    try {
+      this.state = await this.slots.load(key);
+    } catch {
+      return false;
+    }
+    this.accumulator = 0;
+    this.speed = 1;
+    this.notice = null;
+    this.lastDay = this.state.day;
+    this.notify();
+    return true;
+  }
+
+  async deleteSlot(key: string): Promise<void> {
+    if (this.slots) await this.slots.remove(key);
   }
 
   dispatch(command: Command): CommandResult {

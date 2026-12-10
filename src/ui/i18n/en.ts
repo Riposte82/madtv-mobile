@@ -16,6 +16,17 @@ export const en: Record<string, string> = {
   'common.close': 'Close',
   'common.day': 'Day',
 
+  'menu.open': 'Menu',
+  'menu.title': 'Save slots',
+  'menu.autosave': 'Autosave',
+  'menu.save': 'Save',
+  'menu.load': 'Load',
+  'menu.delete': 'Delete',
+  'menu.new': 'New game',
+  'menu.empty': 'No save slots yet.',
+  'menu.slotDay': 'Day {day}',
+  'menu.hint': 'Autosave runs at the start of each game day.',
+
   'schedule.airtime': 'Airtime',
   'schedule.required': 'Required airtime',
   'schedule.done': 'met',

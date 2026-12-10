@@ -177,3 +177,50 @@ first and confirmed failing before the fix (`tests/engine-fixes.test.ts`,
 - `npm run test:balance` — 5/5 passed; competitor-survival unchanged (rival
   bankruptcy ≈ day 175 remains a known tuning gap).
 - `npm run build` — exit 0; 58 modules, JS 199.26 kB (gzip 63.50 kB), ≈ 1.5 s.
+
+## 2026-12-09 increment: persistence, PWA shell, save menu, e2e
+
+Persistence (`src/persist/`), offline PWA (`public/sw.js`,
+`public/manifest.webmanifest`), save/load menu (`src/ui/SaveMenu.tsx`) and the
+first Playwright e2e suite (`e2e/app.spec.ts`). Three real defects were found
+while getting the e2e suite green; all fixed in source.
+
+### New unit tests
+- `tests/persist.test.ts` — **7/7 passed**: save round trip through the
+  key/value store, slot listing, manual-slot overwrite, delete, reserved
+  `auto` autosave key, memory-store isolation.
+- `tests/i18n.test.ts` — **6/6 passed**: `formatDate` for de/en (epoch day,
+  consecutive days, February rollover, year advance), `formatDateShort`
+  (epoch, month rollover). These tests went red first and exposed the
+  weekday/month bugs below.
+
+### Defects found via e2e (each reproduced, then fixed)
+1. **i18n date off-by-one** — `WEEKDAYS` was not Monday-first (engine weekday
+   index is 0 = Montag) and `formatDate` indexed `MONTHS[lang][date.month]`
+   although `CalendarDate.month` is 1-based (also `formatDateShort` used
+   `date.month + 1`, overflowing in December). Fixed both indexings and added
+   a lang-aware English template ("Weekday, Month Day, Year"); German keeps
+   "Wochentag, Tag. Monat Jahr".
+2. **IndexedDB connection closed per transaction** — `createIdbStore` closed
+   the DB in `tx.oncomplete` but cached the promise to that closed DB, so
+   every operation after the first failed with `InvalidStateError` (the e2e
+   save/load test hung on the second store operation). Fixed by keeping the
+   connection open for the page lifetime.
+3. **Service Worker offline blank page** — `cache.add()` stores entries in
+   no-cors mode while `crossorigin` script/style tags fetch in cors mode, and
+   `Cache.match(request)` compares the request mode, so cached assets missed
+   and the offline reload rendered a blank page. Fixed by also matching the
+   plain URL string (`cache.match(request.url)`); offline reload now serves
+   all assets from cache and the app mounts.
+4. **Playwright config** — the iPhone 12 device descriptor defaults to
+   WebKit; overrode `defaultBrowserType: 'chromium'` so the suite runs
+   headless Chromium with the mobile viewport/device metrics.
+
+### Final verification (all exit 0)
+- `npm run typecheck` — exit 0.
+- `npm run test` — **16 files / 93 tests passed**, exit 0.
+- `npm run build` — exit 0.
+- `npm run test:e2e -- --workers=1` — **4/4 passed**, ≈ 22 s: app boots and
+  renders, schedule interaction works, save/load round trip via IndexedDB
+  survives reload, offline reload (service worker + network off) boots the
+  app from cache.

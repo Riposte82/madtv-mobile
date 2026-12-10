@@ -97,8 +97,11 @@ handlers; news and lobby systems attach later without touching `sim.ts`.
 
 ## 6. Persistence
 
-- **Primary:** IndexedDB (`madtv` DB, `saves` object store), autosaved on day resolution and on
-  visibility change, plus manual saves. Keyed by save name; slots for 3 manual + 1 autosave.
+- **Primary:** IndexedDB (`senderhaus` DB, `saves` object store), autosaved on every resolved day
+  plus manual saves via the save menu. `src/persist/storage.ts` abstracts a key/value store
+  (IndexedDB in the browser, in-memory in tests); `src/persist/saveSlots.ts` maps keys to
+  `SaveRecord` slots with the reserved key `auto` for the autosave. One connection stays open for
+  the page lifetime — closing it per transaction invalidates cached handles.
 - **Portable:** the same `SaveDocument` is exportable/importable as JSON (download/file picker) —
   this is also the format used by test fixtures.
 - **Versioning:** `SaveDocument { version, createdAt, seed, state }`. Every schema change bumps
@@ -110,9 +113,13 @@ handlers; news and lobby systems attach later without touching `sim.ts`.
 ## 7. Offline PWA
 
 - Vite build → `dist/`; `public/manifest.webmanifest` (name, theme colour, standalone display,
-  icons) and a service worker registered from `src/app/sw.ts`.
-- Strategy: precache the app shell; runtime-cache Google-free assets only (we ship no remote
-  fonts). Offline must work after one load with no network.
+  icons) and a hand-rolled service worker `public/sw.js`, registered from `src/main.tsx` after
+  mount.
+- Strategy: precache the shell (`index.html`, manifest, icon) plus hashed `./assets/*` discovered
+  from the built HTML at install time; navigations are network-first with the cached shell as
+  fallback, other same-origin GETs are cache-first with runtime fill. Cache lookups match by both
+  the request and the plain URL — `crossorigin` scripts/stylesheets are fetched in cors mode while
+  `cache.add` stores no-cors entries, and `Cache.match` compares the request mode.
 - iOS specifics: `apple-mobile-web-app-capable`, safe-area insets, no hover-dependent UI, no
   `touchstart`-only handlers (use Pointer Events), audio unlocked by a user gesture if added later.
 

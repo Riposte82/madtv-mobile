@@ -585,3 +585,71 @@ button {
   font-size: 11px;
   margin-right: 6px;
 }
+
+/* Save menu */
+.save-menu-card {
+  max-width: 360px;
+  width: 100%;
+  text-align: left;
+}
+
+.save-menu-card h2 {
+  color: var(--text);
+}
+
+.slot-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+.slot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.slot-row:last-child {
+  border-bottom: none;
+}
+
+.slot-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.slot-label {
+  font-size: 14px;
+}
+
+.slot-time {
+  font-size: 11px;
+}
+
+.slot-actions {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+
+.slot-actions button {
+  min-height: 32px;
+  padding: 0 10px;
+}
+
+.save-menu-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.save-menu-actions button {
+  min-height: 40px;
+  padding: 0 14px;
+}

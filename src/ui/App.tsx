@@ -12,6 +12,7 @@ import { AdsScreen } from './screens/AdsScreen';
 import { FinanceScreen } from './screens/FinanceScreen';
 import { BuildingScreen } from './screens/BuildingScreen';
 import { RivalsScreen } from './screens/RivalsScreen';
+import { SaveMenu } from './SaveMenu';
 
 type ScreenId = 'schedule' | 'market' | 'ads' | 'finance' | 'building' | 'rivals';
 
@@ -31,6 +32,7 @@ export default function App() {
   const player = playerStation(state);
 
   const [screen, setScreen] = useState<ScreenId>('schedule');
+  const [menuOpen, setMenuOpen] = useState(false);
   const [placing, setPlacing] = useState<number | null>(null);
   const [toast, setToast] = useState<{ id: number; reason: CommandError } | null>(null);
 
@@ -81,6 +83,14 @@ export default function App() {
             <button
               type="button"
               className="lang-btn"
+              data-testid="menu-open"
+              onClick={() => setMenuOpen(true)}
+            >
+              {t('menu.open')}
+            </button>
+            <button
+              type="button"
+              className="lang-btn"
               onClick={() => setLang(lang === 'de' ? 'en' : 'de')}
             >
               {t('lang.switch')}
@@ -126,6 +136,15 @@ export default function App() {
         <div key={toast.id} className="toast">
           {t(`error.${toast.reason}`)}
         </div>
+      )}
+
+      {menuOpen && (
+        <SaveMenu
+          onClose={() => {
+            setMenuOpen(false);
+            setPlacing(null);
+          }}
+        />
       )}
 
       {gameOver && (

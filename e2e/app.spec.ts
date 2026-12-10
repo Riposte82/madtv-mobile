@@ -1,0 +1,70 @@
+import { expect, test } from '@playwright/test';
+
+const DAY2_HEADER = 'Mittwoch, 2. Januar 1991';
+
+test('boots with the German UI and navigates between screens', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.app-name')).toHaveText('Senderhaus');
+  await expect(page.locator('.header-date')).toHaveText('Dienstag, 1. Januar 1991');
+
+  await page.getByRole('button', { name: 'Finanzen' }).click();
+  await expect(page.getByText('Kassenbestand')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Rivale' }).click();
+  await expect(page.getByText('Marktübersicht')).toBeVisible();
+});
+
+test('the game clock advances at 1x and freezes on pause', async ({ page }) => {
+  await page.goto('/');
+  const clock = page.locator('.header-clock');
+  const initial = await clock.textContent();
+  expect(initial).not.toBeNull();
+  await expect(clock).not.toHaveText(initial as string, { timeout: 10_000 });
+
+  await page.getByRole('button', { name: 'Pause' }).click();
+  const frozen = (await clock.textContent()) as string;
+  await page.waitForTimeout(3_000);
+  await expect(clock).toHaveText(frozen);
+});
+
+test('saves a slot, reloads and restores the game state', async ({ page }) => {
+  await page.goto('/');
+  // 4x speed resolves a full game day in ~12 s of wall clock.
+  await page.getByRole('button', { name: '4×' }).click();
+  await expect(page.locator('.header-date')).toHaveText(DAY2_HEADER, { timeout: 40_000 });
+
+  await page.getByTestId('menu-open').click();
+  await page.getByTestId('save-slot').click();
+  await expect(page.locator('[data-slot-key^="save-"]')).toBeVisible();
+  await page.getByRole('button', { name: 'Schließen' }).click();
+
+  await page.reload();
+  await expect(page.locator('.header-date')).toHaveText('Dienstag, 1. Januar 1991');
+
+  await page.getByTestId('menu-open').click();
+  const savedRow = page.locator('[data-slot-key^="save-"]').first();
+  await expect(savedRow).toBeVisible();
+  await savedRow.getByRole('button', { name: 'Laden' }).click();
+
+  // The menu closes on a successful load; the restored state is on day 2.
+  await expect(page.getByTestId('save-menu')).toBeHidden();
+  await expect(page.locator('.header-date')).toHaveText(DAY2_HEADER);
+});
+
+test('the app keeps working offline via the service worker', async ({ page, context }) => {
+  await page.goto('/');
+  await expect(page.locator('.app-name')).toHaveText('Senderhaus');
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute(
+    'href',
+    './manifest.webmanifest',
+  );
+
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, {
+    timeout: 20_000,
+  });
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('.app-name')).toHaveText('Senderhaus');
+  await context.setOffline(false);
+});

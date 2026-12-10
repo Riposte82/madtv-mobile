@@ -15,6 +15,17 @@ export const de: Record<string, string> = {
   'common.close': 'Schließen',
   'common.day': 'Tag',
 
+  'menu.open': 'Menü',
+  'menu.title': 'Spielstände',
+  'menu.autosave': 'Automatik',
+  'menu.save': 'Sichern',
+  'menu.load': 'Laden',
+  'menu.delete': 'Löschen',
+  'menu.new': 'Neues Spiel',
+  'menu.empty': 'Keine Spielstände vorhanden.',
+  'menu.slotDay': 'Tag {day}',
+  'menu.hint': 'Automatik sichert zu Beginn jedes Tages.',
+
   'schedule.airtime': 'Sendezeit',
   'schedule.required': 'Pflicht-Sendezeit',
   'schedule.done': 'erfüllt',

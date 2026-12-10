@@ -11,6 +11,8 @@ import type { ReactNode } from 'react';
 import { useSyncExternalStore } from 'react';
 import type { GameState } from '../engine/types';
 import { GameStore, randomSeedText } from './gameStore';
+import { SaveSlots } from '../persist/saveSlots';
+import { createIdbStore } from '../persist/storage';
 import { translate } from '../ui/i18n';
 import type { Lang, Translate, TranslateParams } from '../ui/i18n';
 
@@ -28,7 +30,7 @@ const GameContext = createContext<GameContextValue | null>(null);
 export function GameProvider({ children }: { children: ReactNode }) {
   const storeRef = useRef<GameStore | null>(null);
   if (!storeRef.current) {
-    storeRef.current = new GameStore(randomSeedText());
+    storeRef.current = new GameStore(randomSeedText(), new SaveSlots(createIdbStore()));
   }
   const store = storeRef.current;
 

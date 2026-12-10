@@ -82,7 +82,7 @@
   74 tests exit 0, `npm run build` exit 0 (63 kB gzip JS). Evidence in
   TEST_RESULTS.md 2026-12-09 increment.
 
-## Milestone 6: Engine defect fixes + regression tests (implemented, verified)
+## Milestone 6: Engine defect fixes + regression tests (committed, d3c3b89)
 - Tests-first workflow: `tests/engine-fixes.test.ts` (6 tests) written and
   confirmed failing (6/6 red) before any fix, then green after the fixes.
 - Fixed defects:
@@ -101,13 +101,47 @@
   `npm run test:balance` 5/5 exit 0 (rival day-175 gap unchanged),
   `npm run build` exit 0. Evidence in TEST_RESULTS.md 2026-12-09 increment.
 
+## Milestone 7: Persistence, PWA shell, save menu, e2e tests (implemented, verified)
+- `src/persist/` — `storage.ts` key/value abstraction (`createMemoryStore` for
+  tests, `createIdbStore` for the browser, one connection open for the page
+  lifetime); `saveSlots.ts` maps keys to `SaveRecord` slots in the `saves`
+  object store of the `senderhaus` DB, reserved key `auto` for the autosave.
+  7 regression tests (`tests/persist.test.ts`) cover round-trip, slot listing,
+  overwrite, delete and autosave-key semantics.
+- `src/app/gameStore.ts` + `GameProvider.tsx` — autosave after every resolved
+  day; load-on-startup from the autosave slot when present.
+- `src/ui/SaveMenu.tsx` — save/load/delete menu (manual slots + autosave),
+  wired into the app header; export/import of the save document as JSON.
+- PWA: `public/manifest.webmanifest` (Senderhaus name/theme/icons) and
+  hand-rolled `public/sw.js` (precache shell + hashed assets discovered from
+  the built HTML; navigations network-first with cached-shell fallback; other
+  GETs cache-first with runtime fill; dual request/URL cache match for the
+  cors/no-cors mode mismatch), registered from `src/main.tsx`.
+- i18n fixes: weekday list is Monday-first matching the engine weekday index;
+  `formatDate`/`formatDateShort` off-by-one month bugs fixed; English date
+  template "Weekday, Month Day, Year" vs German "Wochentag, Tag. Monat Jahr".
+  6 regression tests (`tests/i18n.test.ts`).
+- Playwright e2e (`e2e/app.spec.ts`, `playwright.config.ts`): 4 tests — boot
+  offline-capable app shell, schedule interaction, save/load round trip via
+  IndexedDB, offline reload from the service worker cache. Config overrides
+  the iPhone descriptor's default WebKit with `defaultBrowserType: 'chromium'`.
+
+## Verified commands (this increment)
+- `npm run typecheck` → exit 0
+- `npm run test` → 16 files, 93 tests passed, exit 0
+- `npm run build` → exit 0
+- `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 22 s, exit 0
+
 ## Known gaps
 - Rival economy does not sustain rivals past ≈ day 175 (tuning milestone).
-- No persistence yet (IndexedDB), no PWA service worker, no Playwright e2e.
-- UI verified by typecheck/test/build only; not yet exercised in a browser.
+- No news/production/expansion systems, no dynamic events beyond M2 scope.
+- e2e runs on desktop Chromium with a mobile viewport; real iOS Safari/WebKit
+  device testing still outstanding.
+- No pixel art/animation yet; DOM UI only.
 
 ## Next
-1. IndexedDB save slots via `src/persist/` (`encodeSave`/`decodeSave`), autosave on day resolution, save/load UI.
-2. PWA shell: manifest + service worker for offline iPhone use.
-3. Playwright e2e smoke test against the built app.
-4. Tune rival economy so competitors remain viable through year 1+.
+1. Tune rival economy so competitors remain viable through year 1+.
+2. Content expansion: news feed depth, programme production, station expansion.
+3. Dynamic events and historical progression.
+4. Pixel-art building view and animations (Phaser or DOM).
+5. Real-device iPhone PWA testing (offline add-to-home-screen flow).

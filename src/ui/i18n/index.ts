@@ -19,9 +19,10 @@ const MONTHS: Record<Lang, string[]> = {
   ],
 };
 
+// Monday-first to match the engine's weekday index (0 = Montag).
 const WEEKDAYS: Record<Lang, string[]> = {
-  de: ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'],
-  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+  de: ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'],
+  en: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
 };
 
 export type Translate = (key: string, params?: TranslateParams) => string;
@@ -38,12 +39,16 @@ export function translate(lang: Lang, key: string, params?: TranslateParams): st
 
 export function formatDate(day: number, lang: Lang): string {
   const date = dateForDay(day);
-  return `${WEEKDAYS[lang][date.weekday]}, ${date.dayOfMonth}. ${MONTHS[lang][date.month]} ${date.year}`;
+  const month = MONTHS[lang][date.month - 1] ?? '';
+  if (lang === 'en') {
+    return `${WEEKDAYS.en[date.weekday]}, ${month} ${date.dayOfMonth}, ${date.year}`;
+  }
+  return `${WEEKDAYS.de[date.weekday]}, ${date.dayOfMonth}. ${month} ${date.year}`;
 }
 
 export function formatDateShort(day: number, lang: Lang): string {
   const date = dateForDay(day);
-  return `${date.dayOfMonth}.${date.month + 1}.${String(date.year).slice(2)}`;
+  return `${date.dayOfMonth}.${date.month}.${String(date.year).slice(2)}`;
 }
 
 export function monthLabels(lang: Lang): string[] {

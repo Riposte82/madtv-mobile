@@ -21,6 +21,8 @@ export default defineConfig({
       name: 'mobile-chromium',
       use: {
         ...devices['iPhone 12'],
+        // iPhone descriptors default to WebKit; this project runs system Chromium.
+        defaultBrowserType: 'chromium',
         viewport: { width: 390, height: 844 },
         launchOptions: {
           executablePath: process.env.E2E_EXECUTABLE ?? '/usr/bin/chromium',
