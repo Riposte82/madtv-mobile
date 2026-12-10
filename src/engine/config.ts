@@ -37,6 +37,14 @@ export const STAFF_COST_PER_CELL = 12;
 // year-one test window (~day 292) while making rivals solvent on contract
 // income. See tests/balance/balance.test.ts rival-viability targets.
 export const TRANSMITTER_COST_PER_DAY = 300;
+// Broadcasting expansion (MASTER_SPEC §14): transmitter upgrades buy reach now
+// at escalating price and a permanent operating-cost premium, the classic
+// "expensive today, bigger tomorrow" lever next to building channels.
+export const TRANSMITTER_UPGRADE_BASE_COST = 120_000;
+export const TRANSMITTER_UPGRADE_COST_FACTOR = 1.8;
+export const COVERAGE_PER_TOWER_LEVEL = 0.22;
+export const TRANSMITTER_COST_PER_LEVEL = 120;
+export const MAX_TOWER_LEVEL = 4;
 export const BUILDING_UPGRADE_BASE_COST = 180_000;
 export const COVERAGE_PER_CHANNEL = 0.18;
 export const MAX_CHANNELS = 3;

@@ -1,7 +1,13 @@
 import { useGame } from '../../app/GameProvider';
 import { playerStation } from '../../app/gameStore';
-import { BUILDING_UPGRADE_BASE_COST, MAX_CHANNELS } from '../../engine/config';
-import { dailyCostsFor } from '../../engine/finance';
+import {
+  BUILDING_UPGRADE_BASE_COST,
+  COVERAGE_PER_TOWER_LEVEL,
+  MAX_CHANNELS,
+  MAX_TOWER_LEVEL,
+  TRANSMITTER_COST_PER_LEVEL,
+} from '../../engine/config';
+import { dailyCostsFor, transmissionUpgradeCostFor } from '../../engine/finance';
 import { liveCellsPerDay } from '../../engine/schedule';
 import { formatMoney, formatPercent } from '../format';
 
@@ -13,6 +19,9 @@ export function BuildingScreen() {
   const costs = dailyCostsFor(state, player, live);
   const atMax = player.channels >= MAX_CHANNELS;
   const canAfford = player.cash >= BUILDING_UPGRADE_BASE_COST;
+  const towerAtMax = player.towerLevel >= MAX_TOWER_LEVEL;
+  const upgradeCost = transmissionUpgradeCostFor(player);
+  const canAffordUpgrade = player.cash >= upgradeCost;
 
   return (
     <div>
@@ -47,6 +56,42 @@ export function BuildingScreen() {
             >
               {t('building.buyChannel')} · {formatMoney(BUILDING_UPGRADE_BASE_COST)}
             </button>
+          )}
+        </div>
+      </div>
+
+      <h2 className="section-title">{t('building.transmission')}</h2>
+      <div className="card">
+        <div className="kv">
+          <span className="muted">{t('building.towerLevel')}</span>
+          <span>{t('building.owned', { n: player.towerLevel, max: MAX_TOWER_LEVEL })}</span>
+        </div>
+        <div className="kv">
+          <span className="muted">{t('building.coverage')}</span>
+          <span>{formatPercent(player.coverage)}</span>
+        </div>
+        <div style={{ marginTop: 12 }}>
+          {towerAtMax ? (
+            <p className="empty" style={{ margin: 0 }}>
+              {t('building.towerMaxReached')}
+            </p>
+          ) : (
+            <button
+              type="button"
+              className="btn primary"
+              disabled={!canAffordUpgrade}
+              onClick={() => store.dispatch({ type: 'upgradeTransmission' })}
+            >
+              {t('building.upgradeTransmission')} · {formatMoney(upgradeCost)}
+            </button>
+          )}
+          {!towerAtMax && (
+            <p className="muted" style={{ margin: '8px 0 0' }}>
+              {t('building.upgradeEffect', {
+                reach: formatPercent(COVERAGE_PER_TOWER_LEVEL),
+                cost: formatMoney(TRANSMITTER_COST_PER_LEVEL),
+              })}
+            </p>
           )}
         </div>
       </div>

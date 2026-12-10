@@ -115,6 +115,12 @@ advertiser AI that reacts to the player's reputation and market share.
 - **Bankruptcy:** cash < 0 for two consecutive day resolutions with no available credit ⇒ game over.
 - Cultural/culture-genre programming yields reputation but weak ad income: the economy must keep this
   tension alive (enforced by low `genreAffinity` for advertisers, not by an arbitrary rule).
+- **Broadcasting expansion (MASTER_SPEC §14):** besides building channels, stations can upgrade their
+  transmitter mast (`upgradeTransmission`, max level 4). Each upgrade costs
+  `120 000 × 1.8^(level−1)` (rounded), raises coverage by 0.22 and adds a permanent 120/day
+  transmitter operating premium per level above 1. Coverage feeds audience reach, rival competition
+  and station valuation (so upgrades also raise loan capacity) — the classic "expensive today,
+  bigger tomorrow" lever next to buying channels, which stays the cheaper first expansion step.
 
 ## 8. Rival AI (≥3 stations in the full game; ≥1 in M2)
 
@@ -122,7 +128,9 @@ Deterministic heuristics, same rules and costs as the player:
 
 - **Aggressor:** buys aggressively, outbids for prime rights, targets big-brand contracts.
 - **Specialist:** focuses on a genre/segment niche, ignores bidding wars, high margins.
-- **Builder:** invests early in coverage/expansion, weaker short-term, stronger late.
+- **Builder:** invests early in coverage/expansion, weaker short-term, stronger late. It buys
+  channels first and, once channels are maxed, keeps expanding via transmitter-mast upgrades
+  (same rules and costs as the player, with the builder's 2.0× cash reserve).
 
 Each rival runs the same audience/economy functions. Rival actions are deterministic given the seed
 and are logged, so balance runs are reproducible. On top of the shared rules, rivals licence

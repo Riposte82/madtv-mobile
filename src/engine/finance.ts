@@ -7,6 +7,9 @@ import {
   LOAN_WEEKS,
   STAFF_COST_PER_CELL,
   TRANSMITTER_COST_PER_DAY,
+  TRANSMITTER_COST_PER_LEVEL,
+  TRANSMITTER_UPGRADE_BASE_COST,
+  TRANSMITTER_UPGRADE_COST_FACTOR,
 } from './config';
 import { remainingRequiredCells } from './schedule';
 import type { GameState, Loan, Station } from './types';
@@ -33,9 +36,17 @@ export interface DailyCosts {
 
 export function dailyCostsFor(state: GameState, station: Station, liveCells: number): DailyCosts {
   const staff = liveCells * STAFF_COST_PER_CELL;
-  const transmitter = TRANSMITTER_COST_PER_DAY;
+  const transmitter =
+    TRANSMITTER_COST_PER_DAY + TRANSMITTER_COST_PER_LEVEL * Math.max(0, station.towerLevel - 1);
   const deadAir = remainingRequiredCells(station.schedule) * DEAD_AIR_PENALTY_PER_CELL;
   return { staff, transmitter, deadAir, total: staff + transmitter + deadAir };
+}
+
+// Escalating price for the next transmitter upgrade; level 1 buys the first
+// upgrade at the base cost, so cost(level) = base * factor^(level - 1).
+export function transmissionUpgradeCostFor(station: Station): number {
+  const level = Math.max(1, station.towerLevel);
+  return Math.round(TRANSMITTER_UPGRADE_BASE_COST * TRANSMITTER_UPGRADE_COST_FACTOR ** (level - 1));
 }
 
 export function chargeDailyCosts(state: GameState, station: Station, costs: DailyCosts): void {

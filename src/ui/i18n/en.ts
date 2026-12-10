@@ -144,6 +144,11 @@ export const en: Record<string, string> = {
   'building.total': 'Total',
   'building.buyChannel': 'Build another channel',
   'building.maxReached': 'Maximum {n} channels reached.',
+  'building.transmission': 'Transmitter mast',
+  'building.towerLevel': 'Transmitter level',
+  'building.upgradeTransmission': 'Expand reach',
+  'building.towerMaxReached': 'Maximum transmitter power reached.',
+  'building.upgradeEffect': 'Next level: reach +{reach}, operations +{cost}/day',
 
   'rivals.title': 'Market overview',
   'rivals.you': 'You',
@@ -172,6 +177,7 @@ export const en: Record<string, string> = {
   'error.insufficientFunds': 'Not enough cash.',
   'error.loanLimitReached': 'Credit limit reached.',
   'error.channelLimitReached': 'Channel limit reached.',
+  'error.towerLimitReached': 'Maximum transmitter power reached.',
 
   'gameover.title': 'Bankrupt!',
   'gameover.text': 'Your station management has failed.',

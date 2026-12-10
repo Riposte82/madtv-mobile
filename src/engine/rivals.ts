@@ -3,13 +3,15 @@ import { freshnessFor, forecast } from './audience';
 import {
   BUILDING_UPGRADE_BASE_COST,
   COVERAGE_PER_CHANNEL,
+  COVERAGE_PER_TOWER_LEVEL,
   DAYPARTS,
   GENRES,
   LOAN_MIN,
   MAX_CHANNELS,
+  MAX_TOWER_LEVEL,
   START_DAY,
 } from './config';
-import { loanCapacity, takeLoan } from './finance';
+import { loanCapacity, takeLoan, transmissionUpgradeCostFor } from './finance';
 import { acquireLicence, canBroadcastLicence, isMarketOffer } from './licensing';
 import {
   blocksInSchedule,
@@ -294,13 +296,22 @@ function rivalSignsContracts(state: GameState, station: Station): void {
 
 function rivalBuilds(state: GameState, station: Station): void {
   if (station.style !== 'builder') return;
-  if (station.channels >= MAX_CHANNELS) return;
-  const cost = BUILDING_UPGRADE_BASE_COST;
-  if (station.cash < cost * BUILDER_RESERVE) return;
-  station.cash -= cost;
-  station.channels += 1;
-  station.coverage += COVERAGE_PER_CHANNEL;
-  station.schedule = resizeSchedule(station.schedule, station.channels);
+  if (station.channels < MAX_CHANNELS) {
+    const channelCost = BUILDING_UPGRADE_BASE_COST;
+    if (station.cash < channelCost * BUILDER_RESERVE) return;
+    station.cash -= channelCost;
+    station.channels += 1;
+    station.coverage += COVERAGE_PER_CHANNEL;
+    station.schedule = resizeSchedule(station.schedule, station.channels);
+    return;
+  }
+  // Channels maxed out: builders keep expanding via the transmitter mast.
+  if (station.towerLevel >= MAX_TOWER_LEVEL) return;
+  const towerCost = transmissionUpgradeCostFor(station);
+  if (station.cash < towerCost * BUILDER_RESERVE) return;
+  station.cash -= towerCost;
+  station.towerLevel += 1;
+  station.coverage += COVERAGE_PER_TOWER_LEVEL;
 }
 
 function rivalTakesLoan(state: GameState, station: Station): void {

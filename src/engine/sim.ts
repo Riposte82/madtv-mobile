@@ -6,10 +6,12 @@ import {
   BUILDING_UPGRADE_BASE_COST,
   CELLS_PER_DAY,
   COVERAGE_PER_CHANNEL,
+  COVERAGE_PER_TOWER_LEVEL,
   CONTRACT_OFFER_MIN_DAY,
   DAYPARTS,
   GENRES,
   MAX_CHANNELS,
+  MAX_TOWER_LEVEL,
   RIVAL_STYLES,
   SAVE_VERSION,
   START_CASH,
@@ -25,6 +27,7 @@ import {
   loanCapacity,
   processLoanPayments,
   takeLoan,
+  transmissionUpgradeCostFor,
 } from './finance';
 import { RIVAL_NAMES, STATION_NAMES } from './names';
 import { acquireLicence, acquisitionCost, canBroadcastLicence, checkExpiries, isMarketOffer, perBroadcastFee } from './licensing';
@@ -58,6 +61,7 @@ function makeStation(id: number, name: string, isPlayer: boolean, style: Station
     isPlayer,
     style,
     channels: START_CHANNELS,
+    towerLevel: 1,
     coverage: START_COVERAGE,
     schedule: resizeSchedule([], START_CHANNELS),
     cash: START_CASH,
@@ -362,6 +366,17 @@ export function applyCommand(state: GameState, command: Command): CommandResult 
       player.channels += 1;
       player.coverage += COVERAGE_PER_CHANNEL;
       player.schedule = resizeSchedule(player.schedule, player.channels);
+      logCommand(state, command);
+      return { ok: true, events: [] };
+    }
+    case 'upgradeTransmission': {
+      if (player.towerLevel >= MAX_TOWER_LEVEL) return fail('towerLimitReached');
+      const cost = transmissionUpgradeCostFor(player);
+      if (player.cash < cost) return fail('insufficientFunds');
+      player.cash -= cost;
+      player.towerLevel += 1;
+      player.coverage += COVERAGE_PER_TOWER_LEVEL;
+      addLedgerEntry(state, player.id, state.day, 'Sendemast-Ausbau', -cost);
       logCommand(state, command);
       return { ok: true, events: [] };
     }

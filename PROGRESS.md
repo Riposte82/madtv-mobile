@@ -178,10 +178,51 @@
 - `npm run build` → exit 0
 - `npm run test:e2e -- --workers=1` → 4/4 passed, exit 0
 
+## Broadcasting expansion: transmitter reach upgrades (implemented, verified)
+- First expansion lever from MASTER_SPEC §14 / GAME_DESIGN "now vs. later": stations can
+  upgrade their transmitter mast instead of (only) buying channels.
+- `src/engine/types.ts` — `Station.towerLevel` (start 1), `Command` variant
+  `upgradeTransmission`, `CommandError` reason `towerLimitReached`.
+- `src/engine/config.ts` — `TRANSMITTER_UPGRADE_BASE_COST` 120 000,
+  `TRANSMITTER_UPGRADE_COST_FACTOR` 1.8, `COVERAGE_PER_TOWER_LEVEL` 0.22,
+  `TRANSMITTER_COST_PER_LEVEL` 120/day, `MAX_TOWER_LEVEL` 4. Upgrade cost
+  `120 000 × 1.8^(level−1)` rounded (120 000 / 216 000 / 388 800).
+- `src/engine/finance.ts` — `transmissionUpgradeCostFor()`; `dailyCostsFor`
+  transmitter now carries the per-level operating premium. Coverage flows into
+  reach, rival competition and valuation (coverage × 250k), so upgrades also
+  raise loan capacity.
+- `src/engine/sim.ts` — `applyCommand` handles `upgradeTransmission`
+  (`towerLimitReached` / `insufficientFunds`), deducts cash, logs a
+  `Sendemast-Ausbau` ledger entry.
+- `src/engine/serialize.ts` — SAVE_VERSION stays 1; `decodeSave` backfills
+  `towerLevel ?? 1` per station (same precedent as the `nextLoanId` backfill).
+- `src/engine/rivals.ts` — builder AI restructured: buys channels until
+  `MAX_CHANNELS`, then keeps expanding via tower upgrades when cash ≥
+  towerCost × BUILDER_RESERVE (2.0); deterministic, no RNG.
+- `src/ui/screens/BuildingScreen.tsx` — new "Sendemast" card (level, coverage,
+  upgrade button with price and effect hint, max-level message); i18n keys
+  added to `de.ts` and `en.ts` incl. `error.towerLimitReached`.
+- New `tests/transmission.test.ts` — 10 tests: cost formula, command effects +
+  ledger, limit/funds errors, per-level operating cost, save round-trip +
+  backfill, builder channel-first priority, tower purchase at max channels,
+  tower cap for rivals.
+- Balance impact verified: builder rivals spend more on expansion but all 7 §10
+  targets still pass on every seed (incl. "rivals stay alive without leaning
+  on debt").
+
+## Verified commands (this increment)
+- `npm run typecheck` → exit 0
+- `npm run test` → 17 files, 105 tests passed, ≈ 19.9 s, exit 0
+- `npm run test:balance` → 7/7 passed, exit 0
+- `npm run build` → exit 0 (209 kB JS, 66.4 kB gzip)
+- `npm run test:e2e -- --workers=1` → 4/4 passed, exit 0
+
 ## Known gaps
 - Specialists/builders still run operationally cash-negative and survive on
   starting-cash drawdown; loan dependence itself is eliminated (harness target).
-- No news/production/expansion systems, no dynamic events beyond M2 scope.
+- No news/production systems and no dynamic events beyond M2 scope; expansion
+  now covers channels + transmitter mast, but not multi-station buys or
+  satellite coverage.
 - e2e runs on desktop Chromium with a mobile viewport; real iOS Safari/WebKit
   device testing still outstanding.
 - No pixel art/animation yet; DOM UI only.
@@ -190,7 +231,8 @@
 1. Optional rival-economy follow-up: specialists/builders are still
    operationally cash-negative; measure airtime/CPM/staff-cost levers before
    tuning (TODO.md).
-2. Content expansion: news feed depth, programme production, station expansion.
+2. Content expansion: news feed depth, programme production; further
+   expansion levers (multi-station, satellite) per MASTER_SPEC §14.
 3. Dynamic events and historical progression.
 4. Pixel-art building view and animations (Phaser or DOM).
 5. Real-device iPhone PWA testing (offline add-to-home-screen flow).

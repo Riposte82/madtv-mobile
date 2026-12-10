@@ -143,6 +143,11 @@ export const de: Record<string, string> = {
   'building.total': 'Gesamt',
   'building.buyChannel': 'Weiteren Kanal bauen',
   'building.maxReached': 'Maximal {n} Kanäle erreicht.',
+  'building.transmission': 'Sendemast',
+  'building.towerLevel': 'Sendestufe',
+  'building.upgradeTransmission': 'Sendeleistung ausbauen',
+  'building.towerMaxReached': 'Maximale Sendeleistung erreicht.',
+  'building.upgradeEffect': 'Nächste Stufe: Reichweite +{reach}, Betrieb +{cost}/Tag',
 
   'rivals.title': 'Marktübersicht',
   'rivals.you': 'Du',
@@ -171,6 +176,7 @@ export const de: Record<string, string> = {
   'error.insufficientFunds': 'Nicht genug Kassenbestand.',
   'error.loanLimitReached': 'Kreditrahmen erschöpft.',
   'error.channelLimitReached': 'Maximale Kanäle erreicht.',
+  'error.towerLimitReached': 'Maximale Sendeleistung erreicht.',
 
   'gameover.title': 'Insolvent!',
   'gameover.text': 'Deine Senderleitung ist gescheitert.',

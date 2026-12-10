@@ -114,6 +114,7 @@ export interface Station {
   isPlayer: boolean;
   style: RivalStyle | null;
   channels: number;
+  towerLevel: number;
   coverage: number;
   schedule: number[][];
   cash: number;
@@ -224,7 +225,8 @@ export type Command =
   | { type: 'acquireLicence'; programmeId: number }
   | { type: 'signContract'; offerId: number }
   | { type: 'takeLoan'; amount: number }
-  | { type: 'buyChannel' };
+  | { type: 'buyChannel' }
+  | { type: 'upgradeTransmission' };
 
 export type CommandError =
   | 'gameOver'
@@ -239,7 +241,8 @@ export type CommandError =
   | 'offerExpired'
   | 'insufficientFunds'
   | 'loanLimitReached'
-  | 'channelLimitReached';
+  | 'channelLimitReached'
+  | 'towerLimitReached';
 
 export type CommandResult =
   | { ok: true; events: BusEvent[] }

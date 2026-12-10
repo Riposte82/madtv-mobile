@@ -12,6 +12,7 @@
 - [x] Persistence: IndexedDB save slots via `src/persist/` (`storage.ts` key/value abstraction, `saveSlots.ts` with reserved `auto` key); autosave on day resolution; save/load/delete menu in `src/ui/SaveMenu.tsx`; 7 tests (`tests/persist.test.ts`) (Milestone 7, see PROGRESS.md/TEST_RESULTS.md).
 - [x] PWA: hand-rolled `public/sw.js` + `public/manifest.webmanifest`, registered from `src/main.tsx`; precache shell + hashed assets, network-first navigations, cache-first runtime fill (Milestone 7).
 - [x] Playwright e2e against built app: `e2e/app.spec.ts`, 4 tests passing on Chromium mobile viewport (`npm run test:e2e -- --workers=1`, Milestone 7).
+- [x] Broadcasting expansion (MASTER_SPEC §14, first lever): transmitter-mast upgrades — escalating cost `120k × 1.8^(level−1)`, +0.22 coverage per level, +120/day operating premium, max level 4; `upgradeTransmission` command, building-screen card, de/en strings, builder-rival expansion after channels are maxed, save backfill (`towerLevel ?? 1`, SAVE_VERSION stays 1); 10 new tests (`tests/transmission.test.ts`), all suites green incl. 7/7 balance targets (see PROGRESS.md / TEST_RESULTS.md 2026-12-09 transmission increment).
 - [ ] Update PROGRESS.md / TODO.md / TEST_RESULTS.md and commit each verified increment.
 
 ## Later milestones

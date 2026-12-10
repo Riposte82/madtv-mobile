@@ -56,6 +56,10 @@ export function decodeSave(doc: SaveDocument): GameState {
   if (typeof state.nextLoanId !== 'number') {
     state.nextLoanId = state.loans.reduce((max, loan) => Math.max(max, loan.id), 0) + 1;
   }
+  // Saves from before the transmitter-upgrade feature lack towerLevel.
+  for (const station of state.stations) {
+    if (typeof station.towerLevel !== 'number') station.towerLevel = 1;
+  }
   if (state.seed !== doc.seed) throw new SaveFormatError('Save seed does not match state');
   return state;
 }

@@ -315,3 +315,31 @@ fixed costs, contract income and loan cycles over 5 seeds × 400 days.
   including the debt-independence target), ≈ 20.6 s, exit 0.
 - `npm run build` — exit 0; 62 modules, JS 206.82 kB (gzip 65.95 kB).
 - `npm run test:e2e -- --workers=1` — **4/4 passed**, ≈ 21.9 s, exit 0.
+
+## 2026-12-09 (later): broadcasting expansion — transmitter reach upgrades
+
+Changes: new `upgradeTransmission` command and `Station.towerLevel`
+(`src/engine/types.ts`), constants `TRANSMITTER_UPGRADE_BASE_COST` 120 000 /
+`TRANSMITTER_UPGRADE_COST_FACTOR` 1.8 / `COVERAGE_PER_TOWER_LEVEL` 0.22 /
+`TRANSMITTER_COST_PER_LEVEL` 120 / `MAX_TOWER_LEVEL` 4
+(`src/engine/config.ts`), `transmissionUpgradeCostFor()` + per-level
+transmitter operating premium (`src/engine/finance.ts`), command handling with
+`Sendemast-Ausbau` ledger entry (`src/engine/sim.ts`), `towerLevel ?? 1`
+backfill in `decodeSave` (`src/engine/serialize.ts`, SAVE_VERSION stays 1),
+builder-rival tower purchases after channels are maxed (`src/engine/rivals.ts`),
+building-screen "Sendemast" card + de/en strings
+(`src/ui/screens/BuildingScreen.tsx`, `src/ui/i18n/de.ts`, `en.ts`).
+New `tests/transmission.test.ts`: 10 tests covering the escalating cost formula
+(120 000 / 216 000 / 388 800), upgrade effects + ledger, `towerLimitReached` /
+`insufficientFunds`, per-level daily cost, save round-trip and backfill, and
+builder channel-first → tower-second priority with the tower cap.
+
+### Final verification (all exit 0)
+- `npm run typecheck` — exit 0.
+- `npm run test` — **17 files / 105 tests passed** (incl. 10 new transmission
+  tests), ≈ 19.9 s, exit 0.
+- `npm run test:balance` — **7/7 passed**, ≈ 20.5 s, exit 0; builder rivals now
+  also spend on tower upgrades, all §10 targets still hold on every seed
+  (incl. "rivals stay alive without leaning on debt").
+- `npm run build` — exit 0; 62 modules, JS 209.02 kB (gzip 66.41 kB).
+- `npm run test:e2e -- --workers=1` — **4/4 passed**, ≈ 22.0 s, exit 0.
