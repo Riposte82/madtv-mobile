@@ -43,6 +43,7 @@ function writeArtifacts(): void {
       source: 'GAMEPLAY_MECHANICS.md §10',
       competentSurvivesYearOne: true,
       rivalsStayViableThroughRun: true,
+      rivalsMostlyDebtFree: true,
       idleGoesBankrupt: true,
       maxGenreShareEquilibrium: MAX_GENRE_SHARE,
       runDays: RUN_DAYS,
@@ -77,6 +78,7 @@ function writeArtifacts(): void {
           liveCellsAtEnd: rival.liveCellsAtEnd,
           contractsFulfilled: rival.contractsFulfilled,
           contractsFailed: rival.contractsFailed,
+          loanDays: rival.loanDays,
           cashCurve: rival.cashCurve,
         })),
       })),
@@ -132,6 +134,25 @@ describe('balance harness (GAMEPLAY_MECHANICS.md §10)', () => {
     }
   }, 300_000);
 
+  it('rivals stay alive without leaning on debt', () => {
+    const runs = getCompetentRuns();
+    const rivals = runs.flatMap((run) => run.rivals);
+    // Rival-economy rebalance target: contract income and starting cash must be
+    // enough for rivals, so loans stay an emergency brake, not a lifeline.
+    // Measured baseline: 12/15 rivals never carried a loan; worst 87 of 400 days.
+    const debtFree = rivals.filter((rival) => rival.loanDays === 0).length;
+    expect(
+      debtFree / rivals.length,
+      `only ${debtFree}/${rivals.length} rivals stayed debt-free`,
+    ).toBeGreaterThanOrEqual(0.6);
+    for (const rival of rivals) {
+      expect(
+        rival.loanDays,
+        `seed rival ${rival.name} (${rival.style}) carried debt on ${rival.loanDays} days`,
+      ).toBeLessThan(RUN_DAYS * 0.5);
+    }
+  }, 300_000);
+
   it('no genre dominates equilibrium audience share beyond 40%', () => {
     const runs = getCompetentRuns();
     for (const run of runs) {
@@ -148,7 +169,7 @@ describe('balance harness (GAMEPLAY_MECHANICS.md §10)', () => {
     for (const run of runs) {
       expect(run.bankrupt, `seed ${run.seed} survived idle`).toBe(true);
       expect(run.bankruptcyDay ?? Infinity).toBeLessThan(YEAR_ONE_DAY);
-      // START_CASH 250k at ~1460/day must not vanish instantly either.
+      // START_CASH 250k at ~860/day idle burn must not vanish instantly either.
       expect(run.bankruptcyDay ?? 0).toBeGreaterThan(100);
     }
   }, 300_000);

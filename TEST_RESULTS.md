@@ -265,8 +265,10 @@ and fulfil real contracts.
 3. After band/slots tuning: aggressors signed 18–37 contracts (werbung income
    12–85k over 400 days), specialists/builders 5–12 signed (0–26k). Ledger
    breakdowns showed all rivals still operationally cash-negative (net −42k to
-   −130k over 400 days; fixed costs ~117–125k exceed contract income), kept
-   solvent by the loan cycle. Recorded as a follow-up TODO item.
+   −130k over 400 days), kept solvent by the loan cycle. Recorded as a
+   follow-up TODO item. (Correction 2026-12-09: the "fixed costs ~117–125k"
+   figure quoted here was a ledger-truncation artifact — true fixed costs were
+   ~429–431k/400 days, 84% transmitter. See the deepening increment below.)
 
 ### Final verification (all exit 0)
 - `npm run typecheck` — exit 0.
@@ -282,3 +284,34 @@ and fulfil real contracts.
   fulfil 7–26 contracts (12–19 failed); specialists/builders fulfil 1–12.
   Player: final cash 867k–1.13M, fulfilment rate ≈ 1.0 on every seed; idle
   bankruptcy rate 1.0; worst genre share 0.10 (target ≤ 0.40).
+
+## 2026-12-09 (later): rival economy deepening — fixed-cost rebalance
+
+Changes: `TRANSMITTER_COST_PER_DAY` 900 → 300 (`src/engine/config.ts`); removed
+the inverted `SIGN_FALLBACK_MARGIN_BONUS` and made schedule rotation
+contract-aware via `contractProtectedIds()` + `clearRange` (`src/engine/rivals.ts`);
+per-rival `loanDays` tracking in the balance harness
+(`tests/balance/policy.ts`, `tests/balance/balance.test.ts`) with new encoded
+target "rivals stay alive without leaning on debt" (≥60% of rivals debt-free,
+none in debt more than half the run). Throwaway ledger diagnostic
+(`tests/tmp-diag.test.ts`, deleted, never committed) measured per-rival
+fixed costs, contract income and loan cycles over 5 seeds × 400 days.
+
+### Measurement (throwaway diagnostic, competent policy)
+- Pre-tuning: fixed costs ~429–431k/rival (84% transmitter at 900/day); all 15
+  rivals cycled at the 40k loan trigger (78–258 loanDays, 235–823k borrowed);
+  the previously reported "~117–125k fixed costs" was a ledger-truncation
+  artifact.
+- Post-tuning: fixed costs ~189–190k/rival; 12/15 rivals never carried a loan;
+  the three borrowers (one specialist, two builders) each took a single 117.6k
+  draw, worst 87/400 loanDays; all 15 rivals finish with positive cash
+  (41.9k–246.1k). Aggressor opNet improved from −255k…−399k to −168k…+0.6k;
+  specialists/builders remain operationally negative (−115k…−208k) and survive
+  on starting-cash drawdown — recorded as an optional follow-up in TODO.md.
+
+### Final verification (all exit 0)
+- `npm run typecheck` — exit 0.
+- `npm run test` — **16 files / 95 tests passed** (balance suite now 7 tests
+  including the debt-independence target), ≈ 20.6 s, exit 0.
+- `npm run build` — exit 0; 62 modules, JS 206.82 kB (gzip 65.95 kB).
+- `npm run test:e2e -- --workers=1` — **4/4 passed**, ≈ 21.9 s, exit 0.

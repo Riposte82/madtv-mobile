@@ -15,7 +15,7 @@ import {
   blocksInSchedule,
   canPlaceAt,
   cellsForDuration,
-  clearSchedule,
+  clearRange,
   placeProgramme,
   requiredCellsMet,
   resizeSchedule,
@@ -55,15 +55,13 @@ const SIGN_CASH_GATE = 20_000;
 // player's 1.35 bar is unreachable for minimal-fill rival schedules (measured
 // best ratios ~1.2-1.4), which starved rivals of all contract income.
 const SIGN_MARGIN = 1.05;
-// The specialist niche filter can starve the contract market; falling back to
-// off-niche offers is allowed, but only at a slightly higher margin.
-const SIGN_FALLBACK_MARGIN_BONUS = 0.1;
 // Rivals never consume the last visible offer, so the player always has a
 // signable contract in the pool (see tests/sim.test.ts offer-market test).
 const SIGN_POOL_BUFFER = 2;
 // Static schedules fatigue titles to the 0.35 floor within ~2-3 weeks, which
 // collapses contract forecasts mid-fulfilment; rivals therefore rotate their
-// whole schedule every N days and refill with the most rested titles.
+// schedule every N days and refill with the most rested titles, keeping
+// blocks that active contracts still need in place.
 const SCHEDULE_ROTATION_DAYS = 12;
 const LOAN_CASH_TRIGGER = 40_000;
 const LOAN_TARGET = 120_000;
@@ -286,10 +284,12 @@ function rivalSignsContracts(state: GameState, station: Station): void {
   if (signBestOffer(state, station, preferred, SIGN_MARGIN)) return;
   if (niche === null) return;
   // Niche-only offers can vanish for long stretches; fall back to any offer
-  // at a higher margin rather than starving for income.
+  // at the same margin rather than starving for income. A higher fallback
+  // margin was measured as dead code: niche-only schedules rarely forecast
+  // above it for off-niche offers, so specialists signed almost nothing.
   const preferredIds = new Set(preferred.map((offer) => offer.id));
   const fallback = byValue(state.offers.filter((offer) => !preferredIds.has(offer.id)));
-  signBestOffer(state, station, fallback, SIGN_MARGIN + SIGN_FALLBACK_MARGIN_BONUS);
+  signBestOffer(state, station, fallback, SIGN_MARGIN);
 }
 
 function rivalBuilds(state: GameState, station: Station): void {
@@ -311,14 +311,43 @@ function rivalTakesLoan(state: GameState, station: Station): void {
   takeLoan(state, station.id, wanted);
 }
 
-// Periodic full-schedule rotation: clearing and refilling with rested titles
-// stops fatigue from collapsing contract forecasts mid-fulfilment. The
+// Programme ids whose current block still forecasts above an active contract's
+// segment threshold; rotation keeps those blocks untouched.
+function contractProtectedIds(state: GameState, station: Station): Set<number> {
+  const protectedIds = new Set<number>();
+  const active = state.contracts.filter((contract) => contract.stationId === station.id);
+  if (active.length === 0) return protectedIds;
+  for (const block of blocksInSchedule(station.schedule)) {
+    for (const contract of active) {
+      const view = forecast(state, station.id, block.programmeId, block.channel, block.startCell);
+      let sum = 0;
+      for (const result of view.segments) {
+        if (contract.segments.includes(result.segment)) sum += result.viewers;
+      }
+      if (sum >= contract.minSegmentViewers) {
+        protectedIds.add(block.programmeId);
+        break;
+      }
+    }
+  }
+  return protectedIds;
+}
+
+// Periodic schedule rotation: clearing and refilling with rested titles stops
+// fatigue from collapsing contract forecasts mid-fulfilment. A full clear used
+// to delete the titles active contracts depend on and the prestige refill
+// rarely brought them back, so contracts stalled and failed on penalties;
+// blocks that still qualify for an active contract are kept in place. The
 // START_DAY guard keeps the very first turn (and unit tests that call
 // runRivalTurn directly on day 1) unaffected.
 function rivalRotatesSchedule(state: GameState, station: Station): void {
   if (state.day <= START_DAY) return;
   if (state.day % SCHEDULE_ROTATION_DAYS !== 0) return;
-  clearSchedule(station.schedule);
+  const protectedIds = contractProtectedIds(state, station);
+  for (const block of blocksInSchedule(station.schedule)) {
+    if (protectedIds.has(block.programmeId)) continue;
+    clearRange(station.schedule, block.channel, block.startCell, block.cellCount);
+  }
 }
 
 // One deterministic AI turn per rival, executed during day resolution.

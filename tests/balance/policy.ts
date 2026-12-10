@@ -159,6 +159,8 @@ export interface RivalRunSummary {
   liveCellsAtEnd: number;
   contractsFulfilled: number;
   contractsFailed: number;
+  // Days on which the rival carried an outstanding loan balance.
+  loanDays: number;
   // Weekly samples of the rival cash, so artifacts stay small.
   cashCurve: Array<{ day: number; cash: number }>;
 }
@@ -170,6 +172,7 @@ interface RivalTracker {
   bankruptcyDay: Map<number, number | null>;
   fulfilled: Map<number, number>;
   failed: Map<number, number>;
+  loanDays: Map<number, number>;
   cashCurve: Map<number, Array<{ day: number; cash: number }>>;
 }
 
@@ -182,6 +185,7 @@ function createRivalTracker(state: GameState): RivalTracker {
     bankruptcyDay: new Map(),
     fulfilled: new Map(),
     failed: new Map(),
+    loanDays: new Map(),
     cashCurve: new Map(),
   };
   for (const rival of rivals) {
@@ -190,6 +194,7 @@ function createRivalTracker(state: GameState): RivalTracker {
     tracker.bankruptcyDay.set(rival.id, null);
     tracker.fulfilled.set(rival.id, 0);
     tracker.failed.set(rival.id, 0);
+    tracker.loanDays.set(rival.id, 0);
     tracker.cashCurve.set(rival.id, []);
   }
   return tracker;
@@ -206,6 +211,13 @@ function sampleRivals(tracker: RivalTracker, state: GameState, weekly: boolean):
       if (known === null || known === undefined) tracker.bankruptcyDay.set(rival.id, state.day);
     }
     tracker.minCash.set(rival.id, Math.min(tracker.minCash.get(rival.id) ?? rival.cash, rival.cash));
+    const loanBalance = state.loans.reduce(
+      (sum, loan) => (loan.stationId === rival.id ? sum + loan.remaining : sum),
+      0,
+    );
+    if (loanBalance > 0) {
+      tracker.loanDays.set(rival.id, (tracker.loanDays.get(rival.id) ?? 0) + 1);
+    }
     if (weekly) {
       tracker.cashCurve.get(rival.id)?.push({ day: state.day, cash: rival.cash });
     }
@@ -238,6 +250,7 @@ function summarizeRivals(tracker: RivalTracker, state: GameState): RivalRunSumma
     liveCellsAtEnd: liveCellsPerDay(rival.schedule),
     contractsFulfilled: tracker.fulfilled.get(rival.id) ?? 0,
     contractsFailed: tracker.failed.get(rival.id) ?? 0,
+    loanDays: tracker.loanDays.get(rival.id) ?? 0,
     cashCurve: tracker.cashCurve.get(rival.id) ?? [],
   }));
 }

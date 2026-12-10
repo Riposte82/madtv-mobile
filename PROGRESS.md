@@ -149,23 +149,47 @@
   a follow-up in TODO.md. Evidence in TEST_RESULTS.md 2026-12-09 rival-economy
   increment.
 
+## Rival economy deepening: fixed-cost rebalance + loan independence (implemented, verified)
+- Diagnosis: the "~117–125k fixed costs" figure from the previous increment was a
+  ledger-truncation artifact. True per-rival fixed costs were ~429–431k/400 days,
+  84% of it transmitter cost (900/day/station ≈ 360k/run). Every rival cycled at
+  the 40k loan trigger because contract income (0–85k) could never cover that.
+- `src/engine/config.ts` — `TRANSMITTER_COST_PER_DAY` 900 → 300. Rival idle burn
+  ~1460/day → ~860/day; fixed costs per rival ~429k → ~190k over the 400-day run.
+- `src/engine/rivals.ts` — removed the inverted `SIGN_FALLBACK_MARGIN_BONUS` (the
+  fallback margin was 0.10 *higher* than the primary margin, dead code for
+  niche-only schedules); schedule rotation no longer wipes contract-needed blocks:
+  new `contractProtectedIds()` forecasts each block against active contracts and
+  rotation clears only unprotected cells via `clearRange`.
+- `tests/balance/policy.ts` — per-rival `loanDays` tracking (days with an
+  outstanding loan balance), recorded in the balance report artifact.
+- `tests/balance/balance.test.ts` — new encoded target "rivals stay alive without
+  leaning on debt": ≥60% of rivals debt-free for the whole run and no rival above
+  50% of run days in debt; stale idle-burn comment corrected (~1460 → ~860/day).
+- Measured result (competent policy, 5 seeds × 3 rivals): fixed costs ~190k;
+  12/15 rivals never carry a loan (worst borrower 87/400 days, one 117.6k draw);
+  all 15 rivals finish with positive cash. Remaining gap: specialists/builders
+  stay operationally cash-negative (opNet −115k to −208k) and survive on
+  starting-cash drawdown — optional follow-up in TODO.md.
+
 ## Verified commands (this increment)
 - `npm run typecheck` → exit 0
-- `npm run test` → 16 files, 94 tests passed, exit 0
+- `npm run test` → 16 files, 95 tests passed (balance suite now 7), ≈ 20.6 s, exit 0
 - `npm run build` → exit 0
-- `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 23 s, exit 0
+- `npm run test:e2e -- --workers=1` → 4/4 passed, exit 0
 
 ## Known gaps
-- Rivals stay solvent but are loan-dependent (operationally cash-negative;
-  fixed costs exceed contract income) — deepening is the next tuning task.
+- Specialists/builders still run operationally cash-negative and survive on
+  starting-cash drawdown; loan dependence itself is eliminated (harness target).
 - No news/production/expansion systems, no dynamic events beyond M2 scope.
 - e2e runs on desktop Chromium with a mobile viewport; real iOS Safari/WebKit
   device testing still outstanding.
 - No pixel art/animation yet; DOM UI only.
 
 ## Next
-1. Deepen the rival economy toward self-sustaining competitors (or rebalance
-   fixed costs) so debt is not the only thing keeping rivals alive.
+1. Optional rival-economy follow-up: specialists/builders are still
+   operationally cash-negative; measure airtime/CPM/staff-cost levers before
+   tuning (TODO.md).
 2. Content expansion: news feed depth, programme production, station expansion.
 3. Dynamic events and historical progression.
 4. Pixel-art building view and animations (Phaser or DOM).

@@ -142,14 +142,20 @@ milestones as catalogued content packs generated from the same seeded system.
 Automated harness runs ≥365 in-game days per seed across several seeds with a scripted "reasonable
 player" policy, reporting: cash curve, audience share, contract fulfilment rate, bankruptcy rate,
 genre mix and per-rival solvency. Targets: a competent policy survives year 1; rivals stay solvent
-through the whole run (no bankruptcy, positive final cash) so competition is real; an idle policy
-goes bankrupt; no single genre dominates >40% of audience share at equilibrium. Reports are written
+through the whole run (no bankruptcy, positive final cash) so competition is real; rivals do not
+lean on debt (≥60% of rivals debt-free for the whole run, none in debt more than half the run);
+an idle policy goes bankrupt; no single genre dominates >40% of audience share at equilibrium. Reports are written
 to `artifacts/balance/` and summarised in `TEST_RESULTS.md`.
 
 Tuning notes (rival economy, 2026-12-09): rivals compete under the same rules as the player, so
 their viability rides the shared economy knobs — contract penalties are half the contract's total
 value (`(lumpSum ? amount : amount × requiredBroadcasts) × 0.5`), the offer difficulty band is
 `ref × (0.22 + 0.22·rand)` minimum segment viewers, and the pool shows
-`CONTRACT_VISIBLE_SLOTS` (4) offers. As of 2026-12-09 every rival stays solvent past day 400 on
-all seeds and earns real contract income, but fixed costs still exceed contract income, so rivals
-remain loan-dependent; making them self-sustaining is a follow-up tuning task (TODO.md).
+`CONTRACT_VISIBLE_SLOTS` (4) offers. On 2026-12-09 every rival stayed solvent past day 400 on
+all seeds but remained loan-dependent; the same day the fixed costs were rebalanced
+(`TRANSMITTER_COST_PER_DAY` 900 → 300 cut rival fixed costs from ~430k to ~190k per 400-day run;
+the earlier "~117–125k" figure was a ledger-truncation artifact), the inverted niche-signing margin
+was removed and schedule rotation now protects contract-needed blocks. Result: 12/15 rivals never
+carry a loan and all finish with positive cash; the harness encodes this as "rivals stay alive
+without leaning on debt". Specialists/builders still run operationally cash-negative and survive
+on starting-cash drawdown (optional follow-up in TODO.md).

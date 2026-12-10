@@ -31,7 +31,12 @@ export const REPUTATION_LOSS_PER_DEAD_CELL = 0.15;
 export const REPUTATION_MAX = 100;
 
 export const STAFF_COST_PER_CELL = 12;
-export const TRANSMITTER_COST_PER_DAY = 900;
+// 300: at 900/day the transmitter alone cost rivals ~360k over 400 days while
+// the whole contract pie averages ~175k per station, so no rival could ever
+// cover fixed costs from contracts. 300 keeps idle bankruptcy inside the
+// year-one test window (~day 292) while making rivals solvent on contract
+// income. See tests/balance/balance.test.ts rival-viability targets.
+export const TRANSMITTER_COST_PER_DAY = 300;
 export const BUILDING_UPGRADE_BASE_COST = 180_000;
 export const COVERAGE_PER_CHANNEL = 0.18;
 export const MAX_CHANNELS = 3;
