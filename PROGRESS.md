@@ -217,9 +217,36 @@
 - `npm run build` → exit 0 (209 kB JS, 66.4 kB gzip)
 - `npm run test:e2e -- --workers=1` → 4/4 passed, exit 0
 
+## Rival-economy follow-up: airtime lever measured and rejected (reverted to baseline, verified)
+- Follows the TODO item on operationally cash-negative specialists/builders (opNet −115k to
+  −208k): measure before tuning. The "more rival airtime" candidate was tested in three
+  configurations with a throwaway ledger diagnostic plus balance runs (5 seeds × 400 days)
+  and rejected in all of them; no source change remains.
+- Baseline diagnostics: aggressor opNet +67k…+462k; specialists avg +13.4k; builders avg
+  +1.9k; fixed costs ≈190k/400d per rival (staff ≈69k, transmitter ≈120k, dead air ≈0.6k);
+  contract penalties 45k–120k are the main bleed; 12/15 rivals debt-free.
+- fill-20 (new `RIVAL_FILL_TARGET_CELLS`, fill gated by target instead of required cells):
+  balance failed twice (with `MAX_ACTIVE_CONTRACTS` 5 and 3) — "only 5/15 rivals stayed
+  debt-free: expected 0.3333333333333333 to be greater than or equal to 0.6"; player
+  fulfilment collapsed to 36–45, loans on 10/15 rivals, aggressor failures rose to 17–25.
+- fill-16 + cap-3: balance passed 7/7 (exit 0) but debt-free sat exactly at the threshold
+  (9/15) and specialist/builder opNet did not improve (avgs −1.4k / −1.3k vs baseline
+  +13.4k / +1.9k) while player fulfilment fell to 67–81. Rejected.
+- Rejected mechanisms: (1) fatigue — denser schedules rebroadcast each title faster
+  (`FATIGUE_PER_BROADCAST` 8 vs `FATIGUE_DECAY_PER_DAY` 3), collapsing contract forecasts;
+  (2) staff cost — `STAFF_COST_PER_CELL` 12 adds +72/day per rival at 20 cells (+28.8k/400d),
+  pushing cash under the 40k loan trigger; (3) `competitionFor` audience dilution and
+  offer-pool drain, which cut player contract fulfilment.
+- Reverted `src/engine/config.ts` and `src/engine/rivals.ts` to the verified baseline
+  (4069d02; working tree byte-identical) and re-verified `npm run test:balance` → 7/7
+  passed, exit 0: 12/15 rivals debt-free, player final cash 1.11M–1.27M, fulfilment rate
+  1.00. `AD_BASE_CPM` / staff cost remain global levers for a future package.
+
 ## Known gaps
 - Specialists/builders still run operationally cash-negative and survive on
   starting-cash drawdown; loan dependence itself is eliminated (harness target).
+  The "more rival airtime" candidate was measured and rejected (2026-12-09);
+  `AD_BASE_CPM` / staff cost remain global economy levers for a future package.
 - No news/production systems and no dynamic events beyond M2 scope; expansion
   now covers channels + transmitter mast, but not multi-station buys or
   satellite coverage.
@@ -228,9 +255,10 @@
 - No pixel art/animation yet; DOM UI only.
 
 ## Next
-1. Optional rival-economy follow-up: specialists/builders are still
-   operationally cash-negative; measure airtime/CPM/staff-cost levers before
-   tuning (TODO.md).
+1. Optional rival-economy follow-up: `AD_BASE_CPM` / staff-cost levers (global
+   economy knobs that also affect the player) for cash-negative
+   specialists/builders — the airtime lever was measured and rejected
+   (TODO.md).
 2. Content expansion: news feed depth, programme production; further
    expansion levers (multi-station, satellite) per MASTER_SPEC §14.
 3. Dynamic events and historical progression.

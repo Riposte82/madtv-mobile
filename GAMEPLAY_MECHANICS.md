@@ -166,4 +166,13 @@ the earlier "~117–125k" figure was a ledger-truncation artifact), the inverted
 was removed and schedule rotation now protects contract-needed blocks. Result: 12/15 rivals never
 carry a loan and all finish with positive cash; the harness encodes this as "rivals stay alive
 without leaning on debt". Specialists/builders still run operationally cash-negative and survive
-on starting-cash drawdown (optional follow-up in TODO.md).
+on starting-cash drawdown. Follow-up measurement (same day) tested the "more rival airtime"
+candidate in three configurations and rejected all of them: filling rival schedules to 20 live
+cells/day failed the debt-free harness target twice ("only 5/15 rivals stayed debt-free" against
+the ≥60% target), because denser schedules rebroadcast each title faster (fatigue collapse →
+contract failures and penalties), the extra cells add staff cost that pushes cash under the loan
+trigger, and the denser blocks dilute shared-audience and offer-pool competition (player contract
+fulfilment fell from 113–129 to 36–81 across seeds). A 16-cell fill passed 7/7 but sat exactly at
+the debt-free threshold (9/15) with no specialist/builder opNet improvement, so every change was
+reverted to the verified baseline. `AD_BASE_CPM` and staff cost are global levers that also affect
+the player economy and remain a future tuning package (TODO.md).

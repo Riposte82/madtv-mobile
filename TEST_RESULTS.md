@@ -343,3 +343,62 @@ builder channel-first → tower-second priority with the tower cap.
   (incl. "rivals stay alive without leaning on debt").
 - `npm run build` — exit 0; 62 modules, JS 209.02 kB (gzip 66.41 kB).
 - `npm run test:e2e -- --workers=1` — **4/4 passed**, ≈ 22.0 s, exit 0.
+
+## 2026-12-09 (later): rival-economy follow-up — airtime lever measured and rejected
+
+TODO follow-up item: specialists/builders still run operationally cash-negative (opNet
+−115k to −208k) and survive on starting-cash drawdown; candidates were more rival airtime,
+higher `AD_BASE_CPM` or lower staff cost — measure before tuning. This package performed the
+measurement; the airtime candidate was rejected and **no source change remains** —
+`src/engine/config.ts` and `src/engine/rivals.ts` are byte-identical to the verified baseline
+commit 4069d02. No test expectations were changed.
+
+### Baseline diagnostic (throwaway ledger test, deleted, never committed)
+- 5 seeds × 400 days, per-rival ledger tally: aggressor opNet +67k…+462k; specialists
+  −21k/−19k/+7k/+69k/+31k (avg +13.4k); builders −58k/−62k/+0.5k/+157k/−28k (avg +1.9k).
+- Fixed costs ≈190k/400d per rival (staff ≈69k at 12/day/cell × ~14 cells, transmitter ≈120k
+  at 300/day, dead air ≈0.6k); contract penalties 45k–120k are the main bleed. 12/15 rivals
+  debt-free.
+
+### Tuning attempt 1 — fill-20 + `MAX_ACTIVE_CONTRACTS` 5 (prior session)
+- `npm run test:balance` → **failed, exit 1**: only 5/15 rivals stayed debt-free (target
+  ≥0.6); player fulfilment collapsed to 35–43.
+
+### Tuning attempt 2 — fill-20 + `MAX_ACTIVE_CONTRACTS` 3
+- `npm run test:balance` → **failed, exit 1**, same assertion in "rivals stay alive without
+  leaning on debt" (`tests/balance/balance.test.ts`): "only 5/15 rivals stayed debt-free:
+  expected 0.3333333333333333 to be greater than or equal to 0.6". This proved fill-20 (not
+  the contract cap) was the cause.
+- Player final cash 350k–470k, fulfilment 36–45; loans on 10/15 rivals (alpha-spec 44d,
+  alpha-bld 130d, bravo-spec 12d, bravo-bld 77d, charlie-spec 34d, charlie-bld 69d, delta-bld
+  68d, echo-aggr 151d, echo-spec 89d, echo-bld 20d); aggressor contract failures rose to 17–25.
+
+### Tuning attempt 3 — fill-16 + `MAX_ACTIVE_CONTRACTS` 3
+- `npm run test:balance` → **7/7 passed, exit 0**, but debt-free sat exactly at the threshold
+  (9/15) with zero margin, and the diagnostic showed no specialist/builder opNet improvement:
+  specialists +8.4k/−83.9k/−45.8k/+77.9k/+36.2k (avg −1.4k), builders −43.1k/−80.4k/−44.5k/
+  +101.1k/+60.2k (avg −1.3k), versus baseline avgs +13.4k/+1.9k. Player fulfilment fell from
+  113–129 to 67–81 (final cash 721.7k–801.3k, fulfilment rate 0.99–1.00; loans on 6/15).
+  Rejected.
+
+### Rejection mechanisms
+1. **Fatigue** — denser schedules rebroadcast each title more often; `FATIGUE_PER_BROADCAST` 8
+   vs `FATIGUE_DECAY_PER_DAY` 3 collapses contract forecasts → failures and penalties.
+2. **Staff cost** — `STAFF_COST_PER_CELL` 12 adds +72/day per rival at 20 cells (+28.8k/400d),
+   pushing cash under the 40k `LOAN_CASH_TRIGGER`.
+3. **`competitionFor` dilution** — genre-overlap × coverage per rival block in the same daypart
+   plus offer-pool drain cuts player contract fulfilment.
+
+### Revert and baseline re-verification
+- `git checkout -- src/engine/config.ts src/engine/rivals.ts`; throwaway diagnostic deleted;
+  working tree byte-identical to 4069d02, whose full suite (typecheck/105 tests/build/4 e2e)
+  was verified green in the broadcasting-increment above.
+- `npm run test:balance` → **7/7 passed, exit 0**, ≈ 19.1 s. Baseline report: 12/15 rivals
+  debt-free (loans only alpha-spec 38d, bravo-bld 87d, echo-bld 87d); rival final cash
+  41.9k–246.1k at 14–15 live cells; player final cash 1,111,973 / 1,232,317 / 1,213,647 /
+  1,270,001 / 1,156,567 (min 246k–248k), fulfilled 113/123/126/129/114, failed 0–1, rate 1.00.
+
+### Conclusion
+- The airtime lever is counterproductive for rival viability. `AD_BASE_CPM` and staff cost
+  remain global economy levers that also affect the player — deferred as a separate future
+  tuning package (TODO.md). Docs-only commit; no engine diff.
