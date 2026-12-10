@@ -176,3 +176,36 @@ fulfilment fell from 113–129 to 36–81 across seeds). A 16-cell fill passed 7
 the debt-free threshold (9/15) with no specialist/builder opNet improvement, so every change was
 reverted to the verified baseline. `AD_BASE_CPM` and staff cost are global levers that also affect
 the player economy and remain a future tuning package (TODO.md).
+
+## 11. Dynamic world events
+
+Master spec §16 requires events that move real simulation variables — notification-only events are
+forbidden. The engine therefore runs a world-event system (`src/engine/worldEvents.ts`) that
+changes audience, fatigue, popularity, reputation and the ad market:
+
+- **Pacing:** the first event rolls on day 5; afterwards the next roll is scheduled 8–16 days out
+  (`WORLD_EVENT_MIN_GAP_DAYS` / `WORLD_EVENT_MAX_GAP_DAYS`); at most 2 events are active at once
+  (`MAX_ACTIVE_WORLD_EVENTS`); a def with a `minDay` only rolls from that day on (recession: day 60);
+  defs with a `condition` only roll while it holds (tech glitch and star scandal need an aired
+  programme). Rolls are weighted (`weight`) and use the seeded RNG only.
+- **Eight starter defs** (the extensible base toward MASTER_SPEC §16's 100+ events):
+  - `genreBoom` / `genreBust` — shift one genre's popularity ±12/−10, which feeds the audience
+    formula's `appeal` term and the daily genre drift.
+  - `adBoom` / `adSlump` — 10 days of `adFactor` 1.3 / 0.8: every generated offer's amount (and
+    hence its penalty, which is half the contract value) is scaled by the product of all active
+    ad factors (`adFactorFor`). The rng draw order is untouched, so same-seed offers are identical
+    apart from the market factor.
+  - `recession` — 20 days of `adFactor` 0.75, from day 60.
+  - `techGlitch` — instant: +25 fatigue on 3 random aired titles (override of the per-broadcast
+    default), collapsing their forecasts.
+  - `starScandal` — instant: −15 popularity on a random aired title.
+  - `awardNight` — instant: +2 station reputation.
+- **Effects are engine effects, not just text:** programme popularity and station reputation are
+  clamped to 0–100; `applyFatigue` accepts an optional `delta` override; ad factors multiply offer
+  generation directly. Every event also emits a `worldEvent` bus event and a news item keyed by the
+  def id (shown in the rivals/news screen and, for active market conditions, on the ads screen).
+- **Save compatibility:** `activeEvents` and `nextWorldEventDay` persist in the save document;
+  `decodeSave` backfills them for pre-event saves (`SAVE_VERSION` stays 1). Snapshots of identical
+  seeds with identical commands stay byte-identical with events running (verified by a 120-day
+  determinism test and by the balance harness, which passed all 7 §10 targets with events active —
+  no weight tuning was needed).

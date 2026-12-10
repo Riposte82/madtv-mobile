@@ -16,7 +16,8 @@
 - [ ] Update PROGRESS.md / TODO.md / TEST_RESULTS.md and commit each verified increment.
 
 ## Later milestones
-- [ ] News system depth, dynamic events, historical progression (year-by-year genre/meta shifts).
+- [x] Dynamic world events (MASTER_SPEC §16): 8 starter defs with simulation-affecting effects (genre popularity, fatigue, programme popularity, reputation, ad-market factor scaling offers + penalties), pacing/cap/gates, news items, save compat; 13 tests (`tests/world-events.test.ts`), all suites incl. 7/7 balance green with no tuning (see PROGRESS.md / TEST_RESULTS.md 2026-12-09 world-events increment, GAMEPLAY_MECHANICS.md §11).
+- [ ] News system depth and historical progression (year-by-year genre/meta shifts); further world-event defs toward MASTER_SPEC §16's 100+.
 - [ ] Original pixel art assets and animation (Phaser only if clearly useful).
 - [x] Localization plumbing (German default, English secondary), runtime language switch (done in Milestone 5; i18n date bugs fixed in Milestone 7).
 - [ ] Mobile/offline device testing pass; performance tuning for low-end iPhones.

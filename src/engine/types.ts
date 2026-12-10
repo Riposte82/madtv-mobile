@@ -136,10 +136,28 @@ export interface NewsItem {
   params: Record<string, string | number>;
 }
 
+// Market-wide modifiers carried by active world events; ad offer amounts
+// scale by the product of all active adFactor modifiers.
+export interface MarketModifier {
+  kind: 'adFactor';
+  factor: number;
+}
+
+export interface ActiveWorldEvent {
+  defId: string;
+  startedDay: number;
+  // Exclusive end: the event is active while day < endsDay.
+  endsDay: number;
+  params: Record<string, string | number>;
+  modifier: MarketModifier | null;
+}
+
 export type Effect =
   | { kind: 'modifyGenrePopularity'; genre: Genre; delta: number }
-  | { kind: 'applyFatigue'; programmeId: number }
-  | { kind: 'emitNews'; key: string; params: Record<string, string | number> };
+  | { kind: 'applyFatigue'; programmeId: number; delta?: number }
+  | { kind: 'emitNews'; key: string; params: Record<string, string | number> }
+  | { kind: 'adjustProgrammePopularity'; programmeId: number; delta: number }
+  | { kind: 'adjustReputation'; stationId: number; delta: number };
 
 export type GameEvent =
   | { type: 'broadcastCompleted'; stationId: number; programmeId: number; day: number; viewers: number; share: number }
@@ -148,7 +166,8 @@ export type GameEvent =
   | { type: 'licenceExpired'; programmeId: number; day: number }
   | { type: 'cashChanged'; stationId: number; delta: number; reason: string; day: number }
   | { type: 'dayResolved'; day: number }
-  | { type: 'stationBankrupt'; stationId: number; day: number };
+  | { type: 'stationBankrupt'; stationId: number; day: number }
+  | { type: 'worldEvent'; defId: string; day: number; params: Record<string, string | number> };
 
 export interface BusEvent {
   event: GameEvent;
@@ -209,6 +228,8 @@ export interface GameState {
   reports: DayReport[];
   genrePopularity: Record<Genre, number>;
   nextContractDay: number;
+  activeEvents: ActiveWorldEvent[];
+  nextWorldEventDay: number;
   commandLog: string[];
 }
 

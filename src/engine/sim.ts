@@ -32,6 +32,7 @@ import {
 import { RIVAL_NAMES, STATION_NAMES } from './names';
 import { acquireLicence, acquisitionCost, canBroadcastLicence, checkExpiries, isMarketOffer, perBroadcastFee } from './licensing';
 import { runRivalTurn } from './rivals';
+import { rollWorldEvents, WORLD_EVENT_FIRST_DAY } from './worldEvents';
 import { blockAt, blocksInSchedule, canPlaceAt, cellsForDuration, clearProgramme, clearRange, liveCellsPerDay, placeProgramme, resizeSchedule } from './schedule';
 import { hashSeed } from './rng';
 import type { AudienceSegmentResult, Command, CommandError, CommandResult, DayReport, DaypartId, GameState, Genre, Station } from './types';
@@ -108,6 +109,8 @@ export function createGame(seedText: string): GameState {
     reports: [],
     genrePopularity: makeGenrePopularity(),
     nextContractDay: CONTRACT_OFFER_MIN_DAY,
+    activeEvents: [],
+    nextWorldEventDay: WORLD_EVENT_FIRST_DAY,
     commandLog: [],
   };
 }
@@ -250,7 +253,8 @@ function normalizedMarketShare(
 
 // Full day resolution in a fixed, deterministic order:
 // broadcasts -> costs/loans -> contract deadlines -> licence expiry -> fatigue
-// decay -> genre drift -> offer refresh -> rival turns -> report -> bankruptcy.
+// decay -> genre drift -> world events -> offer refresh -> rival turns ->
+// report -> bankruptcy.
 export function resolveDay(state: GameState): void {
   const report: DayReport = { day: state.day, viewers: 0, marketShare: 0, adRevenue: 0, costs: 0, profit: 0, cash: 0 };
   const viewersByStation: number[][] = state.stations.map(() => new Array<number>(DAYPARTS.length).fill(0));
@@ -270,6 +274,7 @@ export function resolveDay(state: GameState): void {
   }
   decayFatigue(state);
   driftGenrePopularity(state);
+  rollWorldEvents(state);
   refreshOffers(state);
   for (const station of state.stations) {
     runRivalTurn(state, station);

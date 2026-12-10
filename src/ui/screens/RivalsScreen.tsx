@@ -1,5 +1,7 @@
 import { useGame } from '../../app/GameProvider';
+import type { Genre } from '../../engine/types';
 import { formatMoney, formatPercent } from '../format';
+import { genreLabel } from '../labels';
 
 export function RivalsScreen() {
   const { state, t } = useGame();
@@ -36,14 +38,22 @@ export function RivalsScreen() {
 
       <h2 className="section-title">{t('rivals.news')}</h2>
       {news.length === 0 && <p className="empty">{t('rivals.none.news')}</p>}
-      {news.map((item, index) => (
-        <div className="news-item" key={`${item.day}-${index}`}>
-          <span className="news-day">
-            {t('common.day')} {item.day}
-          </span>
-          {t(`news.${item.key}`, item.params)}
-        </div>
-      ))}
+      {news.map((item, index) => {
+        // World events carry genre ids in params; translate them at render
+        // time so the engine stays i18n-free and saves stay locale-neutral.
+        const params =
+          typeof item.params.genre === 'string'
+            ? { ...item.params, genre: genreLabel(t, item.params.genre as Genre) }
+            : item.params;
+        return (
+          <div className="news-item" key={`${item.day}-${index}`}>
+            <span className="news-day">
+              {t('common.day')} {item.day}
+            </span>
+            {t(`news.${item.key}`, params)}
+          </div>
+        );
+      })}
     </div>
   );
 }

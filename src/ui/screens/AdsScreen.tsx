@@ -10,10 +10,21 @@ export function AdsScreen() {
 
   const offers = state.offers;
   const active = state.contracts.filter((c) => c.stationId === player.id);
+  const marketEvents = state.activeEvents.filter((entry) => entry.modifier !== null && entry.endsDay > state.day);
 
   return (
     <div>
       <h2 className="section-title">{t('ads.offers')}</h2>
+      {marketEvents.length > 0 && (
+        <div className="card">
+          <div className="item-title">{t('ads.market')}</div>
+          {marketEvents.map((entry) => (
+            <div className="item-meta" key={entry.defId}>
+              {t(`news.${entry.defId}`, entry.params)} · {t('ads.daysLeft', { n: entry.endsDay - state.day })}
+            </div>
+          ))}
+        </div>
+      )}
       {offers.length === 0 && <p className="empty">{t('ads.none.offers')}</p>}
       {offers.map((offer) => (
         <ContractRow

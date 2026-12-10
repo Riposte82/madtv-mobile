@@ -402,3 +402,30 @@ commit 4069d02. No test expectations were changed.
 - The airtime lever is counterproductive for rival viability. `AD_BASE_CPM` and staff cost
   remain global economy levers that also affect the player — deferred as a separate future
   tuning package (TODO.md). Docs-only commit; no engine diff.
+
+## 2026-12-09 (later): dynamic world events (MASTER_SPEC §16)
+- New `src/engine/worldEvents.ts`: 8 weighted event defs (genreBoom/genreBust,
+  adBoom/adSlump/recession via `adFactor` modifiers, techGlitch/starScandal/awardNight instant
+  effects), pacing first-day-5 / gap 8–16 / max 2 active, minDay and condition gates, seeded-RNG
+  only. Wired into `resolveDay` between genre drift and offer refresh; `adFactorFor` scales offer
+  amounts (and penalties) in `generateOffer` without consuming rng. New engine effects:
+  `applyFatigue` delta override, `adjustProgrammePopularity`, `adjustReputation` (both clamped
+  0–100). New `worldEvent` bus event + news items keyed by def id; ads screen shows active market
+  conditions, rivals/news screen translates genre params. Save: `activeEvents`/
+  `nextWorldEventDay` persisted, `decodeSave` backfills, SAVE_VERSION stays 1.
+- New `tests/world-events.test.ts` — 13 tests: silent-before-day-5 then fires, pacing window,
+  2-event cap, expiry filtering, same-seed determinism of manual rolls, 120-day snapshot
+  equality, adFactor product lifecycle, offer scaling (amountB > amountA, |amountB − 1.3·amountA|
+  < 1.2 for double-rounding, all rng-derived fields identical, exact penalty recompute),
+  popularity/reputation clamps, fatigue delta override, 120-day integration (day 121, ≥5 world
+  news items, ≤2 active), save round-trip + legacy backfill.
+- No balance tuning was required: all 7 §10 targets (incl. "rivals stay alive without leaning on
+  debt") pass on all 5 seeds with events active.
+
+### Commands and results
+- `npm run typecheck` → exit 0
+- `npm run test` → 18 files, 118 tests passed, ≈ 18.3 s, exit 0
+- `npm run test:balance` → 7/7 passed, exit 0, ≈ 19.2 s
+- `npm run build` → exit 0 (63 modules, 213.55 kB JS, 67.81 kB gzip)
+- `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 21.9 s, exit 0
+- iPhone device tests remain pending (no device evidence yet).

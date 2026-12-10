@@ -1,0 +1,205 @@
+import { GENRES } from './config';
+import { emitWithEffects } from './events';
+import { nextInt, nextRange, pick, shuffle } from './rng';
+import type { ActiveWorldEvent, Effect, GameState, MarketModifier } from './types';
+
+// Dynamic world events (MASTER_SPEC §16): market and industry situations that
+// fire on their own pace and must influence actual simulation variables —
+// genre popularity, programme fatigue/popularity, station reputation and the
+// ad-market factor. No notification-only events.
+export const WORLD_EVENT_FIRST_DAY = 5;
+export const WORLD_EVENT_MIN_GAP_DAYS = 8;
+export const WORLD_EVENT_MAX_GAP_DAYS = 16;
+export const MAX_ACTIVE_WORLD_EVENTS = 2;
+
+export const GENRE_BOOM_DELTA = 12;
+export const GENRE_BUST_DELTA = -10;
+export const AD_BOOM_FACTOR = 1.3;
+export const AD_SLUMP_FACTOR = 0.8;
+export const RECESSION_FACTOR = 0.75;
+export const AD_BOOM_DAYS = 10;
+export const AD_SLUMP_DAYS = 10;
+export const RECESSION_DAYS = 20;
+export const TECH_GLITCH_FATIGUE = 25;
+export const TECH_GLITCH_COUNT = 3;
+export const SCANDAL_POPULARITY_DELTA = -15;
+export const AWARD_REPUTATION_DELTA = 2;
+
+interface WorldEventBuild {
+  effects: Effect[];
+  modifier?: MarketModifier;
+  params: Record<string, string | number>;
+}
+
+export interface WorldEventDef {
+  id: string;
+  weight: number;
+  // 0 marks an instant event: it applies its effects once and never lingers.
+  durationDays: number;
+  minDay?: number;
+  condition?: (state: GameState) => boolean;
+  build: (state: GameState) => WorldEventBuild;
+}
+
+function broadcastProgrammes(state: GameState): number[] {
+  const ids: number[] = [];
+  for (const programme of state.catalogue) {
+    if (programme.broadcastCount > 0) ids.push(programme.id);
+  }
+  return ids;
+}
+
+export const WORLD_EVENT_DEFS: readonly WorldEventDef[] = [
+  {
+    id: 'genreBoom',
+    weight: 16,
+    durationDays: 0,
+    build: (state) => {
+      const genre = pick(state.rng, GENRES);
+      return {
+        effects: [{ kind: 'modifyGenrePopularity', genre, delta: GENRE_BOOM_DELTA }],
+        params: { genre },
+      };
+    },
+  },
+  {
+    id: 'genreBust',
+    weight: 12,
+    durationDays: 0,
+    build: (state) => {
+      const genre = pick(state.rng, GENRES);
+      return {
+        effects: [{ kind: 'modifyGenrePopularity', genre, delta: GENRE_BUST_DELTA }],
+        params: { genre },
+      };
+    },
+  },
+  {
+    id: 'adBoom',
+    weight: 13,
+    durationDays: AD_BOOM_DAYS,
+    build: () => ({
+      effects: [],
+      modifier: { kind: 'adFactor', factor: AD_BOOM_FACTOR },
+      params: {},
+    }),
+  },
+  {
+    id: 'adSlump',
+    weight: 12,
+    durationDays: AD_SLUMP_DAYS,
+    build: () => ({
+      effects: [],
+      modifier: { kind: 'adFactor', factor: AD_SLUMP_FACTOR },
+      params: {},
+    }),
+  },
+  {
+    id: 'recession',
+    weight: 4,
+    durationDays: RECESSION_DAYS,
+    minDay: 60,
+    build: () => ({
+      effects: [],
+      modifier: { kind: 'adFactor', factor: RECESSION_FACTOR },
+      params: {},
+    }),
+  },
+  {
+    id: 'techGlitch',
+    weight: 12,
+    durationDays: 0,
+    condition: (state) => broadcastProgrammes(state).length > 0,
+    build: (state) => {
+      const pool = shuffle(state.rng, broadcastProgrammes(state));
+      const targets = pool.slice(0, Math.min(TECH_GLITCH_COUNT, pool.length));
+      return {
+        effects: targets.map((programmeId) => ({
+          kind: 'applyFatigue' as const,
+          programmeId,
+          delta: TECH_GLITCH_FATIGUE,
+        })),
+        params: { count: targets.length },
+      };
+    },
+  },
+  {
+    id: 'starScandal',
+    weight: 10,
+    durationDays: 0,
+    condition: (state) => broadcastProgrammes(state).length > 0,
+    build: (state) => {
+      const programmeId = pick(state.rng, broadcastProgrammes(state));
+      return {
+        effects: [{ kind: 'adjustProgrammePopularity', programmeId, delta: SCANDAL_POPULARITY_DELTA }],
+        params: { programmeId },
+      };
+    },
+  },
+  {
+    id: 'awardNight',
+    weight: 8,
+    durationDays: 0,
+    build: (state) => ({
+      effects: state.stations
+        .filter((station) => station.alive)
+        .map((station) => ({ kind: 'adjustReputation' as const, stationId: station.id, delta: AWARD_REPUTATION_DELTA })),
+      params: {},
+    }),
+  },
+];
+
+function pickWeightedDef(state: GameState, candidates: readonly WorldEventDef[]): WorldEventDef {
+  let total = 0;
+  for (const def of candidates) total += def.weight;
+  let roll = nextInt(state.rng, total);
+  for (const def of candidates) {
+    roll -= def.weight;
+    if (roll < 0) return def;
+  }
+  return candidates[candidates.length - 1]!;
+}
+
+// Called once per resolved day, after genre drift and before offer refresh so
+// a freshly rolled ad-market event already shapes the offers of that day.
+export function rollWorldEvents(state: GameState): void {
+  state.activeEvents = state.activeEvents.filter((entry) => entry.endsDay > state.day);
+  if (state.day < state.nextWorldEventDay) return;
+  state.nextWorldEventDay = state.day + nextRange(state.rng, WORLD_EVENT_MIN_GAP_DAYS, WORLD_EVENT_MAX_GAP_DAYS);
+  if (state.activeEvents.length >= MAX_ACTIVE_WORLD_EVENTS) return;
+  const activeIds = new Set(state.activeEvents.map((entry) => entry.defId));
+  const candidates = WORLD_EVENT_DEFS.filter(
+    (def) =>
+      !activeIds.has(def.id) &&
+      (def.minDay === undefined || state.day >= def.minDay) &&
+      (def.condition === undefined || def.condition(state)),
+  );
+  if (candidates.length === 0) return;
+  const def = pickWeightedDef(state, candidates);
+  const built = def.build(state);
+  const activeEvent: ActiveWorldEvent = {
+    defId: def.id,
+    startedDay: state.day,
+    endsDay: def.durationDays > 0 ? state.day + def.durationDays : state.day,
+    params: built.params,
+    modifier: built.modifier ?? null,
+  };
+  state.activeEvents.push(activeEvent);
+  emitWithEffects(
+    state,
+    { type: 'worldEvent', defId: def.id, day: state.day, params: built.params },
+    [...built.effects, { kind: 'emitNews', key: def.id, params: { day: state.day, ...built.params } }],
+  );
+}
+
+// Product of all active ad-market factors; 1 when no market event is running.
+export function adFactorFor(state: GameState): number {
+  let factor = 1;
+  for (const entry of state.activeEvents) {
+    if (entry.endsDay <= state.day) continue;
+    if (entry.modifier !== null && entry.modifier.kind === 'adFactor') {
+      factor *= entry.modifier.factor;
+    }
+  }
+  return factor;
+}

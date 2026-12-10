@@ -2,6 +2,7 @@ import { AD_BASE_CPM, AD_CATEGORIES, AD_DAYPART_MULTIPLIERS, CONTRACT_OFFER_INTE
 import { nextFloat, nextInt, nextRange, pick } from './rng';
 import { ADVERTISER_NAMES } from './names';
 import type { AudienceSegmentResult, Contract, GameState, Genre, SegmentId } from './types';
+import { adFactorFor } from './worldEvents';
 
 // Offers must be signed within OFFER_VALID_DAYS; signed contracts are fulfilled within FULFIL_DAYS.
 export const OFFER_VALID_DAYS = 5;
@@ -57,9 +58,12 @@ export function generateOffer(state: GameState): Contract {
   const requiredBroadcasts = nextRange(box, 4, 12);
   const lumpSum = nextInt(box, 100) < 30;
   const perBroadcastValue = (ref / 1000) * AD_BASE_CPM * AD_DAYPART_MULTIPLIERS.daytime;
-  const amount = lumpSum
-    ? Math.round(perBroadcastValue * requiredBroadcasts * LUMP_SUM_BONUS)
-    : Math.round(perBroadcastValue);
+  // Active world events (ad boom/slump/recession) scale what advertisers pay;
+  // the penalty derives from amount below and scales with it automatically.
+  const marketFactor = adFactorFor(state);
+  const amount = Math.round(
+    (lumpSum ? perBroadcastValue * requiredBroadcasts * LUMP_SUM_BONUS : perBroadcastValue) * marketFactor,
+  );
   const day = state.day;
   return {
     id: nextContractId(state),

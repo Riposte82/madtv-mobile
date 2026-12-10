@@ -242,14 +242,45 @@
   passed, exit 0: 12/15 rivals debt-free, player final cash 1.11M–1.27M, fulfilment rate
   1.00. `AD_BASE_CPM` / staff cost remain global levers for a future package.
 
+## Dynamic world events (MASTER_SPEC §16, implemented, verified)
+- New `src/engine/worldEvents.ts` — 8 weighted starter event defs (genreBoom/genreBust genre
+  popularity ±12/−10; adBoom/adSlump/recession as 10/10/20-day `adFactor` modifiers 1.3/0.8/0.75,
+  recession gated to day 60+; techGlitch +25 fatigue on 3 aired titles; starScandal −15 programme
+  popularity; awardNight +2 station reputation). Pacing: first roll day 5, gap 8–16 days, max 2
+  active; weighted picks and minDay/condition gates use the seeded RNG only.
+- `src/engine/sim.ts` — `rollWorldEvents` in `resolveDay` (between genre drift and offer refresh);
+  `createGame` starts with `activeEvents: []`, `nextWorldEventDay: 5`.
+- `src/engine/ads.ts` — `generateOffer` scales amount (and the derived penalty) by `adFactorFor(state)`,
+  the product of active ad factors; rng draw order unchanged, so same-seed offers differ only by the
+  market factor.
+- `src/engine/events.ts` — new effects: `applyFatigue` optional delta override,
+  `adjustProgrammePopularity` and `adjustReputation` (clamped 0–100); `worldEvent` bus event and
+  news items keyed by def id.
+- `src/engine/serialize.ts` — `activeEvents`/`nextWorldEventDay` persisted; `decodeSave` backfills
+  for pre-event saves (SAVE_VERSION stays 1).
+- UI: ads screen "Aktuelle Marktlage" card lists active market conditions with days left;
+  rivals/news feed translates genre params via `genreLabel`; de/en i18n keys for all 8 events.
+- New `tests/world-events.test.ts` — 13 tests (pacing, cap, expiry, determinism incl. 120-day
+  snapshot equality, offer-scaling math, clamps, fatigue override, integration, save backfill).
+- Balance verified without tuning: all 7 §10 targets pass on all 5 seeds with events active.
+  System documented in GAMEPLAY_MECHANICS.md §11.
+
+## Verified commands (this increment)
+- `npm run typecheck` → exit 0
+- `npm run test` → 18 files, 118 tests passed, ≈ 18.3 s, exit 0
+- `npm run test:balance` → 7/7 passed, exit 0
+- `npm run build` → exit 0 (213.55 kB JS, 67.81 kB gzip)
+- `npm run test:e2e -- --workers=1` → 4/4 passed, exit 0
+
 ## Known gaps
 - Specialists/builders still run operationally cash-negative and survive on
   starting-cash drawdown; loan dependence itself is eliminated (harness target).
   The "more rival airtime" candidate was measured and rejected (2026-12-09);
   `AD_BASE_CPM` / staff cost remain global economy levers for a future package.
-- No news/production systems and no dynamic events beyond M2 scope; expansion
-  now covers channels + transmitter mast, but not multi-station buys or
-  satellite coverage.
+- News depth, programme production and historical progression are still open;
+  the news feed now carries world-event items and dynamic world events exist
+  (8 starter defs toward MASTER_SPEC §16's 100+). Expansion now covers
+  channels + transmitter mast, but not multi-station buys or satellite coverage.
 - e2e runs on desktop Chromium with a mobile viewport; real iOS Safari/WebKit
   device testing still outstanding.
 - No pixel art/animation yet; DOM UI only.
@@ -261,6 +292,7 @@
    (TODO.md).
 2. Content expansion: news feed depth, programme production; further
    expansion levers (multi-station, satellite) per MASTER_SPEC §14.
-3. Dynamic events and historical progression.
+3. Historical progression and more world-event defs (8 starter defs done;
+   MASTER_SPEC §16 targets 100+ events by final release).
 4. Pixel-art building view and animations (Phaser or DOM).
 5. Real-device iPhone PWA testing (offline add-to-home-screen flow).

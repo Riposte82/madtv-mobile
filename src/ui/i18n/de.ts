@@ -114,6 +114,7 @@ export const de: Record<string, string> = {
   'ads.perAiring': 'pro Sendung',
   'ads.lumpSum': 'einmalig',
   'ads.category': 'Branche',
+  'ads.market': 'Aktuelle Marktlage',
   'ads.none.offers': 'Zurzeit keine Angebote.',
   'ads.none.active': 'Noch keine Verträge abgeschlossen.',
 
@@ -162,6 +163,14 @@ export const de: Record<string, string> = {
   'news.contractFailed': 'Vertrag mit {advertiser} gescheitert – Strafe {penalty} €.',
   'news.licenceExpired': 'Lizenz für Programm #{programmeId} abgelaufen.',
   'news.stationBankrupt': 'Sender #{stationId} ist insolvent.',
+  'news.genreBoom': 'Das Genre {genre} liegt voll im Trend.',
+  'news.genreBust': 'Das Genre {genre} verliert an Popularität.',
+  'news.adBoom': 'Werbeboom! Werbekunden zahlen mehr.',
+  'news.adSlump': 'Werbemarkt flaucht – Kunden zahlen weniger.',
+  'news.recession': 'Recession! Werbekunden kürzen ihre Budgets.',
+  'news.techGlitch': 'Technikeinsatz: {count} Sendungen erlitten Beschädigungen.',
+  'news.starScandal': 'Skandal um den Star von Programm #{programmeId}!',
+  'news.awardNight': 'Preisverleihung: Alle Sender gewinnen Ansehen.',
 
   'error.gameOver': 'Das Spiel ist vorbei.',
   'error.unknownProgramme': 'Unbekanntes Programm.',

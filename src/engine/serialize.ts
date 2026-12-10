@@ -1,5 +1,6 @@
 import { SAVE_VERSION } from './config';
 import type { GameState, SaveDocument } from './types';
+import { WORLD_EVENT_MIN_GAP_DAYS } from './worldEvents';
 
 const MAP_MARKER = '__mapEntries';
 
@@ -59,6 +60,11 @@ export function decodeSave(doc: SaveDocument): GameState {
   // Saves from before the transmitter-upgrade feature lack towerLevel.
   for (const station of state.stations) {
     if (typeof station.towerLevel !== 'number') station.towerLevel = 1;
+  }
+  // Saves from before the world-events feature lack the event state.
+  if (!Array.isArray(state.activeEvents)) state.activeEvents = [];
+  if (typeof state.nextWorldEventDay !== 'number') {
+    state.nextWorldEventDay = state.day + WORLD_EVENT_MIN_GAP_DAYS;
   }
   if (state.seed !== doc.seed) throw new SaveFormatError('Save seed does not match state');
   return state;

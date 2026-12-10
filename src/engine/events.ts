@@ -7,6 +7,8 @@ export const FATIGUE_DECAY_PER_DAY = 3;
 
 const GENRE_POP_MIN = 0;
 const GENRE_POP_MAX = 100;
+const REPUTATION_MIN = 0;
+const REPUTATION_MAX = 100;
 // Popular genres get slightly less popular when overexposed; kept declarative via effects.
 const GENRE_POP_OVERUSE_DELTA = -0.4;
 
@@ -62,7 +64,21 @@ export function applyEffect(state: GameState, effect: Effect): void {
     }
     case 'applyFatigue': {
       const programme = state.catalogue[effect.programmeId];
-      if (programme) programme.fatigue += FATIGUE_PER_BROADCAST;
+      if (programme) programme.fatigue += effect.delta ?? FATIGUE_PER_BROADCAST;
+      break;
+    }
+    case 'adjustProgrammePopularity': {
+      const programme = state.catalogue[effect.programmeId];
+      if (programme) {
+        programme.popularity = clamp(programme.popularity + effect.delta, GENRE_POP_MIN, GENRE_POP_MAX);
+      }
+      break;
+    }
+    case 'adjustReputation': {
+      const station = state.stations[effect.stationId];
+      if (station) {
+        station.reputation = clamp(station.reputation + effect.delta, REPUTATION_MIN, REPUTATION_MAX);
+      }
       break;
     }
     case 'emitNews': {
@@ -76,7 +92,13 @@ export function applyEffect(state: GameState, effect: Effect): void {
 }
 
 export function emit(state: GameState, event: GameEvent): BusEvent {
-  const busEvent: BusEvent = { event, effects: deriveEffects(state, event) };
+  return emitWithEffects(state, event, deriveEffects(state, event));
+}
+
+// Pushes the event with pre-derived effects (world events carry effects that
+// deriveEffects cannot compute, e.g. programme-specific scandal targets).
+export function emitWithEffects(state: GameState, event: GameEvent, effects: readonly Effect[]): BusEvent {
+  const busEvent: BusEvent = { event, effects: effects.slice() };
   state.events.push(busEvent);
   if (state.events.length > EVENT_CAP) {
     state.events.splice(0, state.events.length - EVENT_CAP);
