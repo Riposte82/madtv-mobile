@@ -4,9 +4,9 @@
 import { advance, applyCommand, createGame } from '../../src/engine/sim';
 import { forecast, freshnessFor } from '../../src/engine/audience';
 import { loanCapacity } from '../../src/engine/finance';
-import { blocksInSchedule, clearSchedule } from '../../src/engine/schedule';
+import { blocksInSchedule, clearSchedule, liveCellsPerDay } from '../../src/engine/schedule';
 import { CELLS_PER_DAY, LOAN_MIN } from '../../src/engine/config';
-import type { BusEvent, Contract, GameState, Genre, Programme } from '../../src/engine/types';
+import type { BusEvent, Contract, GameState, Genre, Programme, Station } from '../../src/engine/types';
 
 export const RUN_DAYS = 400;
 export const YEAR_ONE_DAY = 365;
@@ -147,6 +147,101 @@ export interface DayMetrics {
   failed: number;
 }
 
+export interface RivalRunSummary {
+  stationId: number;
+  name: string;
+  style: string;
+  bankrupt: boolean;
+  bankruptcyDay: number | null;
+  firstNegativeDay: number | null;
+  finalCash: number;
+  minCash: number;
+  liveCellsAtEnd: number;
+  contractsFulfilled: number;
+  contractsFailed: number;
+  // Weekly samples of the rival cash, so artifacts stay small.
+  cashCurve: Array<{ day: number; cash: number }>;
+}
+
+interface RivalTracker {
+  rivals: Station[];
+  minCash: Map<number, number>;
+  firstNegativeDay: Map<number, number | null>;
+  bankruptcyDay: Map<number, number | null>;
+  fulfilled: Map<number, number>;
+  failed: Map<number, number>;
+  cashCurve: Map<number, Array<{ day: number; cash: number }>>;
+}
+
+function createRivalTracker(state: GameState): RivalTracker {
+  const rivals = state.stations.filter((station) => !station.isPlayer);
+  const tracker: RivalTracker = {
+    rivals,
+    minCash: new Map(),
+    firstNegativeDay: new Map(),
+    bankruptcyDay: new Map(),
+    fulfilled: new Map(),
+    failed: new Map(),
+    cashCurve: new Map(),
+  };
+  for (const rival of rivals) {
+    tracker.minCash.set(rival.id, rival.cash);
+    tracker.firstNegativeDay.set(rival.id, null);
+    tracker.bankruptcyDay.set(rival.id, null);
+    tracker.fulfilled.set(rival.id, 0);
+    tracker.failed.set(rival.id, 0);
+    tracker.cashCurve.set(rival.id, []);
+  }
+  return tracker;
+}
+
+function sampleRivals(tracker: RivalTracker, state: GameState, weekly: boolean): void {
+  for (const rival of tracker.rivals) {
+    if (rival.cash < 0) {
+      const first = tracker.firstNegativeDay.get(rival.id);
+      if (first === null || first === undefined) tracker.firstNegativeDay.set(rival.id, state.day);
+    }
+    if (!rival.alive) {
+      const known = tracker.bankruptcyDay.get(rival.id);
+      if (known === null || known === undefined) tracker.bankruptcyDay.set(rival.id, state.day);
+    }
+    tracker.minCash.set(rival.id, Math.min(tracker.minCash.get(rival.id) ?? rival.cash, rival.cash));
+    if (weekly) {
+      tracker.cashCurve.get(rival.id)?.push({ day: state.day, cash: rival.cash });
+    }
+  }
+}
+
+function absorbRivalContractEvents(tracker: RivalTracker, events: readonly BusEvent[]): void {
+  for (const busEvent of events) {
+    const event = busEvent.event;
+    if (event.type !== 'contractFulfilled' && event.type !== 'contractFailed') continue;
+    if (event.stationId === 0) continue;
+    if (event.type === 'contractFulfilled') {
+      tracker.fulfilled.set(event.stationId, (tracker.fulfilled.get(event.stationId) ?? 0) + 1);
+    } else {
+      tracker.failed.set(event.stationId, (tracker.failed.get(event.stationId) ?? 0) + 1);
+    }
+  }
+}
+
+function summarizeRivals(tracker: RivalTracker, state: GameState): RivalRunSummary[] {
+  return tracker.rivals.map((rival) => ({
+    stationId: rival.id,
+    name: rival.name,
+    style: rival.style ?? 'unknown',
+    bankrupt: !rival.alive,
+    bankruptcyDay: tracker.bankruptcyDay.get(rival.id) ?? null,
+    firstNegativeDay: tracker.firstNegativeDay.get(rival.id) ?? null,
+    finalCash: rival.cash,
+    minCash: tracker.minCash.get(rival.id) ?? rival.cash,
+    liveCellsAtEnd: liveCellsPerDay(rival.schedule),
+    contractsFulfilled: tracker.fulfilled.get(rival.id) ?? 0,
+    contractsFailed: tracker.failed.get(rival.id) ?? 0,
+    cashCurve: tracker.cashCurve.get(rival.id) ?? [],
+  }));
+}
+
 // state.events is front-trimmed at EVENT_CAP, so per-day capture walks from the
 // previous day's dayResolved marker (a stable object reference) to today's.
 // dayResolved is emitted last each day, so the window is exactly one day.
@@ -215,6 +310,7 @@ export interface RunSummary {
   genreMixEquilibrium: Record<string, number>;
   maxGenreShareEquilibrium: number;
   eventTruncationDays: number;
+  rivals: RivalRunSummary[];
 }
 
 interface Accumulator {
@@ -250,6 +346,7 @@ export function runCompetentGame(seedText: string, days: number): RunSummary {
   };
   const cashCurve: Array<{ day: number; cash: number }> = [];
   const equilibriumShares: number[] = [];
+  const rivalTracker = createRivalTracker(state);
   let marker: BusEvent | null = null;
   let minCash = player.cash;
   let bankruptcyDay: number | null = null;
@@ -271,6 +368,8 @@ export function runCompetentGame(seedText: string, days: number): RunSummary {
     absorbDayEvents(state, collected.events, dayMetrics);
     accumulator.fulfilled += dayMetrics.fulfilled;
     accumulator.failed += dayMetrics.failed;
+    absorbRivalContractEvents(rivalTracker, collected.events);
+    sampleRivals(rivalTracker, state, elapsed % 7 === 0);
 
     const report = state.reports[state.reports.length - 1];
     if (report) {
@@ -316,6 +415,7 @@ export function runCompetentGame(seedText: string, days: number): RunSummary {
     genreMixEquilibrium: mix,
     maxGenreShareEquilibrium: maxShare,
     eventTruncationDays: accumulator.truncatedDays,
+    rivals: summarizeRivals(rivalTracker, state),
   };
 }
 
@@ -323,12 +423,18 @@ export function runIdleGame(seedText: string, days: number): RunSummary {
   const state = createGame(seedText);
   const player = playerOf(state);
   const cashCurve: Array<{ day: number; cash: number }> = [];
+  const rivalTracker = createRivalTracker(state);
+  let marker: BusEvent | null = null;
   let minCash = player.cash;
   let bankruptcyDay: number | null = null;
   const startDay = state.day;
 
   for (let elapsed = 0; elapsed < days; elapsed += 1) {
     advance(state, CELLS_PER_DAY);
+    const collected = collectDayEvents(state, marker);
+    marker = collected.marker;
+    absorbRivalContractEvents(rivalTracker, collected.events);
+    sampleRivals(rivalTracker, state, elapsed % 7 === 0);
     const report = state.reports[state.reports.length - 1];
     if (report) {
       minCash = Math.min(minCash, report.cash);
@@ -356,5 +462,6 @@ export function runIdleGame(seedText: string, days: number): RunSummary {
     genreMixEquilibrium: {},
     maxGenreShareEquilibrium: 0,
     eventTruncationDays: 0,
+    rivals: summarizeRivals(rivalTracker, state),
   };
 }

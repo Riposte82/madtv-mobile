@@ -42,6 +42,7 @@ function writeArtifacts(): void {
     targets: {
       source: 'GAMEPLAY_MECHANICS.md §10',
       competentSurvivesYearOne: true,
+      rivalsStayViableThroughRun: true,
       idleGoesBankrupt: true,
       maxGenreShareEquilibrium: MAX_GENRE_SHARE,
       runDays: RUN_DAYS,
@@ -64,6 +65,20 @@ function writeArtifacts(): void {
         genreMixEquilibrium: run.genreMixEquilibrium,
         eventTruncationDays: run.eventTruncationDays,
         cashCurve: run.cashCurve,
+        rivals: run.rivals.map((rival) => ({
+          stationId: rival.stationId,
+          name: rival.name,
+          style: rival.style,
+          bankrupt: rival.bankrupt,
+          bankruptcyDay: rival.bankruptcyDay,
+          firstNegativeDay: rival.firstNegativeDay,
+          finalCash: rival.finalCash,
+          minCash: rival.minCash,
+          liveCellsAtEnd: rival.liveCellsAtEnd,
+          contractsFulfilled: rival.contractsFulfilled,
+          contractsFailed: rival.contractsFailed,
+          cashCurve: rival.cashCurve,
+        })),
       })),
       idleSeeds: idle.map((run) => ({
         seed: run.seed,
@@ -97,6 +112,23 @@ describe('balance harness (GAMEPLAY_MECHANICS.md §10)', () => {
       // nothing about the ad economy.
       expect(run.contractsFulfilled, `seed ${run.seed} fulfilled no contracts`).toBeGreaterThan(0);
       expect(run.fulfilmentRate ?? 0, `seed ${run.seed} fulfilment rate too low`).toBeGreaterThanOrEqual(0.5);
+    }
+  }, 300_000);
+
+  it('rivals stay viable through year 1 on every competent seed', () => {
+    const runs = getCompetentRuns();
+    for (const run of runs) {
+      expect(run.rivals.length).toBe(3);
+      for (const rival of run.rivals) {
+        expect(
+          rival.bankrupt,
+          `seed ${run.seed} rival ${rival.name} (${rival.style}) went bankrupt day ${rival.bankruptcyDay} minCash=${rival.minCash}`,
+        ).toBe(false);
+        expect(
+          rival.finalCash,
+          `seed ${run.seed} rival ${rival.name} (${rival.style}) ended with cash ${rival.finalCash}`,
+        ).toBeGreaterThan(0);
+      }
     }
   }, 300_000);
 

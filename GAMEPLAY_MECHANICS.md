@@ -125,7 +125,11 @@ Deterministic heuristics, same rules and costs as the player:
 - **Builder:** invests early in coverage/expansion, weaker short-term, stronger late.
 
 Each rival runs the same audience/economy functions. Rival actions are deterministic given the seed
-and are logged, so balance runs are reproducible.
+and are logged, so balance runs are reproducible. On top of the shared rules, rivals licence
+conservatively (one buy per turn, an ownership cap and per-style cash floors), rotate their whole
+schedule every 12 days so fatigue does not collapse contract forecasts, sign contracts only when
+the engine's own forecast clears a thin margin (`SIGN_MARGIN` 1.05) over an offer's minimum
+viewers, and take small working-capital loans when cash dips below the loan trigger.
 
 ## 9. Progression
 
@@ -137,6 +141,15 @@ milestones as catalogued content packs generated from the same seeded system.
 
 Automated harness runs ≥365 in-game days per seed across several seeds with a scripted "reasonable
 player" policy, reporting: cash curve, audience share, contract fulfilment rate, bankruptcy rate,
-genre mix. Targets: a competent policy survives year 1; an idle policy goes bankrupt; no single genre
-dominates >40% of audience share at equilibrium. Reports are written to `artifacts/balance/` and
-summarised in `TEST_RESULTS.md`.
+genre mix and per-rival solvency. Targets: a competent policy survives year 1; rivals stay solvent
+through the whole run (no bankruptcy, positive final cash) so competition is real; an idle policy
+goes bankrupt; no single genre dominates >40% of audience share at equilibrium. Reports are written
+to `artifacts/balance/` and summarised in `TEST_RESULTS.md`.
+
+Tuning notes (rival economy, 2026-12-09): rivals compete under the same rules as the player, so
+their viability rides the shared economy knobs — contract penalties are half the contract's total
+value (`(lumpSum ? amount : amount × requiredBroadcasts) × 0.5`), the offer difficulty band is
+`ref × (0.22 + 0.22·rand)` minimum segment viewers, and the pool shows
+`CONTRACT_VISIBLE_SLOTS` (4) offers. As of 2026-12-09 every rival stays solvent past day 400 on
+all seeds and earns real contract income, but fixed costs still exceed contract income, so rivals
+remain loan-dependent; making them self-sustaining is a follow-up tuning task (TODO.md).

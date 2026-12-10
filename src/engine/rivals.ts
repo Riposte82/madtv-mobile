@@ -1,13 +1,79 @@
 import { signContractOffer } from './ads';
-import { BUILDING_UPGRADE_BASE_COST, COVERAGE_PER_CHANNEL, GENRES, MAX_CHANNELS } from './config';
+import { freshnessFor, forecast } from './audience';
+import {
+  BUILDING_UPGRADE_BASE_COST,
+  COVERAGE_PER_CHANNEL,
+  DAYPARTS,
+  GENRES,
+  LOAN_MIN,
+  MAX_CHANNELS,
+  START_DAY,
+} from './config';
+import { loanCapacity, takeLoan } from './finance';
 import { acquireLicence, canBroadcastLicence, isMarketOffer } from './licensing';
-import { findFirstFreeSlot, placeProgramme, requiredCellsMet, resizeSchedule } from './schedule';
-import type { Contract, GameState, Genre, Programme, Station } from './types';
+import {
+  blocksInSchedule,
+  canPlaceAt,
+  cellsForDuration,
+  clearSchedule,
+  placeProgramme,
+  requiredCellsMet,
+  resizeSchedule,
+} from './schedule';
+import type {
+  Contract,
+  DaypartDef,
+  GameState,
+  Genre,
+  Programme,
+  RivalStyle,
+  Station,
+} from './types';
 
 const MAX_FILL_ATTEMPTS = 24;
+// Licence overspend was the main bleed: cash dipped below the loan trigger
+// every cycle, rivals borrowed repeatedly until valuation capacity ran out
+// and the debt spiral killed them. One calm buy per turn plus an ownership
+// cap keeps the "aggressor buys aggressively" flavour without the spiral.
+const MAX_LICENSE_BUY_PER_TURN = 1;
+const MAX_LICENSES_OWNED = 6;
+const MAX_ACTIVE_CONTRACTS = 3;
 const SPECIALIST_RESERVE = 1.5;
 const AGGRESSOR_RESERVE = 1.2;
 const BUILDER_RESERVE = 2.0;
+
+// Working buffers kept after every purchase so rivals never drain themselves.
+const CASH_FLOOR: Record<RivalStyle, number> = {
+  aggressor: 70_000,
+  specialist: 60_000,
+  builder: 50_000,
+};
+const SIGN_CASH_GATE = 20_000;
+// The forecast is deterministic (same code path as real broadcasts), so the
+// margin only has to absorb fatigue drift over the fulfilment window; the
+// 12-day schedule rotation bounds that drift, making a thin buffer safe. The
+// player's 1.35 bar is unreachable for minimal-fill rival schedules (measured
+// best ratios ~1.2-1.4), which starved rivals of all contract income.
+const SIGN_MARGIN = 1.05;
+// The specialist niche filter can starve the contract market; falling back to
+// off-niche offers is allowed, but only at a slightly higher margin.
+const SIGN_FALLBACK_MARGIN_BONUS = 0.1;
+// Rivals never consume the last visible offer, so the player always has a
+// signable contract in the pool (see tests/sim.test.ts offer-market test).
+const SIGN_POOL_BUFFER = 2;
+// Static schedules fatigue titles to the 0.35 floor within ~2-3 weeks, which
+// collapses contract forecasts mid-fulfilment; rivals therefore rotate their
+// whole schedule every N days and refill with the most rested titles.
+const SCHEDULE_ROTATION_DAYS = 12;
+const LOAN_CASH_TRIGGER = 40_000;
+const LOAN_TARGET = 120_000;
+
+// Fill high-audience dayparts first; late night is only a fallback to reach
+// the minimum airtime requirement.
+const FILL_ZONE_ORDER = ['primetime', 'daytime', 'morning', 'lateNight'] as const;
+const FILL_ZONES: readonly DaypartDef[] = FILL_ZONE_ORDER.map(
+  (id) => DAYPARTS.find((def) => def.id === id),
+).filter((def): def is DaypartDef => def !== undefined);
 
 function prestigeOf(programme: Programme): number {
   return programme.quality * 0.55 + programme.popularity * 0.45;
@@ -47,6 +113,31 @@ function reserveFactorFor(station: Station): number {
   }
 }
 
+function cashFloorFor(station: Station): number {
+  switch (station.style) {
+    case 'aggressor':
+      return CASH_FLOOR.aggressor;
+    case 'specialist':
+      return CASH_FLOOR.specialist;
+    default:
+      return CASH_FLOOR.builder;
+  }
+}
+
+// Non-expiring scopes first, then the highest-prestige titles.
+function scopeRank(programme: Programme): number {
+  switch (programme.licenceScope) {
+    case 'open':
+      return 0;
+    case 'once':
+      return 1;
+    case 'year':
+      return 2;
+    default:
+      return 3;
+  }
+}
+
 function candidateProgrammes(state: GameState, station: Station): Programme[] {
   // Rivals only air free titles and flat licences they own: no per-broadcast fees.
   const candidates: Programme[] = [];
@@ -62,31 +153,85 @@ function candidateProgrammes(state: GameState, station: Station): Programme[] {
 
 function rivalBuysLicences(state: GameState, station: Station): void {
   const reserve = reserveFactorFor(station);
-  for (const programme of state.catalogue) {
-    if (!isMarketOffer(programme)) continue;
-    if (!desiredBy(station, programme)) continue;
+  const floor = cashFloorFor(station);
+  const owned = state.catalogue.filter((programme) => programme.heldBy === station.id).length;
+  if (owned >= MAX_LICENSES_OWNED) return;
+  const desired = state.catalogue.filter(
+    (programme) => isMarketOffer(programme) && desiredBy(station, programme),
+  );
+  desired.sort(
+    (a, b) =>
+      scopeRank(a) - scopeRank(b) ||
+      prestigeOf(b) - prestigeOf(a) ||
+      a.id - b.id,
+  );
+  let buys = 0;
+  for (const programme of desired) {
+    if (buys >= MAX_LICENSE_BUY_PER_TURN) break;
     const cost = programme.licenceCost;
-    if (station.cash >= cost * reserve) {
-      acquireLicence(state, station.id, programme);
+    if (station.cash < cost * reserve) continue;
+    if (station.cash - cost < floor) continue;
+    if (acquireLicence(state, station.id, programme)) buys += 1;
+  }
+}
+
+function findSlotForProgramme(
+  schedule: number[][],
+  programme: Programme,
+): { channel: number; cell: number } | null {
+  const cellCount = cellsForDuration(programme.durationMin);
+  for (const zone of FILL_ZONES) {
+    const lastCell = zone.firstCell + zone.cellCount - cellCount;
+    for (let channel = 0; channel < schedule.length; channel += 1) {
+      for (let cell = zone.firstCell; cell <= lastCell; cell += 1) {
+        if (canPlaceAt(schedule, channel, cell, cellCount).ok) return { channel, cell };
+      }
     }
   }
+  return null;
+}
+
+function placeCandidate(station: Station, programme: Programme): boolean {
+  const slot = findSlotForProgramme(station.schedule, programme);
+  if (!slot) return false;
+  const result = placeProgramme(station.schedule, slot.channel, slot.cell, programme.id, programme.durationMin);
+  return result.ok;
+}
+
+// Prestige weighted by freshness so fills prefer rested titles; this keeps
+// broadcast audiences (and therefore contract forecasts) stable over time.
+function fillScoreOf(programme: Programme): number {
+  return prestigeOf(programme) * freshnessFor(programme.fatigue);
 }
 
 function rivalFillsSchedule(state: GameState, station: Station): void {
   if (requiredCellsMet(station.schedule)) return;
-  const candidates = candidateProgrammes(state, station).sort((a, b) => prestigeOf(b) - prestigeOf(a));
+  const candidates = candidateProgrammes(state, station).sort(
+    (a, b) => fillScoreOf(b) - fillScoreOf(a) || a.id - b.id,
+  );
   if (candidates.length === 0) return;
+  // Spread placements across distinct titles to avoid repetition penalties
+  // and fatigue concentration; reuse only as a last resort.
+  const used = new Set<number>();
   let attempts = 0;
   while (!requiredCellsMet(station.schedule) && attempts < MAX_FILL_ATTEMPTS) {
     attempts += 1;
-    const slot = findFirstFreeSlot(station.schedule, 2);
-    if (!slot) return;
     let placed = false;
     for (const programme of candidates) {
-      const result = placeProgramme(station.schedule, slot.channel, slot.cell, programme.id, programme.durationMin);
-      if (result.ok) {
+      if (used.has(programme.id)) continue;
+      if (placeCandidate(station, programme)) {
+        used.add(programme.id);
         placed = true;
         break;
+      }
+    }
+    if (!placed) {
+      for (const programme of candidates) {
+        if (!used.has(programme.id)) continue;
+        if (placeCandidate(station, programme)) {
+          placed = true;
+          break;
+        }
       }
     }
     if (!placed) return;
@@ -97,17 +242,54 @@ function contractValue(contract: Contract): number {
   return contract.paymentKind === 'lumpSum' ? contract.amount : contract.amount * contract.requiredBroadcasts;
 }
 
+// Best expected segment-viewer sum across the station's current blocks for the
+// offer's segments, using the engine's own (pure) forecast.
+function expectedSegmentViewers(state: GameState, station: Station, offer: Contract): number {
+  let best = 0;
+  for (const block of blocksInSchedule(station.schedule)) {
+    const view = forecast(state, station.id, block.programmeId, block.channel, block.startCell);
+    let sum = 0;
+    for (const result of view.segments) {
+      if (offer.segments.includes(result.segment)) sum += result.viewers;
+    }
+    if (sum > best) best = sum;
+  }
+  return best;
+}
+
+function byValue(offers: readonly Contract[]): Contract[] {
+  return [...offers].sort((a, b) => contractValue(b) - contractValue(a) || a.id - b.id);
+}
+
+function signBestOffer(state: GameState, station: Station, offers: readonly Contract[], margin: number): boolean {
+  // Sign the best offer the schedule can plausibly deliver; infeasible offers
+  // would only earn penalties.
+  for (const offer of offers) {
+    const expected = expectedSegmentViewers(state, station, offer);
+    if (expected < offer.minSegmentViewers * margin) continue;
+    signContractOffer(state, station.id, offer.id);
+    return true;
+  }
+  return false;
+}
+
 function rivalSignsContracts(state: GameState, station: Station): void {
-  if (station.style === 'builder') return;
-  if (station.cash < 60_000) return;
+  if (station.cash < SIGN_CASH_GATE) return;
   const owned = state.contracts.filter((contract) => contract.stationId === station.id).length;
-  if (owned >= 2) return;
+  if (owned >= MAX_ACTIVE_CONTRACTS) return;
+  // Leave at least one visible offer on the market for the player.
+  if (state.offers.length < SIGN_POOL_BUFFER) return;
   const niche = nicheGenreFor(station);
-  const offers = state.offers
-    .filter((offer) => (niche === null ? true : offer.genre === niche || offer.genre === null))
-    .sort((a, b) => contractValue(b) - contractValue(a) || a.id - b.id);
-  const best = offers[0];
-  if (best) signContractOffer(state, station.id, best.id);
+  const preferred = byValue(
+    state.offers.filter((offer) => niche === null || offer.genre === niche || offer.genre === null),
+  );
+  if (signBestOffer(state, station, preferred, SIGN_MARGIN)) return;
+  if (niche === null) return;
+  // Niche-only offers can vanish for long stretches; fall back to any offer
+  // at a higher margin rather than starving for income.
+  const preferredIds = new Set(preferred.map((offer) => offer.id));
+  const fallback = byValue(state.offers.filter((offer) => !preferredIds.has(offer.id)));
+  signBestOffer(state, station, fallback, SIGN_MARGIN + SIGN_FALLBACK_MARGIN_BONUS);
 }
 
 function rivalBuilds(state: GameState, station: Station): void {
@@ -121,11 +303,31 @@ function rivalBuilds(state: GameState, station: Station): void {
   station.schedule = resizeSchedule(station.schedule, station.channels);
 }
 
+function rivalTakesLoan(state: GameState, station: Station): void {
+  if (station.cash >= LOAN_CASH_TRIGGER) return;
+  const capacity = loanCapacity(state, station);
+  const wanted = Math.min(capacity, LOAN_TARGET);
+  if (wanted < LOAN_MIN) return;
+  takeLoan(state, station.id, wanted);
+}
+
+// Periodic full-schedule rotation: clearing and refilling with rested titles
+// stops fatigue from collapsing contract forecasts mid-fulfilment. The
+// START_DAY guard keeps the very first turn (and unit tests that call
+// runRivalTurn directly on day 1) unaffected.
+function rivalRotatesSchedule(state: GameState, station: Station): void {
+  if (state.day <= START_DAY) return;
+  if (state.day % SCHEDULE_ROTATION_DAYS !== 0) return;
+  clearSchedule(station.schedule);
+}
+
 // One deterministic AI turn per rival, executed during day resolution.
 export function runRivalTurn(state: GameState, station: Station): void {
   if (!station.alive || station.isPlayer) return;
   rivalBuysLicences(state, station);
+  rivalRotatesSchedule(state, station);
   rivalFillsSchedule(state, station);
   rivalSignsContracts(state, station);
   rivalBuilds(state, station);
+  rivalTakesLoan(state, station);
 }

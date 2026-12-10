@@ -126,21 +126,46 @@
   IndexedDB, offline reload from the service worker cache. Config overrides
   the iPhone descriptor's default WebKit with `defaultBrowserType: 'chromium'`.
 
+## Rival economy tuning: rival viability target (implemented, verified)
+- `src/engine/rivals.ts` — rival AI rework: forecast-based contract signing
+  (`SIGN_MARGIN` 1.05 over the offer's minimum segment viewers, niche fallback
+  +0.10, pool buffer so the player always keeps a signable offer, max 3 active
+  contracts); builders now sign too; licence buys capped (1/turn, 6 owned,
+  per-style cash floors); fatigue-weighted fills plus full schedule rotation
+  every 12 days; working-capital loans (trigger 40k, target 120k).
+- `src/engine/ads.ts` — contract penalty is now half the contract's total value
+  (lumpSum no longer double-scaled by requiredBroadcasts); offer difficulty
+  band lowered to `ref × (0.22 + 0.22·rand)` so minimal-fill rival schedules
+  can clear the signing margin.
+- `src/engine/config.ts` — `CONTRACT_VISIBLE_SLOTS` 3 → 4 (pool-thin days
+  blocked rival signing on ~35% of days at 3 slots).
+- Balance harness: per-rival tracker in `tests/balance/policy.ts`, new target
+  test "rivals stay viable through year 1 on every competent seed", per-rival
+  fields in `artifacts/balance/balance-report.json`.
+- Result: all 15 rivals survive day 400 on all 5 seeds with positive cash and
+  real contract income (aggressors fulfil 7–26 contracts; none ever dips below
+  the ~40k loan floor). Remaining gap: rivals are still loan-dependent —
+  fixed costs (~117–125k/400 days) exceed contract income (0–85k); tracked as
+  a follow-up in TODO.md. Evidence in TEST_RESULTS.md 2026-12-09 rival-economy
+  increment.
+
 ## Verified commands (this increment)
 - `npm run typecheck` → exit 0
-- `npm run test` → 16 files, 93 tests passed, exit 0
+- `npm run test` → 16 files, 94 tests passed, exit 0
 - `npm run build` → exit 0
-- `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 22 s, exit 0
+- `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 23 s, exit 0
 
 ## Known gaps
-- Rival economy does not sustain rivals past ≈ day 175 (tuning milestone).
+- Rivals stay solvent but are loan-dependent (operationally cash-negative;
+  fixed costs exceed contract income) — deepening is the next tuning task.
 - No news/production/expansion systems, no dynamic events beyond M2 scope.
 - e2e runs on desktop Chromium with a mobile viewport; real iOS Safari/WebKit
   device testing still outstanding.
 - No pixel art/animation yet; DOM UI only.
 
 ## Next
-1. Tune rival economy so competitors remain viable through year 1+.
+1. Deepen the rival economy toward self-sustaining competitors (or rebalance
+   fixed costs) so debt is not the only thing keeping rivals alive.
 2. Content expansion: news feed depth, programme production, station expansion.
 3. Dynamic events and historical progression.
 4. Pixel-art building view and animations (Phaser or DOM).

@@ -224,3 +224,61 @@ while getting the e2e suite green; all fixed in source.
   renders, schedule interaction works, save/load round trip via IndexedDB
   survives reload, offline reload (service worker + network off) boots the
   app from cache.
+
+## 2026-12-09 increment: rival economy tuning (rival viability target)
+
+The balance-harness target "rivals stay viable through year 1 on every
+competent seed" (`tests/balance/balance.test.ts`, new in this package) now
+passes on all five seeds; previously every rival went bankrupt ≈ day 175.
+Diagnostics showed the pre-fix rivals were kept alive only by a loan treadmill
+with zero contract income — the viability target now reflects rivals that sign
+and fulfil real contracts.
+
+### Engine changes
+- `src/engine/rivals.ts` — rival AI rework: forecast-based contract signing
+  using the engine's own `forecast` (`SIGN_MARGIN` 1.05 over the offer's
+  minimum segment viewers; niche fallback at +0.10; 20k cash gate; max 3 active
+  contracts; pool buffer of 2 so the player always keeps a signable offer);
+  builders now sign contracts too (previously excluded entirely); licence buys
+  capped at one per turn with an ownership cap (6) and per-style cash floors
+  (50–70k); fatigue-weighted schedule fills plus a full schedule rotation every
+  12 days so fatigue does not collapse contract forecasts; working-capital
+  loans (trigger: cash < 40k, target 120k).
+- `src/engine/ads.ts` — penalty formula fix: `amount × requiredBroadcasts ×
+  0.5` double-scaled lumpSum contracts (penalty up to 12× the amount); now
+  `(lumpSum ? amount : amount × requiredBroadcasts) × 0.5`. Offer difficulty
+  band lowered from `ref × (0.30 + 0.30·rand)` to `ref × (0.22 + 0.22·rand)`:
+  measured rival best-block ratios capped at ~1.1–1.4 under the old band, so
+  offers were unsignable at any sane margin.
+- `src/engine/config.ts` — `CONTRACT_VISIBLE_SLOTS` 3 → 4 (diagnostics: with 3
+  slots, pool-thin days blocked rival signing on ~35% of days).
+- `tests/balance/policy.ts` + `tests/balance/balance.test.ts` — per-rival
+  tracker (bankruptcy day, min/final cash, fulfilled/failed contracts, weekly
+  cash curve) feeding the new viability test and the balance artifact.
+
+### Iteration history (throwaway ledger diagnostics, never committed)
+1. Pre-fix baseline: rivals bankrupt ≈ day 175 on every seed, zero contract
+   income (the 1.35 signing margin was unreachable for minimal-fill schedules
+   and the penalty formula made failures catastrophic).
+2. After margin/penalty fixes: rivals survived, but ledger breakdowns showed
+   income still came only from loans — few or no contracts signed.
+3. After band/slots tuning: aggressors signed 18–37 contracts (werbung income
+   12–85k over 400 days), specialists/builders 5–12 signed (0–26k). Ledger
+   breakdowns showed all rivals still operationally cash-negative (net −42k to
+   −130k over 400 days; fixed costs ~117–125k exceed contract income), kept
+   solvent by the loan cycle. Recorded as a follow-up TODO item.
+
+### Final verification (all exit 0)
+- `npm run typecheck` — exit 0.
+- `npm run test` — **16 files / 94 tests passed** (balance suite now 6 tests),
+  ≈ 17.7 s, exit 0.
+- `npm run build` — exit 0; 62 modules, JS 206.41 kB (gzip 65.86 kB).
+- `npm run test:e2e -- --workers=1` — **4/4 passed**, ≈ 23 s, exit 0 (no UI
+  changes; confirms the app still boots, plays, saves and works offline after
+  the engine tuning).
+- Per-seed rival results (`artifacts/balance/balance-report.json`, 400 days):
+  all 15 rivals survive; final cash 47k–155k; min cash stays at the ~40k loan
+  trigger floor and no rival ever recorded a negative-cash day. Aggressors
+  fulfil 7–26 contracts (12–19 failed); specialists/builders fulfil 1–12.
+  Player: final cash 867k–1.13M, fulfilment rate ≈ 1.0 on every seed; idle
+  bankruptcy rate 1.0; worst genre share 0.10 (target ≤ 0.40).

@@ -48,7 +48,12 @@ export function generateOffer(state: GameState): Contract {
   const genre: Genre | null = nextInt(box, 100) < 20 ? null : category.genre;
   const segments = segmentsForGenre(genre, box);
   const ref = referenceViewers(state);
-  const minSegmentViewers = Math.round(ref * (0.3 + 0.3 * nextFloat(box)));
+  // Difficulty band 0.22-0.44 of reference viewers (was 0.30-0.60): measured
+  // rival best-block ratios cap at ~1.1-1.4 under the old band, which starved
+  // rivals of signable offers. The narrower band scales ratios up ~36% so a
+  // minimal-fill schedule clears the 1.05 rival signing margin with drift
+  // headroom; the player's 1.35 margin still filters for deliverable offers.
+  const minSegmentViewers = Math.round(ref * (0.22 + 0.22 * nextFloat(box)));
   const requiredBroadcasts = nextRange(box, 4, 12);
   const lumpSum = nextInt(box, 100) < 30;
   const perBroadcastValue = (ref / 1000) * AD_BASE_CPM * AD_DAYPART_MULTIPLIERS.daytime;
@@ -68,7 +73,10 @@ export function generateOffer(state: GameState): Contract {
     paymentKind: lumpSum ? 'lumpSum' : 'perBroadcast',
     amount,
     deadlineDay: day + OFFER_VALID_DAYS,
-    penalty: Math.round(amount * requiredBroadcasts * 0.5),
+    // Penalty is half the contract's total value: for lumpSum the amount is
+    // already the total, so multiplying by requiredBroadcasts again would
+    // scale the penalty with the broadcast count and make failures catastrophic.
+    penalty: Math.round((lumpSum ? amount : amount * requiredBroadcasts) * 0.5),
     signedDay: 0,
     stationId: null,
   };

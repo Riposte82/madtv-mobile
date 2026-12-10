@@ -38,7 +38,9 @@ export const MAX_CHANNELS = 3;
 
 export const CONTRACT_OFFER_MIN_DAY = 3;
 export const CONTRACT_OFFER_INTERVAL_DAYS = 4;
-export const CONTRACT_VISIBLE_SLOTS = 3;
+// 4 slots: rival diagnostics showed pool-thin days (fewer offers than the
+// SIGN_POOL_BUFFER requires) blocked rival signing on ~35% of days at 3 slots.
+export const CONTRACT_VISIBLE_SLOTS = 4;
 
 export const GENRES: readonly Genre[] = [
   'serie',
