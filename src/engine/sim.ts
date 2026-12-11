@@ -18,7 +18,7 @@ import {
   START_DAY,
   TOTAL_POPULATION,
 } from './config';
-import { emit, FATIGUE_DECAY_PER_DAY } from './events';
+import { announce, emit, FATIGUE_DECAY_PER_DAY } from './events';
 import {
   addLedgerEntry,
   chargeDailyCosts,
@@ -217,6 +217,25 @@ function judgeContractDeadlines(state: GameState, station: Station, report: DayR
   }
 }
 
+// Warn the player exactly one day before the final stretch of an unfinished
+// contract: the equality check makes the warning fire at most once, and the
+// deadline judgement above has already removed contracts due that day.
+const CONTRACT_DEADLINE_WARN_DAYS = 3;
+
+function warnContractDeadlines(state: GameState): void {
+  const player = state.stations[0]!;
+  for (const contract of state.contracts) {
+    if (contract.stationId !== player.id) continue;
+    if (contract.broadcastsDone >= contract.requiredBroadcasts) continue;
+    if (contract.deadlineDay - state.day !== CONTRACT_DEADLINE_WARN_DAYS) continue;
+    announce(state, 'contractDeadline', {
+      advertiser: contract.advertiser,
+      remaining: contract.requiredBroadcasts - contract.broadcastsDone,
+      deadlineDay: contract.deadlineDay,
+    });
+  }
+}
+
 function decayFatigue(state: GameState): void {
   for (const programme of state.catalogue) {
     if (programme.fatigue > 0) {
@@ -255,9 +274,9 @@ function normalizedMarketShare(
 }
 
 // Full day resolution in a fixed, deterministic order:
-// broadcasts -> costs/loans -> contract deadlines -> licence expiry -> fatigue
-// decay -> genre drift -> production completion -> world events -> offer
-// refresh -> rival turns -> report -> bankruptcy.
+// broadcasts -> costs/loans -> contract deadlines -> deadline warnings ->
+// licence expiry -> fatigue decay -> genre drift -> production completion ->
+// world events -> offer refresh -> rival turns -> report -> bankruptcy.
 export function resolveDay(state: GameState): void {
   const report: DayReport = { day: state.day, viewers: 0, marketShare: 0, adRevenue: 0, costs: 0, profit: 0, cash: 0 };
   const viewersByStation: number[][] = state.stations.map(() => new Array<number>(DAYPARTS.length).fill(0));
@@ -270,6 +289,7 @@ export function resolveDay(state: GameState): void {
     resolveDeadAirAndCosts(state, station, station.isPlayer ? report : null);
     judgeContractDeadlines(state, station, station.isPlayer ? report : null);
   }
+  warnContractDeadlines(state);
   for (const entry of checkExpiries(state)) {
     const holder = state.stations[entry.stationId];
     if (holder) clearProgramme(holder.schedule, entry.programmeId);

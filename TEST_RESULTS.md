@@ -486,3 +486,38 @@ commit 4069d02. No test expectations were changed.
 - `npm run build` → exit 0 (64 modules, 218.09 kB JS, 69.11 kB gzip)
 - `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 23.4 s, exit 0
 - iPhone device tests remain pending (no device evidence yet).
+
+## 2026-12-09 (later): news system depth (typed topics, deadline warnings, rival headlines)
+- Engine: `NewsItem.topic` with `topicForKey()` in `src/engine/news.ts` as the single key→topic
+  mapping (19 known keys across contracts/market/rivals/finance/production/world; unknown →
+  `world`). All emission paths stamp the topic (`applyEffect` emitNews and `announce()`).
+- Enrichment: `licenceExpired` news carries the programme title; `stationBankrupt` the station
+  name; `contractFulfilled/Failed` the advertiser; `productionCompleted` the title and quality;
+  `starScandal` its title param — the feed never shows raw IDs.
+- `warnContractDeadlines` in `src/engine/sim.ts` runs after the deadline judgement in `resolveDay`:
+  an unfinished player contract announces `contractDeadline` exactly once at
+  `deadlineDay − day === CONTRACT_DEADLINE_WARN_DAYS` (3), with advertiser, remaining broadcasts
+  and deadline day. Rival-station and fulfilled contracts stay silent.
+- Persistence: `topic` persists with the news list; `decodeSave` backfills missing topics via
+  `topicForKey()` and defaults a missing feed to `[]`; SAVE_VERSION stays 1.
+- UI: rivals-screen news feed with coloured topic badges (NEWS_FEED_SIZE 24), de/en topic labels
+  and news strings, `.news-topic` pill styles.
+- New `tests/news-depth.test.ts` — 14 tests: full key→topic mapping + unknown fallback; emit
+  enrichment (licence expiry with explicit event day, bankruptcy station name); `announce()`
+  appends dated topic news without touching the bus; deadline warning fires exactly once, skips
+  fulfilled and farther-out contracts, never warns for rivals; rival headline gates verified
+  against the real engine (builder loan at 30k cash, builder channel buy at 500k with quiet
+  sub-threshold licences, aggressor 500k signing announced vs quiet 50k signing that still
+  happens, 100k licence buy announced by title vs quiet 50k buy); save round-trip with topics
+  deleted from the wire copy (backfill) and a missing-feed default.
+- One typecheck failure on the first run, in the new test file only: spreading
+  `Partial<Contract>` into a `: Contract` literal widens fields to `T | undefined` under
+  noUncheckedIndexedAccess. Fixed both helpers (`makeOffer`, `playerContract`) with
+  Object.assign; no engine or existing-test changes.
+
+### Commands and results
+- `npm run typecheck` → first run exit 1 (test-file TS2322/TS2741 above); after fixes exit 0
+- `npm run build` → exit 0 (65 modules, 220.92 kB JS, 69.88 kB gzip)
+- `npm run test` → 21 files, 148 tests passed, ≈ 19.8 s, exit 0 (balance suite included, 7/7)
+- `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 22.1 s, exit 0
+- iPhone device tests remain pending (no device evidence yet).

@@ -130,9 +130,10 @@ export const WORLD_EVENT_DEFS: readonly WorldEventDef[] = [
     condition: (state) => broadcastProgrammes(state).length > 0,
     build: (state) => {
       const programmeId = pick(state.rng, broadcastProgrammes(state));
+      const title = state.catalogue[programmeId]?.title ?? `#${programmeId}`;
       return {
         effects: [{ kind: 'adjustProgrammePopularity', programmeId, delta: SCANDAL_POPULARITY_DELTA }],
-        params: { programmeId },
+        params: { programmeId, title },
       };
     },
   },

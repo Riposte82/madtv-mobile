@@ -132,9 +132,16 @@ export interface LedgerEntry {
   stationId: number;
 }
 
+// Coarse editorial topics for the news feed (MASTER_SPEC §16); every news key
+// maps to exactly one topic via topicForKey in engine/news.ts.
+export type NewsTopic = 'contracts' | 'market' | 'rivals' | 'finance' | 'production' | 'world';
+
 export interface NewsItem {
   day: number;
   key: string;
+  // Optional on the wire so saves from before the topic feature stay decodable;
+  // decodeSave backfills every item.
+  topic?: NewsTopic;
   params: Record<string, string | number>;
 }
 

@@ -322,14 +322,43 @@
 - `npm run build` → exit 0 (64 modules, 218.09 kB JS, 69.11 kB gzip)
 - `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 23.4 s, exit 0
 
+## News system depth (implemented, verified)
+- Typed news topics: `NewsItem.topic` (`contracts`/`market`/`rivals`/`finance`/`production`/`world`),
+  with `topicForKey()` in `src/engine/news.ts` as the single mapping source (unknown keys → `world`).
+  All engine news emission paths stamp the topic via `applyEffect` emitNews / `announce()`.
+- Enriched news params instead of raw IDs: `licenceExpired` gains the programme title,
+  `stationBankrupt` the station name, `contractFulfilled/Failed` the advertiser,
+  `productionCompleted` the title and quality; `starScandal` carries its title param.
+- Contract deadline warnings: `warnContractDeadlines` in `src/engine/sim.ts` (after the deadline
+  judgement in `resolveDay`) announces `contractDeadline` exactly once per unfinished player
+  contract at `deadlineDay − day === CONTRACT_DEADLINE_WARN_DAYS` (3), with advertiser, remaining
+  broadcasts and deadline day; rival and fulfilled contracts stay silent.
+- Rival headlines gate: rival turns announce only newsworthy actions — channel buys, loans,
+  licence buys ≥ 80k (by title) and contract signings ≥ 100k (with advertiser and value).
+- Persistence: `topic` persists; `decodeSave` backfills missing topics via `topicForKey()` and
+  defaults a missing news feed to `[]` (SAVE_VERSION stays 1).
+- UI: rivals-screen news feed shows coloured topic badges (NEWS_FEED_SIZE 24) plus de/en topic
+  labels and news strings; `.news-topic` pill styles in `styles.css`.
+- New `tests/news-depth.test.ts` — 14 tests: full key→topic mapping incl. unknown-key fallback,
+  emit enrichment (licence expiry, bankruptcy), `announce()` semantics (dated news, no bus event),
+  deadline warning exactly-once + player-only scoping, rival headline gates (loan/channel/licence/
+  contract, incl. quiet sub-threshold cases), and save backfill / missing-feed default.
+
+## Verified commands (this increment)
+- `npm run typecheck` → exit 0 (first run failed once: `Partial<Contract>` spread widening in the
+  new test helpers under noUncheckedIndexedAccess; fixed with Object.assign, test file only)
+- `npm run build` → exit 0 (65 modules, 220.92 kB JS, 69.88 kB gzip)
+- `npm run test` → 21 files, 148 tests passed, ≈ 19.8 s, exit 0 (incl. 7/7 balance in-suite)
+- `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 22.1 s, exit 0
+
 ## Known gaps
 - Production is a vertical slice only: no sequels/spin-offs, no marketing
   push, no production-failure consequences (full MASTER_SPEC §11 vision open).
 - Specialists/builders still run operationally cash-negative and survive on
   starting-cash drawdown; `AD_BASE_CPM` / staff cost remain global economy levers for a future
   package (the airtime lever was measured and rejected 2026-12-09).
-- News depth and historical progression still open; expansion covers channels + transmitter
-  mast, but not multi-station buys or satellite coverage.
+- Historical progression (year-by-year genre/meta shifts) and further world-event defs still open;
+  expansion covers channels + transmitter mast, but not multi-station buys or satellite coverage.
 - e2e runs on desktop Chromium with a mobile viewport; real iOS Safari/WebKit device testing
   still outstanding.
 - No pixel art/animation yet; DOM UI only.
@@ -337,7 +366,8 @@
 ## Next
 1. §11 production depth: sequels/spin-offs, marketing pushes, failure consequences (rival
    production landed 2026-12-09).
-2. News feed depth and historical progression; further world-event defs (MASTER_SPEC §16 100+).
+2. Historical progression (year-by-year genre/meta shifts); further world-event defs toward
+   MASTER_SPEC §16's 100+ (news feed depth landed 2026-12-09).
 3. Further expansion levers (multi-station, satellite) per MASTER_SPEC §14.
 4. Pixel-art building view and animations (Phaser or DOM).
 5. Real-device iPhone PWA testing (offline add-to-home-screen flow).

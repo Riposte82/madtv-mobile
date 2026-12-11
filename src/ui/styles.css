@@ -586,6 +586,41 @@ button {
   margin-right: 6px;
 }
 
+.news-topic {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  background: var(--panel-2);
+  color: var(--muted);
+}
+
+.news-topic-contracts {
+  color: var(--ok);
+}
+
+.news-topic-market {
+  color: var(--accent);
+}
+
+.news-topic-rivals {
+  color: var(--danger);
+}
+
+.news-topic-finance {
+  color: var(--warn);
+}
+
+.news-topic-production {
+  color: #60a5fa;
+}
+
+.news-topic-world {
+  color: var(--muted);
+}
+
 /* Save menu */
 .save-menu-card {
   max-width: 360px;

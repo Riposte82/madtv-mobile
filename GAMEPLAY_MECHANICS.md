@@ -252,3 +252,29 @@ permanent assets that never enter the licensing market:
   Verified by 8 tests in `tests/rival-production.test.ts` and the untouched balance targets.
 - **Not yet implemented** (full §11 vision): sequels/spin-offs, marketing
   pushes, production-failure consequences.
+
+## 13. News feed (typed topics, deadline warnings, rival headlines)
+
+- **Typed topics:** every `NewsItem` carries a `topic` — `contracts`, `market`,
+  `rivals`, `finance`, `production` or `world`. `topicForKey()` in
+  `src/engine/news.ts` is the single source of truth; unknown keys fall back to
+  `world`. The rivals screen renders a coloured topic badge per item.
+- **Enriched params:** bus events derive human-readable news — `licenceExpired`
+  carries the programme title, `stationBankrupt` the station name,
+  `contractFulfilled/Failed` the advertiser, `productionCompleted` the title and
+  quality — so the feed never shows raw IDs.
+- **Deadline warnings:** `warnContractDeadlines` in `src/engine/sim.ts` runs after
+  the deadline judgement and announces a `contractDeadline` item exactly one time
+  per contract (`deadlineDay − day === CONTRACT_DEADLINE_WARN_DAYS`, 3 days) for
+  unfinished player contracts, with advertiser, remaining broadcasts and deadline.
+  Rival contracts never warn; a fulfilled contract stays silent.
+- **Rival headlines:** rival turns announce only newsworthy actions — channel buys,
+  loans ≥ `LOAN_MIN`, licence buys ≥ 80k (by title), contract signings ≥ 100k
+  (with advertiser and value). Sub-threshold actions still happen, they just stay
+  out of the feed.
+- **Persistence:** `topic` persists with the news list; `decodeSave` backfills it
+  via `topicForKey()` for pre-topic saves and defaults a missing feed to `[]`
+  (SAVE_VERSION stays 1). `announce()` appends dated topic news without a bus
+  event. 14 tests in `tests/news-depth.test.ts`.
+- **Not yet implemented:** historical year-by-year progression and the 100+ world
+  event defs (MASTER_SPEC §16).

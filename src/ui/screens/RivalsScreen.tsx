@@ -1,13 +1,16 @@
 import { useGame } from '../../app/GameProvider';
+import { topicForKey } from '../../engine/news';
 import type { Genre } from '../../engine/types';
 import { formatMoney, formatPercent } from '../format';
 import { genreLabel } from '../labels';
+
+const NEWS_FEED_SIZE = 24;
 
 export function RivalsScreen() {
   const { state, t } = useGame();
 
   const lastReport = state.reports[state.reports.length - 1];
-  const news = state.news.slice(-8).reverse();
+  const news = state.news.slice(-NEWS_FEED_SIZE).reverse();
 
   return (
     <div>
@@ -45,8 +48,11 @@ export function RivalsScreen() {
           typeof item.params.genre === 'string'
             ? { ...item.params, genre: genreLabel(t, item.params.genre as Genre) }
             : item.params;
+        // Migrated saves may lack the topic field; derive it like decodeSave.
+        const topic = item.topic ?? topicForKey(item.key);
         return (
           <div className="news-item" key={`${item.day}-${index}`}>
+            <span className={`badge news-topic news-topic-${topic}`}>{t(`topic.${topic}`)}</span>
             <span className="news-day">
               {t('common.day')} {item.day}
             </span>

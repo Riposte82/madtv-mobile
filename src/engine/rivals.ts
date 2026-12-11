@@ -13,6 +13,7 @@ import {
   PRODUCTION_TIERS,
   START_DAY,
 } from './config';
+import { announce } from './events';
 import { loanCapacity, takeLoan, transmissionUpgradeCostFor } from './finance';
 import { acquireLicence, canBroadcastLicence, isMarketOffer } from './licensing';
 import { startProduction } from './production';
@@ -77,6 +78,10 @@ const LOAN_TARGET = 120_000;
 // euro on studios would slide rivals into the loan spiral the balance harness
 // (tests/balance) forbids.
 const PRODUCTION_CYCLE_DAYS = 21;
+// News thresholds for rival activity: only consequential moves reach the feed,
+// so routine top-ups stay quiet (BINARY_FINDINGS: curated topics, not spam).
+const RIVAL_NEWS_LICENCE_COST = 80_000;
+const RIVAL_NEWS_CONTRACT_VALUE = 100_000;
 
 // Fill high-audience dayparts first; late night is only a fallback to reach
 // the minimum airtime requirement.
@@ -181,7 +186,16 @@ function rivalBuysLicences(state: GameState, station: Station): void {
     const cost = programme.licenceCost;
     if (station.cash < cost * reserve) continue;
     if (station.cash - cost < floor) continue;
-    if (acquireLicence(state, station.id, programme)) buys += 1;
+    if (acquireLicence(state, station.id, programme)) {
+      buys += 1;
+      if (programme.licenceCost >= RIVAL_NEWS_LICENCE_COST) {
+        announce(state, 'rivalLicence', {
+          station: station.name,
+          title: programme.title,
+          cost: programme.licenceCost,
+        });
+      }
+    }
   }
 }
 
@@ -271,16 +285,26 @@ function byValue(offers: readonly Contract[]): Contract[] {
   return [...offers].sort((a, b) => contractValue(b) - contractValue(a) || a.id - b.id);
 }
 
-function signBestOffer(state: GameState, station: Station, offers: readonly Contract[], margin: number): boolean {
+function signBestOffer(state: GameState, station: Station, offers: readonly Contract[], margin: number): Contract | null {
   // Sign the best offer the schedule can plausibly deliver; infeasible offers
   // would only earn penalties.
   for (const offer of offers) {
     const expected = expectedSegmentViewers(state, station, offer);
     if (expected < offer.minSegmentViewers * margin) continue;
-    signContractOffer(state, station.id, offer.id);
-    return true;
+    return signContractOffer(state, station.id, offer.id);
   }
-  return false;
+  return null;
+}
+
+// Only big signings reach the news feed; routine deals stay quiet.
+function announceRivalContract(state: GameState, station: Station, contract: Contract): void {
+  const value = contractValue(contract);
+  if (value < RIVAL_NEWS_CONTRACT_VALUE) return;
+  announce(state, 'rivalContract', {
+    station: station.name,
+    advertiser: contract.advertiser,
+    amount: value,
+  });
 }
 
 function rivalSignsContracts(state: GameState, station: Station): void {
@@ -293,7 +317,11 @@ function rivalSignsContracts(state: GameState, station: Station): void {
   const preferred = byValue(
     state.offers.filter((offer) => niche === null || offer.genre === niche || offer.genre === null),
   );
-  if (signBestOffer(state, station, preferred, SIGN_MARGIN)) return;
+  const signedPreferred = signBestOffer(state, station, preferred, SIGN_MARGIN);
+  if (signedPreferred) {
+    announceRivalContract(state, station, signedPreferred);
+    return;
+  }
   if (niche === null) return;
   // Niche-only offers can vanish for long stretches; fall back to any offer
   // at the same margin rather than starving for income. A higher fallback
@@ -301,7 +329,8 @@ function rivalSignsContracts(state: GameState, station: Station): void {
   // above it for off-niche offers, so specialists signed almost nothing.
   const preferredIds = new Set(preferred.map((offer) => offer.id));
   const fallback = byValue(state.offers.filter((offer) => !preferredIds.has(offer.id)));
-  signBestOffer(state, station, fallback, SIGN_MARGIN);
+  const signedFallback = signBestOffer(state, station, fallback, SIGN_MARGIN);
+  if (signedFallback) announceRivalContract(state, station, signedFallback);
 }
 
 // Specialists anchor productions on their niche genre; everyone else follows
@@ -359,6 +388,7 @@ function rivalBuilds(state: GameState, station: Station): void {
     station.channels += 1;
     station.coverage += COVERAGE_PER_CHANNEL;
     station.schedule = resizeSchedule(station.schedule, station.channels);
+    announce(state, 'rivalChannel', { station: station.name });
     return;
   }
   // Channels maxed out: builders keep expanding via the transmitter mast.
@@ -368,6 +398,7 @@ function rivalBuilds(state: GameState, station: Station): void {
   station.cash -= towerCost;
   station.towerLevel += 1;
   station.coverage += COVERAGE_PER_TOWER_LEVEL;
+  announce(state, 'rivalTower', { station: station.name });
 }
 
 function rivalTakesLoan(state: GameState, station: Station): void {
@@ -376,6 +407,7 @@ function rivalTakesLoan(state: GameState, station: Station): void {
   const wanted = Math.min(capacity, LOAN_TARGET);
   if (wanted < LOAN_MIN) return;
   takeLoan(state, station.id, wanted);
+  announce(state, 'rivalLoan', { station: station.name, amount: wanted });
 }
 
 // Programme ids whose current block still forecasts above an active contract's

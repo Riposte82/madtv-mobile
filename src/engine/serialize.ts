@@ -1,4 +1,5 @@
 import { SAVE_VERSION } from './config';
+import { topicForKey } from './news';
 import type { GameState, SaveDocument } from './types';
 import { WORLD_EVENT_MIN_GAP_DAYS } from './worldEvents';
 
@@ -70,6 +71,12 @@ export function decodeSave(doc: SaveDocument): GameState {
   if (!Array.isArray(state.productions)) state.productions = [];
   if (typeof state.nextProductionId !== 'number') {
     state.nextProductionId = state.productions.reduce((max, entry) => Math.max(max, entry.id), 0) + 1;
+  }
+  // Saves from before the news-topic feature lack item.topic; derive it so the
+  // UI never has to handle missing topics for migrated saves.
+  if (!Array.isArray(state.news)) state.news = [];
+  for (const item of state.news) {
+    if (item.topic === undefined) item.topic = topicForKey(item.key);
   }
   if (state.seed !== doc.seed) throw new SaveFormatError('Save seed does not match state');
   return state;

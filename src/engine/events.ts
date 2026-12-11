@@ -1,3 +1,4 @@
+import { topicForKey } from './news';
 import type { BusEvent, Effect, GameEvent, GameState } from './types';
 
 export const EVENT_CAP = 200;
@@ -46,16 +47,42 @@ export function deriveEffects(state: GameState, event: GameEvent): Effect[] {
       }
       break;
     }
-    case 'licenceExpired':
-      effects.push({ kind: 'emitNews', key: 'licenceExpired', params: { programmeId: event.programmeId, day: event.day } });
+    case 'licenceExpired': {
+      const programme = state.catalogue[event.programmeId];
+      effects.push({
+        kind: 'emitNews',
+        key: 'licenceExpired',
+        params: {
+          programmeId: event.programmeId,
+          title: programme?.title ?? `#${event.programmeId}`,
+          day: event.day,
+        },
+      });
       break;
-    case 'stationBankrupt':
-      effects.push({ kind: 'emitNews', key: 'stationBankrupt', params: { stationId: event.stationId, day: event.day } });
+    }
+    case 'stationBankrupt': {
+      const station = state.stations[event.stationId];
+      effects.push({
+        kind: 'emitNews',
+        key: 'stationBankrupt',
+        params: { stationId: event.stationId, station: station?.name ?? `#${event.stationId}`, day: event.day },
+      });
       break;
+    }
     case 'productionCompleted': {
       const programme = state.catalogue[event.programmeId];
+      const station = state.stations[event.stationId];
       if (programme) {
-        effects.push({ kind: 'emitNews', key: 'productionResult', params: { title: programme.title, quality: programme.quality, day: event.day } });
+        effects.push({
+          kind: 'emitNews',
+          key: 'productionResult',
+          params: {
+            title: programme.title,
+            quality: programme.quality,
+            station: station?.name ?? `#${event.stationId}`,
+            day: event.day,
+          },
+        });
         if (programme.quality >= PRODUCTION_HIT_QUALITY) {
           effects.push({ kind: 'adjustReputation', stationId: event.stationId, delta: PRODUCTION_HIT_REPUTATION });
         }
@@ -95,7 +122,12 @@ export function applyEffect(state: GameState, effect: Effect): void {
       break;
     }
     case 'emitNews': {
-      state.news.push({ day: Number(effect.params.day ?? state.day), key: effect.key, params: effect.params });
+      state.news.push({
+        day: Number(effect.params.day ?? state.day),
+        key: effect.key,
+        topic: topicForKey(effect.key),
+        params: effect.params,
+      });
       if (state.news.length > NEWS_CAP) {
         state.news.splice(0, state.news.length - NEWS_CAP);
       }
@@ -124,4 +156,15 @@ export function emitWithEffects(state: GameState, event: GameEvent, effects: rea
 
 export function emitAll(state: GameState, events: readonly GameEvent[]): BusEvent[] {
   return events.map((event) => emit(state, event));
+}
+
+// Direct news announcement for purely informational happenings (rival
+// activity, deadline warnings) that carry no simulation effect and therefore
+// need no bus event.
+export function announce(
+  state: GameState,
+  key: string,
+  params: Record<string, string | number>,
+): void {
+  applyEffect(state, { kind: 'emitNews', key, params });
 }

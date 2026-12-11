@@ -19,7 +19,16 @@
 
 ## Later milestones
 - [x] Dynamic world events (MASTER_SPEC §16): 8 starter defs with simulation-affecting effects (genre popularity, fatigue, programme popularity, reputation, ad-market factor scaling offers + penalties), pacing/cap/gates, news items, save compat; 13 tests (`tests/world-events.test.ts`), all suites incl. 7/7 balance green with no tuning (see PROGRESS.md / TEST_RESULTS.md 2026-12-09 world-events increment, GAMEPLAY_MECHANICS.md §11).
-- [ ] News system depth and historical progression (year-by-year genre/meta shifts); further world-event defs toward MASTER_SPEC §16's 100+.
+- [x] News system depth: typed news topics (`NewsItem.topic` + `topicForKey()` single mapping
+  source, unknown → `world`), enriched news params (programme title, station name, advertiser,
+  production title/quality instead of raw IDs), exactly-once player contract deadline warnings
+  (`warnContractDeadlines`, 3-day horizon), gated rival headlines (channel/loan/licence ≥ 80k/
+  contract ≥ 100k), save backfill of topics + missing-feed default (SAVE_VERSION stays 1),
+  rivals-screen topic badges with de/en strings; 14 tests (`tests/news-depth.test.ts`), all suites
+  green incl. 7/7 balance (see PROGRESS.md / TEST_RESULTS.md 2026-12-09 news-depth increment,
+  GAMEPLAY_MECHANICS.md §13).
+- [ ] Historical progression (year-by-year genre/meta shifts); further world-event defs toward
+  MASTER_SPEC §16's 100+.
 - [ ] Original pixel art assets and animation (Phaser only if clearly useful).
 - [x] Localization plumbing (German default, English secondary), runtime language switch (done in Milestone 5; i18n date bugs fixed in Milestone 7).
 - [ ] Mobile/offline device testing pass; performance tuning for low-end iPhones.
