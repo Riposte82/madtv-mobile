@@ -44,6 +44,14 @@
   **NOT visually accepted** — vision is unavailable here, so the comparison against the
   private 1991 DOS reference screenshots and the fresh captures in gitignored
   `artifacts/visual/` is pending Simon's manual review (see TEST_RESULTS.md / PROGRESS.md).
+- [x] Schedule screen visual overhaul (2026-12-11): retro TV-guide board —
+  daypart band from `DAYPARTS`, hatched dead-air cells, bevelled genre blocks
+  with gold own-production marker (`heldBy === player.id`), retro meter/board/
+  bottom-sheet panels matching the tower-v2 palette, placing tap affordance;
+  new `e2e/schedule.spec.ts` (4 tests). Verified: typecheck 0, 206/206 unit,
+  build 0, e2e 13/13. **NOT visually accepted** — vision unavailable; captures
+  in gitignored `artifacts/visual/schedule-*.png` pending Simon's manual
+  review (see TEST_RESULTS.md / PROGRESS.md).
 - [ ] Update PROGRESS.md / TODO.md / TEST_RESULTS.md and commit each verified increment.
 
 ## Later milestones

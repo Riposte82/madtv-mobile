@@ -779,3 +779,41 @@ pixel-art cutaway scene; original artwork only.
   building-studio-selected.png, building-desktop.png, building-320px.png) but
   remain human-review only. This package must not be marked visually accepted
   until Simon reviews the captures.
+## 2026-12-11 increment: schedule screen visual overhaul
+Retro TV-guide board restyle of the schedule screen — CSS/UI only; simulation,
+engine commands and the save format are untouched.
+
+### Changes
+- `src/ui/screens/ScheduleScreen.tsx`: daypart band row inside the board
+  (`sched-board`) built from `DAYPARTS`, with a leading gap spanning the
+  unmapped early cells; own-production blocks marked via `data-owned`
+  (`programme.heldBy === player.id`); `placing` class on the grid track while a
+  placement is armed; `data-testid="sched-block"` hooks added. Typecheck fix:
+  `DAYPARTS[0]!` under `noUncheckedIndexedAccess` (TS2532).
+- `src/ui/styles.css`: schedule section restyled to the tower-v2 retro palette
+  — bevelled board and meter panels (`#14100c` / `#241d15`, bevel
+  `#4a4034 #171310 #171310 #4a4034`), hatched dead-air cells, bevelled genre
+  blocks with inset highlight/shadow, gold ring on own blocks (`#ffd35e`),
+  amber `now-line`, highlighted tap targets in placing mode, daypart chips;
+  `.sheet` bottom-sheet restyled to the same warm panel treatment.
+- `e2e/schedule.spec.ts` (new, 4 tests): retro board + daypart band + meter
+  visible with German labels; deterministic placement flow (market → "Gratis"
+  filter → "Planen" → tap first cell → block with `data-owned="false"` →
+  sheet opens with "Qualität" → closes); 1280×800 desktop capture; 320×700
+  viewport with board horizontal scroll but no page overflow.
+
+### Commands and results
+- `npm run typecheck` → exit 0 (after the one TS2532 fix above)
+- `npm run test` → 26 files, 206 tests passed, exit 0 (19.67 s)
+- `npm run build` → exit 0 (69 modules, 246.61 kB JS, 77.22 kB gzip,
+  11.26 kB CSS, 2.99 kB gzip)
+- `npm run test:e2e -- --workers=1` → 13/13 passed (4 app + 5 building +
+  4 new schedule specs), ≈ 31.9 s, exit 0
+
+### Visual acceptance: NOT granted
+- Vision is unavailable in this environment, so the restyle could not be
+  compared against the private 1991 DOS reference screenshots or the fresh
+  captures. Comparison captures exist in gitignored `artifacts/visual/`
+  (schedule-mobile.png, schedule-sheet.png, schedule-desktop.png,
+  schedule-320px.png) and remain pending Simon's manual review. This package
+  must not be marked visually accepted until then.

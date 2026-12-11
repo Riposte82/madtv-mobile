@@ -558,6 +558,29 @@ package replaces the look with a colourful illustrated pixel-art cutaway:
 - `npm run test:e2e -- --workers=1` → 9/9 passed (4 app + 5 building specs),
   ≈ 28.2 s, exit 0
 
+## Schedule screen visual overhaul (2026-12-11, implemented, verified, NOT visually accepted)
+Retro TV-guide board restyle of the schedule screen — CSS/UI only; simulation,
+engine commands and the save format untouched.
+- `ScheduleScreen.tsx`: daypart band row built from `DAYPARTS` (leading gap for
+  the unmapped early cells), gold own-production marker via `data-owned`
+  (`programme.heldBy === player.id`), `placing` class on the grid track while a
+  placement is armed, `sched-block` test ids; one typecheck fix
+  (`DAYPARTS[0]!` under `noUncheckedIndexedAccess`).
+- `styles.css`: schedule board/meter/sheet restyled to the tower-v2 warm retro
+  palette — bevelled panels, hatched dead-air cells, bevelled genre blocks with
+  inset highlight/shadow, gold ring on own blocks, amber now-line, highlighted
+  tap targets in placing mode, daypart chips.
+- `e2e/schedule.spec.ts` (new, 4 tests): board/daypart/meter rendering with
+  German labels, deterministic free-licence placement flow incl. sheet
+  open/close, 1280×800 desktop capture, 320×700 no-page-overflow check.
+  Captures in gitignored `artifacts/visual/` (schedule-{mobile,sheet,desktop,320px}.png).
+- Verified: typecheck 0, 26 files / 206 unit tests exit 0, build 0
+  (69 modules, 246.61 kB JS, 77.22 kB gzip), e2e 13/13 (4 app + 5 building +
+  4 schedule specs), ≈ 31.9 s, exit 0.
+- **NOT visually accepted** — vision is unavailable here; comparison against
+  the private DOS reference screenshots and the fresh captures is pending
+  Simon's manual review.
+
 ## Known gaps
 - Production depth is now player- and rival-side; MASTER_SPEC §11's spin-off variety and
   other sequel styles (spin-offs, remakes) remain open.
@@ -571,10 +594,11 @@ package replaces the look with a colourful illustrated pixel-art cutaway:
 - e2e runs on desktop Chromium with a mobile viewport; real iOS Safari/WebKit device testing
   still outstanding.
 - The building screen now uses an illustrated pixel-art tower scene (inline SVG + CSS,
-  v2 2026-12-09), but the other screens (schedule, studio, market, news) are still plain
-  DOM panels. The v2 scene has NOT passed visual acceptance: vision is unavailable here,
-  so the comparison against the private DOS reference screenshots and the fresh captures
-  in `artifacts/visual/` is pending Simon's human review. Richer sprites/animation
+  v2 2026-12-09) and the schedule screen got a retro board restyle (2026-12-11), but
+  studio, market and news are still plain DOM panels. Neither restyle has passed visual
+  acceptance: vision is unavailable here, so the comparison against the private DOS
+  reference screenshots and the fresh captures in `artifacts/visual/` (tower +
+  schedule) is pending Simon's human review. Richer sprites/animation
   (walk cycles, multiple employees) remain open.
 
 ## Next
@@ -582,6 +606,7 @@ package replaces the look with a colourful illustrated pixel-art cutaway:
    2026-12-09; news feed depth 2026-12-09; first eight-def expansion 2026-12-09).
 2. Classic mode (permanent 1990s option) and era display in the UI per MASTER_SPEC §15.
 3. Further expansion levers (multi-station, satellite) per MASTER_SPEC §14.
-4. Visual polish pass on the tower art plus retro restyling of the remaining screens
-   (pixel-art building view itself landed 2026-12-09).
+4. Visual polish pass on the tower art plus retro restyling of the remaining
+   screens (tower v2 landed 2026-12-09, schedule restyle landed 2026-12-11;
+   studio, market and news remain).
 5. Real-device iPhone PWA testing (offline add-to-home-screen flow).

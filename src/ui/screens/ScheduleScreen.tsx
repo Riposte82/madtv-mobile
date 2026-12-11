@@ -65,8 +65,23 @@ export function ScheduleScreen({ placing, onPlaced }: Props) {
 
       {blocks.length === 0 && placing === null && <p className="hint">{t('schedule.hint')}</p>}
 
-      <div className="grid-wrap">
-        <div className="grid-track">
+      <div className="grid-wrap" data-testid="sched-board">
+        <div className={`grid-track${placing !== null ? ' placing' : ''}`}>
+          <div className="grid-row daypart-row" aria-hidden="true">
+            <div className="row-label" />
+            <div className="cells">
+              <span className="daypart-gap" style={{ width: DAYPARTS[0]!.firstCell * CELL_W }} />
+              {DAYPARTS.map((part) => (
+                <span
+                  key={part.id}
+                  className="daypart"
+                  style={{ width: part.cellCount * CELL_W }}
+                >
+                  {t(`daypart.${part.id}`)}
+                </span>
+              ))}
+            </div>
+          </div>
           <div className="grid-row time-row">
             <div className="row-label" />
             <div className="cells">
@@ -104,11 +119,14 @@ export function ScheduleScreen({ placing, onPlaced }: Props) {
                   .filter((b) => b.channel === channel)
                   .map((b) => {
                     const programme = state.catalogue[b.programmeId];
+                    const own = programme !== undefined && programme.heldBy === player.id;
                     return (
                       <button
                         key={`${b.channel}-${b.startCell}`}
                         type="button"
-                        className="block"
+                        data-testid="sched-block"
+                        data-owned={own}
+                        className={`block${own ? ' own' : ''}`}
                         style={{
                           left: b.startCell * CELL_W,
                           width: b.cellCount * CELL_W - 2,
