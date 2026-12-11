@@ -52,6 +52,14 @@
   build 0, e2e 13/13. **NOT visually accepted** — vision unavailable; captures
   in gitignored `artifacts/visual/schedule-*.png` pending Simon's manual
   review (see TEST_RESULTS.md / PROGRESS.md).
+- [x] Retro restyle of the remaining screens and app shell (2026-12-12):
+  CSS-only warm-palette conversion (`:root` swap, brass header/nav trim, LCD
+  clock/cash, bevelled cards/rows/overlay, gold bevelled primary buttons) so
+  market/ads/finance/rivals match the tower v2 and schedule treatment; new
+  `e2e/retro-screens.spec.ts` (6 tests incl. computed-style palette checks and
+  320 px overflow). Verified: typecheck 0, 206/206 unit, build 0, e2e 19/19.
+  **NOT visually accepted** — vision unavailable; captures in gitignored
+  `artifacts/visual/retro-*.png` pending Simon's manual review.
 - [ ] Update PROGRESS.md / TODO.md / TEST_RESULTS.md and commit each verified increment.
 
 ## Later milestones

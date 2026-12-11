@@ -581,6 +581,31 @@ engine commands and the save format untouched.
   the private DOS reference screenshots and the fresh captures is pending
   Simon's manual review.
 
+## Retro restyle of the remaining screens and app shell (2026-12-12, implemented, verified, NOT visually accepted)
+CSS-only conversion of the last cool-palette UI to the warm retro palette of
+the tower v2 panel and schedule board — market, ads, finance, rivals and the
+global chrome. No markup, engine or save-format changes.
+- `styles.css`: `:root` palette swap (`--bg #14100c`, `--panel #241d15`,
+  `--panel-2 #2c241a`, `--text #e9e1d1`, `--muted #a08c62`, `--accent #ffd35e`,
+  `--line #3a2f22`); 2px brass `#4a4034` trim on header/nav; LCD-style clock
+  and cash readouts (`#14100c` ground, `#3a2f22` border, gold text); bevelled
+  cards, item rows and overlay cards (tower-v2 bevel, 6px radius); brass button
+  borders and gold-bevelled primary buttons; warm toast/overlay touches. Speed,
+  language, filter-chip, badge, save-menu and news components inherit the new
+  palette via the variables; semantic accents (topic colours, CRT glass) kept.
+- `e2e/retro-screens.spec.ts` (new, 6 tests): computed-style palette checks on
+  the shell (nav/clock/cash backgrounds, brass border, gold active nav), market
+  row treatment, ads + finance screens, rivals station cards/badges, 320×700
+  no-page-overflow across all restyled screens, 1280×800 desktop capture.
+  Captures in gitignored `artifacts/visual/retro-*.png`.
+- Verified: typecheck 0, 26 files / 206 unit tests exit 0 (18.42 s), build 0
+  (69 modules, 246.61 kB JS, 77.22 kB gzip, 11.55 kB CSS), e2e run 1 18/19
+  (strict-mode locator bug in the new spec, fixed to `getByRole('heading', …)`),
+  e2e run 2 19/19 passed (4 app + 5 building + 6 retro + 4 schedule specs),
+  38.0 s, exit 0.
+- **NOT visually accepted** — vision is unavailable here; the captures must be
+  reviewed by Simon together with the tower v2 and schedule captures.
+
 ## Known gaps
 - Production depth is now player- and rival-side; MASTER_SPEC §11's spin-off variety and
   other sequel styles (spin-offs, remakes) remain open.
@@ -593,20 +618,22 @@ engine commands and the save format untouched.
   transmitter mast, but not multi-station buys or satellite coverage.
 - e2e runs on desktop Chromium with a mobile viewport; real iOS Safari/WebKit device testing
   still outstanding.
-- The building screen now uses an illustrated pixel-art tower scene (inline SVG + CSS,
-  v2 2026-12-09) and the schedule screen got a retro board restyle (2026-12-11), but
-  studio, market and news are still plain DOM panels. Neither restyle has passed visual
+- The building screen uses an illustrated pixel-art tower scene (inline SVG + CSS,
+  v2 2026-12-09), the schedule screen has a retro board restyle (2026-12-11) and the
+  remaining screens plus the app shell were retro-restyled CSS-only (2026-12-12), so
+  no screen is on the old cool palette any more. None of the three has passed visual
   acceptance: vision is unavailable here, so the comparison against the private DOS
   reference screenshots and the fresh captures in `artifacts/visual/` (tower +
-  schedule) is pending Simon's human review. Richer sprites/animation
-  (walk cycles, multiple employees) remain open.
+  schedule + retro) is pending Simon's human review. Richer sprites/animation
+  (walk cycles, multiple employees) and a pixel-font pass remain open.
 
 ## Next
 1. Further world-event defs toward MASTER_SPEC §16's 100+ (historical progression landed
    2026-12-09; news feed depth 2026-12-09; first eight-def expansion 2026-12-09).
 2. Classic mode (permanent 1990s option) and era display in the UI per MASTER_SPEC §15.
 3. Further expansion levers (multi-station, satellite) per MASTER_SPEC §14.
-4. Visual polish pass on the tower art plus retro restyling of the remaining
-   screens (tower v2 landed 2026-12-09, schedule restyle landed 2026-12-11;
-   studio, market and news remain).
+4. Visual polish pass after Simon's review of the pending captures (tower v2
+   2026-12-09, schedule restyle 2026-12-11, remaining screens + app shell
+   2026-12-12): richer tower sprites/animation, possible pixel-font pass, and
+   any fixes his review requests.
 5. Real-device iPhone PWA testing (offline add-to-home-screen flow).

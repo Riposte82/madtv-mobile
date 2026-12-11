@@ -1,16 +1,16 @@
-/* Dark, portrait-first, touch-first. No hover-dependent affordances. */
+/* Warm retro palette (matches tower v2 and the schedule board). Portrait-first, touch-first. */
 :root {
-  --bg: #10141c;
-  --panel: #1a2130;
-  --panel-2: #232c3e;
-  --text: #e8ecf4;
-  --muted: #8b94a7;
-  --accent: #f2b134;
+  --bg: #14100c;
+  --panel: #241d15;
+  --panel-2: #2c241a;
+  --text: #e9e1d1;
+  --muted: #a08c62;
+  --accent: #ffd35e;
   --accent-ink: #201a05;
   --danger: #e05656;
   --ok: #34d399;
   --warn: #fb923c;
-  --line: #2c3648;
+  --line: #3a2f22;
   --cell-w: 26px;
   --row-h: 32px;
   --nav-h: 56px;
@@ -54,7 +54,7 @@ button {
 .app-header {
   flex: none;
   background: var(--panel);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 2px solid #4a4034;
   padding: calc(env(safe-area-inset-top) + 8px) 12px 8px;
 }
 
@@ -90,12 +90,22 @@ button {
   font-variant-numeric: tabular-nums;
   font-size: 20px;
   font-weight: 700;
+  background: #14100c;
+  border: 1px solid #3a2f22;
+  border-radius: 4px;
+  padding: 2px 10px;
+  color: #ffd35e;
 }
 
 .header-cash {
   font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
+  background: #14100c;
+  border: 1px solid #3a2f22;
+  border-radius: 4px;
+  padding: 4px 10px;
+  color: #ffd35e;
 }
 
 .muted {
@@ -152,7 +162,7 @@ button {
   flex: none;
   display: flex;
   background: var(--panel);
-  border-top: 1px solid var(--line);
+  border-top: 2px solid #4a4034;
   padding-bottom: env(safe-area-inset-bottom);
 }
 
@@ -171,8 +181,9 @@ button {
 /* Generic building blocks */
 .card {
   background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  border: 2px solid;
+  border-color: #4a4034 #171310 #171310 #4a4034;
+  border-radius: 6px;
   padding: 12px;
   margin: 10px 12px;
 }
@@ -200,17 +211,17 @@ button {
 
 .btn {
   min-height: 44px;
-  border-radius: 10px;
+  border-radius: 6px;
   padding: 0 14px;
   background: var(--panel-2);
-  border: 1px solid var(--line);
+  border: 1px solid #4a4034;
   font-size: 14px;
 }
 
 .btn.primary {
   background: var(--accent);
   color: var(--accent-ink);
-  border-color: var(--accent);
+  border-color: #ffe49a #b8933a #b8933a #ffe49a;
   font-weight: 600;
 }
 
@@ -510,7 +521,7 @@ button {
   background: var(--panel-2);
   border: 1px solid var(--danger);
   color: var(--text);
-  border-radius: 10px;
+  border-radius: 6px;
   padding: 10px 14px;
   font-size: 13px;
   z-index: 50;
@@ -520,7 +531,7 @@ button {
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(8, 10, 15, 0.88);
+  background: rgba(10, 8, 6, 0.88);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -530,8 +541,9 @@ button {
 
 .overlay-card {
   background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 16px;
+  border: 2px solid;
+  border-color: #4a4034 #171310 #171310 #4a4034;
+  border-radius: 8px;
   padding: 24px;
   text-align: center;
   max-width: 320px;
@@ -577,8 +589,9 @@ button {
 /* Market / ad rows */
 .item-row {
   background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  border: 2px solid;
+  border-color: #4a4034 #171310 #171310 #4a4034;
+  border-radius: 6px;
   padding: 10px 12px;
   margin: 8px 12px;
 }

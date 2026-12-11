@@ -817,3 +817,55 @@ engine commands and the save format are untouched.
   (schedule-mobile.png, schedule-sheet.png, schedule-desktop.png,
   schedule-320px.png) and remain pending Simon's manual review. This package
   must not be marked visually accepted until then.
+
+## 2026-12-12 increment: retro restyle of the remaining screens and app shell
+CSS-only conversion of the last cool-palette UI (market/ads/finance/rivals and
+the global chrome) to the warm retro palette already used by the tower v2 panel
+and the schedule board. Simulation, engine commands and the save format are
+untouched; no markup changes.
+
+### Changes
+- `src/ui/styles.css`:
+  - `:root` palette swap: `--bg #14100c`, `--panel #241d15`, `--panel-2
+    #2c241a`, `--text #e9e1d1`, `--muted #a08c62`, `--accent #ffd35e`,
+    `--line #3a2f22` (semantic danger/ok/warn and accent-ink kept).
+  - Header/nav brass trim: 2px `#4a4034` border on `.app-header`
+    (bottom) and `.app-nav` (top).
+  - LCD treatment for `.header-clock` and `.header-cash`: `#14100c` background,
+    `1px solid #3a2f22`, 4px radius, gold `#ffd35e` text.
+  - Bevel treatment (tower-v2 style `#4a4034 #171310 #171310 #4a4034`, 6px
+    radius) on `.card`, `.item-row` and `.overlay-card`; `.btn` border
+    `#4a4034`; `.btn.primary` gold bevel `#ffe49a #b8933a #b8933a #ffe49a`.
+  - Minor: `.toast` radius 6px, `.overlay` backdrop warm `rgba(10,8,6,0.88)`.
+  - Variable-driven components (speed/lang buttons, filter chips, chips,
+    badges, save menu, slot rows, news separators) inherit the new palette
+    automatically; semantic topic accents (e.g. production blue) and the CRT
+    glass `#10141c` kept intentionally.
+- `e2e/retro-screens.spec.ts` (new, 6 tests): shell computed-style checks
+  (nav/cash/clock backgrounds, brass border, gold active nav), market rows on
+  the retro panel, ads + finance screens, rivals station cards/badges, 320×700
+  no-page-overflow across all four restyled screens, 1280×800 desktop capture.
+  One spec-side fix during verification: the rivals "Nachrichten" assertion
+  hit a strict-mode violation (the empty-feed text also matches) and was
+  narrowed to `getByRole('heading', …)`.
+
+### Commands and results
+- `npm run typecheck` → exit 0
+- `npm run test` → 26 files, 206 tests passed, exit 0 (18.42 s)
+- `npm run build` → exit 0 (69 modules, 246.61 kB JS / 77.22 kB gzip,
+  11.55 kB CSS / 3.02 kB gzip, 1.54 s)
+- `npm run test:e2e -- --workers=1` (run 1) → 18/19 passed, 1 failed
+  (strict-mode locator bug in the new spec), exit 1 (39.1 s)
+- `npm run test:e2e -- --workers=1` (run 2, after the spec fix) → 19/19
+  passed (4 app + 5 building + 6 retro-screens + 4 schedule specs), 38.0 s,
+  exit 0
+
+### Visual acceptance: NOT granted
+- Vision is unavailable in this environment, so the restyle could not be
+  compared against the private 1991 DOS reference screenshots or the fresh
+  captures. Comparison captures exist in gitignored `artifacts/visual/`
+  (retro-shell-mobile.png, retro-market-mobile.png, retro-ads-mobile.png,
+  retro-finance-mobile.png, retro-rivals-mobile.png, retro-320px.png,
+  retro-desktop.png) and remain pending Simon's manual review — together with
+  the tower v2 and schedule captures. This package must not be marked
+  visually accepted until then.
