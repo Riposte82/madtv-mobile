@@ -429,3 +429,30 @@ commit 4069d02. No test expectations were changed.
 - `npm run build` → exit 0 (63 modules, 213.55 kB JS, 67.81 kB gzip)
 - `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 21.9 s, exit 0
 - iPhone device tests remain pending (no device evidence yet).
+
+## 2026-12-09 (later): original production (MASTER_SPEC §11 vertical slice)
+- New `src/engine/production.ts`: `startProduction` (up-front payment + "Eigenproduktion" ledger
+  entry, one concurrent job per station) and `completeProductions` (inclusive `endsDay`, runs in
+  `resolveDay` between genre drift and world events). `PRODUCTION_TIERS` low/mid/high =
+  60k/150k/320k over 6/12/20 days. Exported `produceProgramme` creates German in-house titles
+  (country DE, gaussian quality 5–98 / popularity 0–100 from the seeded RNG, drawn only at
+  completion) with a permanent flat/open licence (`heldBy`, null expiry, never a market offer).
+  `productionCompleted` event → `productionResult` news and +3 reputation at quality ≥ 80.
+  Building-screen production card with genre picker and tier buttons; 9 de/en i18n keys.
+  Save backfill for `productions` / `nextProductionId`, SAVE_VERSION stays 1.
+- New `tests/production.test.ts` — 8 tests. The first run exposed two bugs in the new test file
+  (fixed in the test file only, no engine changes): the legacy-save case mutated a decoded state
+  instead of the raw document (the `catalogueByTitleId` Map envelope is only rebuilt from raw
+  saves), and the no-op case used the 320k high tier against 250k starting cash, so
+  `startProduction` correctly rejected it. After the fixes all 8 pass.
+- Balance unaffected: the policy never issues `startProduction`; all 7 §10 targets pass on all 5
+  seeds.
+
+### Commands and results
+- `npm run typecheck` → exit 0
+- `npm run test` → first run 2 failed / 124 passed (both were bugs in the new test file, above);
+  after fixes: 19 files, 126 tests passed, ≈ 20.7 s, exit 0
+- `npm run test:balance` → 7/7 passed, ≈ 18.6 s, exit 0
+- `npm run build` → exit 0 (64 modules, 217.61 kB JS, 68.95 kB gzip)
+- `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 21.9 s, exit 0
+- iPhone device tests remain pending (no device evidence yet).

@@ -149,6 +149,13 @@ export const de: Record<string, string> = {
   'building.upgradeTransmission': 'Sendeleistung ausbauen',
   'building.towerMaxReached': 'Maximale Sendeleistung erreicht.',
   'building.upgradeEffect': 'Nächste Stufe: Reichweite +{reach}, Betrieb +{cost}/Tag',
+  'building.production': 'Eigenproduktion',
+  'building.productionGenre': 'Genre',
+  'building.tier.low': 'Kleines Format',
+  'building.tier.mid': 'Mittleres Format',
+  'building.tier.high': 'Großes Format',
+  'building.productionDays': '{n} Tage',
+  'building.productionActive': 'Produktion „{genre}" läuft – fertig in {days} Tagen.',
 
   'rivals.title': 'Marktübersicht',
   'rivals.you': 'Du',
@@ -171,6 +178,7 @@ export const de: Record<string, string> = {
   'news.techGlitch': 'Technikeinsatz: {count} Sendungen erlitten Beschädigungen.',
   'news.starScandal': 'Skandal um den Star von Programm #{programmeId}!',
   'news.awardNight': 'Preisverleihung: Alle Sender gewinnen Ansehen.',
+  'news.productionResult': 'Eigenproduktion „{title}" fertiggestellt (Qualität {quality}).',
 
   'error.gameOver': 'Das Spiel ist vorbei.',
   'error.unknownProgramme': 'Unbekanntes Programm.',
@@ -186,6 +194,7 @@ export const de: Record<string, string> = {
   'error.loanLimitReached': 'Kreditrahmen erschöpft.',
   'error.channelLimitReached': 'Maximale Kanäle erreicht.',
   'error.towerLimitReached': 'Maximale Sendeleistung erreicht.',
+  'error.productionInProgress': 'Eine Produktion läuft bereits.',
 
   'gameover.title': 'Insolvent!',
   'gameover.text': 'Deine Senderleitung ist gescheitert.',

@@ -159,6 +159,46 @@ export function generateProgramme(box: RngBox, id: number, currentYear: number, 
   };
 }
 
+// In-house productions (MASTER_SPEC §11): the studio controls genre and budget,
+// so the outcome is driven by the tier's quality/popularity distribution plus the
+// genre's structural bias — no market licence roll.
+export function produceProgramme(
+  box: RngBox,
+  genre: Genre,
+  id: number,
+  currentYear: number,
+  used: Set<string>,
+  heldBy: number,
+  qualityMean: number,
+  qualitySigma: number,
+  popularityMean: number,
+): Programme {
+  const profile = GENRE_PROFILE[genre];
+  const quality = clampInt(gaussian(box, qualityMean + profile.qualityBias, qualitySigma), 5, 98);
+  const popularity = clampInt(gaussian(box, popularityMean, 18), 0, 100);
+  const durationMin = Math.max(10, profile.durationMin + nextRange(box, -5, 5));
+  return {
+    id,
+    title: uniqueTitle(box, used, true),
+    genre,
+    productionYear: currentYear,
+    country: 'DE',
+    quality,
+    popularity,
+    targetSegments: targetSegmentsFor(genre),
+    ageRating: profile.ageRating,
+    durationMin,
+    licenceType: 'flat',
+    licenceCost: 0,
+    perBroadcastCost: 0,
+    licenceScope: 'open',
+    licenceExpiryDay: null,
+    broadcastCount: 0,
+    fatigue: 0,
+    heldBy,
+  };
+}
+
 export function generateCatalogue(box: RngBox, count: number, currentYear: number = START_YEAR): Programme[] {
   const used = new Set<string>();
   const catalogue: Programme[] = [];

@@ -150,6 +150,13 @@ export const en: Record<string, string> = {
   'building.upgradeTransmission': 'Expand reach',
   'building.towerMaxReached': 'Maximum transmitter power reached.',
   'building.upgradeEffect': 'Next level: reach +{reach}, operations +{cost}/day',
+  'building.production': 'Original productions',
+  'building.productionGenre': 'Genre',
+  'building.tier.low': 'Small scale',
+  'building.tier.mid': 'Mid scale',
+  'building.tier.high': 'Big scale',
+  'building.productionDays': '{n} days',
+  'building.productionActive': 'Production "{genre}" under way – ready in {days} days.',
 
   'rivals.title': 'Market overview',
   'rivals.you': 'You',
@@ -172,6 +179,7 @@ export const en: Record<string, string> = {
   'news.techGlitch': 'Technical failure: {count} broadcasts took damage.',
   'news.starScandal': 'Scandal around the star of programme #{programmeId}!',
   'news.awardNight': 'Award night: every station gains prestige.',
+  'news.productionResult': 'In-house production "{title}" completed (quality {quality}).',
 
   'error.gameOver': 'Game over.',
   'error.unknownProgramme': 'Unknown programme.',
@@ -187,6 +195,7 @@ export const en: Record<string, string> = {
   'error.loanLimitReached': 'Credit limit reached.',
   'error.channelLimitReached': 'Channel limit reached.',
   'error.towerLimitReached': 'Maximum transmitter power reached.',
+  'error.productionInProgress': 'A production is already running.',
 
   'gameover.title': 'Bankrupt!',
   'gameover.text': 'Your station management has failed.',

@@ -1,4 +1,4 @@
-import type { DaypartDef, DaypartId, Genre, SegmentDef, SegmentId } from './types';
+import type { DaypartDef, DaypartId, Genre, ProductionTier, SegmentDef, SegmentId } from './types';
 
 export const SAVE_VERSION = 1;
 export const START_YEAR = 1991;
@@ -48,6 +48,24 @@ export const MAX_TOWER_LEVEL = 4;
 export const BUILDING_UPGRADE_BASE_COST = 180_000;
 export const COVERAGE_PER_CHANNEL = 0.18;
 export const MAX_CHANNELS = 3;
+
+// In-house productions (MASTER_SPEC §11 vertical slice): each tier fixes the
+// price, build time and the quality/popularity distribution of the result.
+export interface ProductionTierConfig {
+  cost: number;
+  days: number;
+  qualityMean: number;
+  qualitySigma: number;
+  popularityMean: number;
+}
+
+export const PRODUCTION_TIERS: Record<ProductionTier, ProductionTierConfig> = {
+  low: { cost: 60_000, days: 6, qualityMean: 48, qualitySigma: 14, popularityMean: 45 },
+  mid: { cost: 150_000, days: 12, qualityMean: 62, qualitySigma: 14, popularityMean: 55 },
+  high: { cost: 320_000, days: 20, qualityMean: 74, qualitySigma: 13, popularityMean: 62 },
+};
+
+export const PRODUCTION_TIER_IDS: readonly ProductionTier[] = ['low', 'mid', 'high'];
 
 export const CONTRACT_OFFER_MIN_DAY = 3;
 export const CONTRACT_OFFER_INTERVAL_DAYS = 4;

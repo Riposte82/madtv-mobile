@@ -66,6 +66,11 @@ export function decodeSave(doc: SaveDocument): GameState {
   if (typeof state.nextWorldEventDay !== 'number') {
     state.nextWorldEventDay = state.day + WORLD_EVENT_MIN_GAP_DAYS;
   }
+  // Saves from before the production feature lack the production state.
+  if (!Array.isArray(state.productions)) state.productions = [];
+  if (typeof state.nextProductionId !== 'number') {
+    state.nextProductionId = state.productions.reduce((max, entry) => Math.max(max, entry.id), 0) + 1;
+  }
   if (state.seed !== doc.seed) throw new SaveFormatError('Save seed does not match state');
   return state;
 }

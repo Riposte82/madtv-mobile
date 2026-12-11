@@ -1,19 +1,26 @@
+import { useState } from 'react';
 import { useGame } from '../../app/GameProvider';
 import { playerStation } from '../../app/gameStore';
 import {
   BUILDING_UPGRADE_BASE_COST,
   COVERAGE_PER_TOWER_LEVEL,
+  GENRES,
   MAX_CHANNELS,
   MAX_TOWER_LEVEL,
+  PRODUCTION_TIERS,
+  PRODUCTION_TIER_IDS,
   TRANSMITTER_COST_PER_LEVEL,
 } from '../../engine/config';
 import { dailyCostsFor, transmissionUpgradeCostFor } from '../../engine/finance';
 import { liveCellsPerDay } from '../../engine/schedule';
+import type { Genre } from '../../engine/types';
+import { genreLabel } from '../labels';
 import { formatMoney, formatPercent } from '../format';
 
 export function BuildingScreen() {
   const { store, state, t } = useGame();
   const player = playerStation(state);
+  const [genre, setGenre] = useState<Genre>('serie');
 
   const live = liveCellsPerDay(player.schedule);
   const costs = dailyCostsFor(state, player, live);
@@ -94,6 +101,55 @@ export function BuildingScreen() {
             </p>
           )}
         </div>
+      </div>
+
+      <h2 className="section-title">{t('building.production')}</h2>
+      <div className="card">
+        {(() => {
+          const active = state.productions.find((entry) => entry.stationId === player.id);
+          if (active) {
+            return (
+              <p className="empty" style={{ margin: 0 }}>
+                {t('building.productionActive', { genre: genreLabel(t, active.genre), days: active.endsDay - state.day })}
+              </p>
+            );
+          }
+          return (
+            <>
+              <div className="kv" style={{ marginBottom: 8 }}>
+                <span className="muted">{t('building.productionGenre')}</span>
+                <select
+                  value={genre}
+                  onChange={(event) => setGenre(event.target.value as Genre)}
+                  aria-label={t('building.productionGenre')}
+                >
+                  {GENRES.map((entry) => (
+                    <option key={entry} value={entry}>
+                      {genreLabel(t, entry)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {PRODUCTION_TIER_IDS.map((tier) => {
+                  const config = PRODUCTION_TIERS[tier];
+                  return (
+                    <button
+                      key={tier}
+                      type="button"
+                      className="btn primary"
+                      disabled={player.cash < config.cost}
+                      onClick={() => store.dispatch({ type: 'startProduction', tier, genre })}
+                    >
+                      {t(`building.tier.${tier}`)} · {formatMoney(config.cost)} ·{' '}
+                      {t('building.productionDays', { n: config.days })}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          );
+        })()}
       </div>
 
       <h2 className="section-title">{t('building.dailyCosts')}</h2>

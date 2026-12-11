@@ -265,34 +265,56 @@
 - Balance verified without tuning: all 7 §10 targets pass on all 5 seeds with events active.
   System documented in GAMEPLAY_MECHANICS.md §11.
 
+## Original programme production (MASTER_SPEC §11, vertical slice — implemented, verified)
+- New `src/engine/production.ts` — `startProduction` (up-front payment, "Eigenproduktion" ledger
+  entry, one concurrent job per station, `productionInProgress` / `insufficientFunds` guards) and
+  `completeProductions` (inclusive `endsDay` completion).
+- `src/engine/config.ts` — `PRODUCTION_TIERS`: low 60k/6d, mid 150k/12d, high 320k/20d with
+  quality/popularity means and sigmas.
+- `src/engine/catalog.ts` — exported `produceProgramme`: German title, country DE, gaussian
+  quality (clamped 5–98) and popularity (clamped 0–100) from the seeded RNG, permanent in-house
+  flat/open licence with `heldBy` and null expiry; rng is drawn only at completion, so seeds
+  without production keep identical streams.
+- `src/engine/sim.ts` — `completeProductions` in `resolveDay` (between genre drift and world
+  events); `startProduction` command.
+- `src/engine/events.ts` — `productionCompleted` effects: `productionResult` news (title,
+  quality) and +3 reputation at quality ≥ 80 (`PRODUCTION_HIT_QUALITY`).
+- `src/engine/serialize.ts` — `productions`/`nextProductionId` persisted; `decodeSave` backfills
+  for pre-production saves (SAVE_VERSION stays 1).
+- UI: building-screen production card (genre picker + three tier buttons with cost and duration;
+  active job shows remaining days); 9 new de/en i18n keys including the
+  `error.productionInProgress` toast.
+- New `tests/production.test.ts` — 8 tests (cash/ledger/job registration, validation, inclusive
+  end-day timing, permanent in-house licence incl. rival exclusion and 1-year survival, save
+  round trip + legacy backfill, hit news/reputation, determinism, no-op completion). The first
+  run caught two test-file bugs (raw-document legacy mutation; high-tier cost vs 250k start
+  cash) fixed in the test file only — no engine changes.
+- Rivals do not produce in this package and the balance policy never issues
+  `startProduction`, so all 7 §10 balance targets pass unchanged. System documented in
+  GAMEPLAY_MECHANICS.md §12.
+
 ## Verified commands (this increment)
 - `npm run typecheck` → exit 0
-- `npm run test` → 18 files, 118 tests passed, ≈ 18.3 s, exit 0
-- `npm run test:balance` → 7/7 passed, exit 0
-- `npm run build` → exit 0 (213.55 kB JS, 67.81 kB gzip)
-- `npm run test:e2e -- --workers=1` → 4/4 passed, exit 0
+- `npm run test` → 19 files, 126 tests passed, ≈ 20.7 s, exit 0
+- `npm run test:balance` → 7/7 passed, ≈ 18.6 s, exit 0
+- `npm run build` → exit 0 (64 modules, 217.61 kB JS, 68.95 kB gzip)
+- `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 21.9 s, exit 0
 
 ## Known gaps
+- Production is a vertical slice only: no rival production, no sequels/spin-offs, no marketing
+  push, no production-failure consequences (full MASTER_SPEC §11 vision open).
 - Specialists/builders still run operationally cash-negative and survive on
-  starting-cash drawdown; loan dependence itself is eliminated (harness target).
-  The "more rival airtime" candidate was measured and rejected (2026-12-09);
-  `AD_BASE_CPM` / staff cost remain global economy levers for a future package.
-- News depth, programme production and historical progression are still open;
-  the news feed now carries world-event items and dynamic world events exist
-  (8 starter defs toward MASTER_SPEC §16's 100+). Expansion now covers
-  channels + transmitter mast, but not multi-station buys or satellite coverage.
-- e2e runs on desktop Chromium with a mobile viewport; real iOS Safari/WebKit
-  device testing still outstanding.
+  starting-cash drawdown; `AD_BASE_CPM` / staff cost remain global economy levers for a future
+  package (the airtime lever was measured and rejected 2026-12-09).
+- News depth and historical progression still open; expansion covers channels + transmitter
+  mast, but not multi-station buys or satellite coverage.
+- e2e runs on desktop Chromium with a mobile viewport; real iOS Safari/WebKit device testing
+  still outstanding.
 - No pixel art/animation yet; DOM UI only.
 
 ## Next
-1. Optional rival-economy follow-up: `AD_BASE_CPM` / staff-cost levers (global
-   economy knobs that also affect the player) for cash-negative
-   specialists/builders — the airtime lever was measured and rejected
-   (TODO.md).
-2. Content expansion: news feed depth, programme production; further
-   expansion levers (multi-station, satellite) per MASTER_SPEC §14.
-3. Historical progression and more world-event defs (8 starter defs done;
-   MASTER_SPEC §16 targets 100+ events by final release).
+1. Rival production and §11 depth (sequels/spin-offs, marketing, failure consequences).
+2. News feed depth and historical progression; further world-event defs (MASTER_SPEC §16 100+).
+3. Further expansion levers (multi-station, satellite) per MASTER_SPEC §14.
 4. Pixel-art building view and animations (Phaser or DOM).
 5. Real-device iPhone PWA testing (offline add-to-home-screen flow).

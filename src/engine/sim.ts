@@ -31,6 +31,7 @@ import {
 } from './finance';
 import { RIVAL_NAMES, STATION_NAMES } from './names';
 import { acquireLicence, acquisitionCost, canBroadcastLicence, checkExpiries, isMarketOffer, perBroadcastFee } from './licensing';
+import { completeProductions, startProduction } from './production';
 import { runRivalTurn } from './rivals';
 import { rollWorldEvents, WORLD_EVENT_FIRST_DAY } from './worldEvents';
 import { blockAt, blocksInSchedule, canPlaceAt, cellsForDuration, clearProgramme, clearRange, liveCellsPerDay, placeProgramme, resizeSchedule } from './schedule';
@@ -111,6 +112,8 @@ export function createGame(seedText: string): GameState {
     nextContractDay: CONTRACT_OFFER_MIN_DAY,
     activeEvents: [],
     nextWorldEventDay: WORLD_EVENT_FIRST_DAY,
+    productions: [],
+    nextProductionId: 1,
     commandLog: [],
   };
 }
@@ -253,8 +256,8 @@ function normalizedMarketShare(
 
 // Full day resolution in a fixed, deterministic order:
 // broadcasts -> costs/loans -> contract deadlines -> licence expiry -> fatigue
-// decay -> genre drift -> world events -> offer refresh -> rival turns ->
-// report -> bankruptcy.
+// decay -> genre drift -> production completion -> world events -> offer
+// refresh -> rival turns -> report -> bankruptcy.
 export function resolveDay(state: GameState): void {
   const report: DayReport = { day: state.day, viewers: 0, marketShare: 0, adRevenue: 0, costs: 0, profit: 0, cash: 0 };
   const viewersByStation: number[][] = state.stations.map(() => new Array<number>(DAYPARTS.length).fill(0));
@@ -274,6 +277,7 @@ export function resolveDay(state: GameState): void {
   }
   decayFatigue(state);
   driftGenrePopularity(state);
+  completeProductions(state);
   rollWorldEvents(state);
   refreshOffers(state);
   for (const station of state.stations) {
@@ -382,6 +386,12 @@ export function applyCommand(state: GameState, command: Command): CommandResult 
       player.towerLevel += 1;
       player.coverage += COVERAGE_PER_TOWER_LEVEL;
       addLedgerEntry(state, player.id, state.day, 'Sendemast-Ausbau', -cost);
+      logCommand(state, command);
+      return { ok: true, events: [] };
+    }
+    case 'startProduction': {
+      const result = startProduction(state, player, command.tier, command.genre);
+      if (!result.ok) return fail(result.reason);
       logCommand(state, command);
       return { ok: true, events: [] };
     }

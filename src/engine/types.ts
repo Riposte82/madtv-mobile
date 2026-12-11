@@ -37,6 +37,8 @@ export type LicenceScope = 'once' | 'year' | 'open';
 
 export type RivalStyle = 'aggressor' | 'specialist' | 'builder';
 
+export type ProductionTier = 'low' | 'mid' | 'high';
+
 export interface RngBox {
   state: number;
 }
@@ -152,6 +154,16 @@ export interface ActiveWorldEvent {
   modifier: MarketModifier | null;
 }
 
+export interface ActiveProduction {
+  id: number;
+  stationId: number;
+  tier: ProductionTier;
+  genre: Genre;
+  startedDay: number;
+  // Inclusive: the title is produced during the resolution of this day.
+  endsDay: number;
+}
+
 export type Effect =
   | { kind: 'modifyGenrePopularity'; genre: Genre; delta: number }
   | { kind: 'applyFatigue'; programmeId: number; delta?: number }
@@ -167,7 +179,8 @@ export type GameEvent =
   | { type: 'cashChanged'; stationId: number; delta: number; reason: string; day: number }
   | { type: 'dayResolved'; day: number }
   | { type: 'stationBankrupt'; stationId: number; day: number }
-  | { type: 'worldEvent'; defId: string; day: number; params: Record<string, string | number> };
+  | { type: 'worldEvent'; defId: string; day: number; params: Record<string, string | number> }
+  | { type: 'productionCompleted'; stationId: number; programmeId: number; day: number };
 
 export interface BusEvent {
   event: GameEvent;
@@ -230,6 +243,8 @@ export interface GameState {
   nextContractDay: number;
   activeEvents: ActiveWorldEvent[];
   nextWorldEventDay: number;
+  productions: ActiveProduction[];
+  nextProductionId: number;
   commandLog: string[];
 }
 
@@ -247,7 +262,8 @@ export type Command =
   | { type: 'signContract'; offerId: number }
   | { type: 'takeLoan'; amount: number }
   | { type: 'buyChannel' }
-  | { type: 'upgradeTransmission' };
+  | { type: 'upgradeTransmission' }
+  | { type: 'startProduction'; tier: ProductionTier; genre: Genre };
 
 export type CommandError =
   | 'gameOver'
@@ -263,7 +279,8 @@ export type CommandError =
   | 'insufficientFunds'
   | 'loanLimitReached'
   | 'channelLimitReached'
-  | 'towerLimitReached';
+  | 'towerLimitReached'
+  | 'productionInProgress';
 
 export type CommandResult =
   | { ok: true; events: BusEvent[] }

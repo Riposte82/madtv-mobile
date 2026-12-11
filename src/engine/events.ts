@@ -11,6 +11,9 @@ const REPUTATION_MIN = 0;
 const REPUTATION_MAX = 100;
 // Popular genres get slightly less popular when overexposed; kept declarative via effects.
 const GENRE_POP_OVERUSE_DELTA = -0.4;
+// A hit in-house production (MASTER_SPEC §11) lifts the station's reputation.
+const PRODUCTION_HIT_QUALITY = 80;
+const PRODUCTION_HIT_REPUTATION = 3;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
@@ -49,6 +52,16 @@ export function deriveEffects(state: GameState, event: GameEvent): Effect[] {
     case 'stationBankrupt':
       effects.push({ kind: 'emitNews', key: 'stationBankrupt', params: { stationId: event.stationId, day: event.day } });
       break;
+    case 'productionCompleted': {
+      const programme = state.catalogue[event.programmeId];
+      if (programme) {
+        effects.push({ kind: 'emitNews', key: 'productionResult', params: { title: programme.title, quality: programme.quality, day: event.day } });
+        if (programme.quality >= PRODUCTION_HIT_QUALITY) {
+          effects.push({ kind: 'adjustReputation', stationId: event.stationId, delta: PRODUCTION_HIT_REPUTATION });
+        }
+      }
+      break;
+    }
     default:
       break;
   }

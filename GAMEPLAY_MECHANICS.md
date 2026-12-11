@@ -209,3 +209,33 @@ changes audience, fatigue, popularity, reputation and the ad market:
   seeds with identical commands stay byte-identical with events running (verified by a 120-day
   determinism test and by the balance harness, which passed all 7 §10 targets with events active —
   no weight tuning was needed).
+
+## 12. Original production (vertical slice, MASTER_SPEC §11)
+
+Stations can produce their own titles in-house (`src/engine/production.ts`); produced titles are
+permanent assets that never enter the licensing market:
+
+- **Tiers** (`PRODUCTION_TIERS` in `src/engine/config.ts`): low 60k / 6 days / quality mean 48 /
+  popularity mean 45; mid 150k / 12 days / 62 / 55; high 320k / 20 days / 74 / 62. The cost is
+  paid fully up front (ledger entry "Eigenproduktion"); each station runs at most one production
+  at a time (`productionInProgress`), with an `insufficientFunds` guard.
+- **Completion** runs inside `resolveDay` between genre drift and world events: a job finishes
+  once its inclusive `endsDay` has been resolved (`endsDay <= state.day`). The produced title is a
+  German programme (country `DE`, production year = current game year) whose gaussian quality
+  (clamped 5–98) and popularity (clamped 0–100) are drawn from the seeded RNG at completion only,
+  so seeds without production keep identical RNG streams.
+- **Permanent in-house licence:** produced titles get `licenceType: 'flat'`,
+  `licenceScope: 'open'`, `licenceExpiryDay: null` and `heldBy` = producing station. They are not
+  market offers (`isMarketOffer` false), never expire, and only the holder can broadcast them
+  (`canBroadcastLicence`); rivals cannot.
+- **Hits:** a `productionCompleted` event fires; quality ≥ 80 (`PRODUCTION_HIT_QUALITY`) grants
+  +3 station reputation (`PRODUCTION_HIT_REPUTATION`), plus a `productionResult` news item with
+  title and quality.
+- **UI:** building-screen production card — genre picker plus three tier buttons showing cost and
+  duration; an active job shows the remaining days. de/en strings for everything, including the
+  `error.productionInProgress` toast.
+- **Save compatibility:** `productions` and `nextProductionId` persist; `decodeSave` backfills
+  them for pre-production saves (SAVE_VERSION stays 1). 8 tests in `tests/production.test.ts`;
+  the balance policy never issues `startProduction`, so balance targets are unaffected.
+- **Not yet implemented** (full §11 vision): rival production, sequels/spin-offs, marketing
+  pushes, production-failure consequences.
