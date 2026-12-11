@@ -16,6 +16,12 @@
 - [x] Original programme production (MASTER_SPEC §11, vertical slice): three tiers (low/mid/high — 60k/150k/320k, 6/12/20 days) with up-front payment, one concurrent job per station, completion in `resolveDay`, permanent in-house flat/open licence (`heldBy`, no expiry, never a market offer), hit reputation (+3 at quality ≥ 80) and news; building-screen production card with genre picker, de/en strings, save backfill; 8 tests (`tests/production.test.ts`), all suites green incl. 7/7 balance (see PROGRESS.md / TEST_RESULTS.md 2026-12-09 production increment, GAMEPLAY_MECHANICS.md §12).
 - [x] Rival original production (MASTER_SPEC §11/§12): `rivalProduces` policy step in `runRivalTurn` — 21-day cycle, one job per station, `MAX_LICENSES_OWNED` cap counting produced flat titles, tier gated by style reserve factor + working floor (never pushes rivals into loans), specialist niche / trend genre; 8 tests (`tests/rival-production.test.ts`), all suites green incl. 7/7 balance with no tuning (see PROGRESS.md / TEST_RESULTS.md 2026-12-09 rival-production increment, GAMEPLAY_MECHANICS.md §8/§12). Follow-ups: sequels/spin-offs, marketing pushes, failure consequences.
 - [x] Production depth (MASTER_SPEC §11, player-side): marketing pushes (25k €, +8 popularity, `marketingPush` news), sequels of own in-house hits (100k €, mid tier, genre inheritance, `parentId` lineage, quality mean +6, numbered chain titles), flop consequences (quality ≤ 25 → −2 reputation + `productionFlop` news), building-screen in-house productions card with per-title Marketing/Sequel buttons, `decodeSave` backfill of `parentId` (SAVE_VERSION stays 1); 11 tests (`tests/production-depth.test.ts`), all suites green incl. 7/7 balance unmodified (see PROGRESS.md / TEST_RESULTS.md 2026-12-09 production-depth increment, GAMEPLAY_MECHANICS.md §12). Follow-ups: rival-side sequels/marketing pushes, spin-off variety.
+- [x] Rival-side production depth (MASTER_SPEC §11): `rivalSequels` (30-day cycle, best in-house
+  hit, mid tier, reserve/floor + ownership-cap gates, no parent double-booking) and
+  `rivalMarketsTitles` (14-day cycle, highest-prestige in-house title) policy steps reusing the
+  player-facing depth APIs; 11 tests (`tests/rival-production-depth.test.ts`), all suites green
+  incl. 7/7 balance unmodified (see PROGRESS.md / TEST_RESULTS.md 2026-12-09 rival-production-depth
+  increment, GAMEPLAY_MECHANICS.md §12). Follow-ups: spin-off variety per MASTER_SPEC §11.
 - [ ] Update PROGRESS.md / TODO.md / TEST_RESULTS.md and commit each verified increment.
 
 ## Later milestones

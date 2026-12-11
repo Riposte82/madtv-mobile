@@ -292,6 +292,17 @@ permanent assets that never enter the licensing market:
   tier/genre/parentId inheritance, busy guard, numbered completion, chain continuation), flop
   consequences (quality 25 vs 26 boundary), parentId save round-trip incl. legacy backfill, and
   same-seed determinism.
+- **Rival production depth** (`rivalSequels` + `rivalMarketsTitles` in `src/engine/rivals.ts`):
+  rivals use the same depth tools as the player, gated so spending never feeds the loan spiral.
+  Sequels run on a 30-day cycle (`SEQUEL_CYCLE_DAYS`): the rival skips the step while it has any
+  running job or already owns `MAX_LICENSES_OWNED` (6) flat titles, requires cash ≥ 100k × its
+  reserve factor and cash − 100k ≥ its working floor, then starts a mid-tier sequel of its
+  highest-quality in-house hit (quality ≥ 80) that no running production already references.
+  Marketing pushes run on a 14-day cycle (`MARKETING_CYCLE_DAYS`) with the same reserve/floor
+  gates against 25k € and boost the rival's highest-prestige in-house title. Both steps reuse the
+  player-facing `startSequel`/`marketingPush` APIs, so ledger entries, news and effects are
+  identical. Verified by 11 tests in `tests/rival-production-depth.test.ts` and the untouched
+  7/7 balance targets.
 
 ## 13. News feed (typed topics, deadline warnings, rival headlines)
 

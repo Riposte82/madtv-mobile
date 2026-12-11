@@ -461,9 +461,39 @@
 - `npm run build` → exit 0 (66 modules, 232.16 kB JS, 72.93 kB gzip)
 - `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 22.2 s, exit 0
 
+## Rival-side production depth (MASTER_SPEC §11 — implemented, verified)
+- `src/engine/rivals.ts` — two new policy steps in `runRivalTurn` after `rivalProduces` and
+  before `rivalTakesLoan`, reusing the player-facing depth APIs (`startSequel`,
+  `marketingPush`) so ledger entries, news and effects are identical to the player's:
+  - **Sequels:** 30-day cycle (`SEQUEL_CYCLE_DAYS`); skipped while the rival has any running
+    job or already owns `MAX_LICENSES_OWNED` (6) flat titles (sequel results are permanent
+    in-house flats, so the ownership cap bounds title growth); requires cash ≥ 100k × the
+    style reserve factor and cash − 100k ≥ the working floor; targets the highest-quality
+    in-house hit (quality ≥ 80) that no in-flight production already references
+    (`parentId` double-booking check).
+  - **Marketing pushes:** 14-day cycle (`MARKETING_CYCLE_DAYS`); same reserve/floor gates
+    against 25k €; targets the highest-prestige in-house title.
+- Both steps are deterministic (no RNG) and gated so depth spending never feeds the loan
+  spiral — the reserve/floor pattern from `rivalProduces` reused unchanged.
+- New `tests/rival-production-depth.test.ts` — 11 tests: sequel cycle/best-hit selection/
+  off-cycle/no-hit/busy-guard/reserve-floor/ownership-cap; marketing push cost/popularity/
+  ledger/news, best-prestige targeting, off-cycle + quiet behavior, floor skip without loan.
+  Test helpers keep the assertions isolated (market offers cleared, contract market disabled).
+- Balance verified without tuning: all 7 §10 targets pass unmodified, including "rivals stay
+  viable through year 1" and "rivals stay alive without leaning on debt". Documented in
+  GAMEPLAY_MECHANICS.md §12.
+
+## Verified commands (this increment)
+- `npm run typecheck` → exit 0
+- `npm run test` → 25 files, 195 tests passed, ≈ 20.7 s, exit 0 (incl. 7/7 balance in-suite;
+  rival-production-depth 11/11)
+- `npm run test:balance` → 7/7 passed, ≈ 17.5 s, exit 0
+- `npm run build` → exit 0
+- `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 22.2 s, exit 0
+
 ## Known gaps
-- Production depth is player-side only: rivals get no sequels or marketing pushes yet, and
-  MASTER_SPEC §11's spin-off variety remains open.
+- Production depth is now player- and rival-side; MASTER_SPEC §11's spin-off variety and
+  other sequel styles (spin-offs, remakes) remain open.
 - Specialists/builders still run operationally cash-negative and survive on
   starting-cash drawdown; `AD_BASE_CPM` / staff cost remain global economy levers for a future
   package (the airtime lever was measured and rejected 2026-12-09).
@@ -478,8 +508,7 @@
 ## Next
 1. Further world-event defs toward MASTER_SPEC §16's 100+ (historical progression landed
    2026-12-09; news feed depth 2026-12-09; first eight-def expansion 2026-12-09).
-2. Rival-side production depth (sequels/marketing pushes for AI stations) per MASTER_SPEC §11.
-3. Classic mode (permanent 1990s option) and era display in the UI per MASTER_SPEC §15.
-4. Further expansion levers (multi-station, satellite) per MASTER_SPEC §14.
-5. Pixel-art building view and animations (Phaser or DOM).
-6. Real-device iPhone PWA testing (offline add-to-home-screen flow).
+2. Classic mode (permanent 1990s option) and era display in the UI per MASTER_SPEC §15.
+3. Further expansion levers (multi-station, satellite) per MASTER_SPEC §14.
+4. Pixel-art building view and animations (Phaser or DOM).
+5. Real-device iPhone PWA testing (offline add-to-home-screen flow).

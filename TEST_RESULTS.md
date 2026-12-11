@@ -646,3 +646,34 @@ commit 4069d02. No test expectations were changed.
 - `npm run build` → exit 0 (66 modules, 232.16 kB JS, 72.93 kB gzip)
 - `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 22.2 s, exit 0
 - iPhone device tests remain pending (no device evidence yet).
+
+## 2026-12-09 (later): rival production depth (MASTER_SPEC §11)
+
+### Change
+- `src/engine/rivals.ts` — two new deterministic policy steps in `runRivalTurn` between
+  `rivalProduces` and `rivalTakesLoan`, reusing the player-facing depth APIs:
+  - `rivalSequels` (30-day cycle): skipped while the rival has a running job or owns
+    `MAX_LICENSES_OWNED` (6) flat titles; requires cash ≥ 100k × reserve factor and
+    cash − 100k ≥ working floor; starts a mid-tier sequel of the highest-quality in-house
+    hit (quality ≥ 80) with no in-flight `parentId` reference.
+  - `rivalMarketsTitles` (14-day cycle): same reserve/floor gates against 25k €; pushes the
+    highest-prestige in-house title.
+- New `tests/rival-production-depth.test.ts` — 11 tests covering both steps: cycle timing,
+  best-hit / best-prestige selection, off-cycle no-ops, no-hit skip, busy guard, reserve/
+  floor skips without loans, ownership cap, ledger/news effects. Test helpers clear market
+  offers and disable the contract market so cash assertions stay isolated.
+- No engine API, config, save or i18n changes (SAVE_VERSION stays 1; reuses the existing
+  `marketingPush` news key).
+
+### Commands and results
+- `npm run typecheck` → exit 0
+- `npx vitest run tests/rival-production-depth.test.ts` → 11/11 passed, ≈ 1.2 s, exit 0
+- `npm run test` → 25 files, 195 tests passed, ≈ 20.7 s, exit 0 (incl. 7/7 balance in-suite;
+  engine-hygiene green — no RNG/DOM/time in the new policy code)
+- `npm run test:balance` → 7/7 passed, ≈ 17.5 s, exit 0, no expectation changes
+  ("rivals stay viable through year 1" and "rivals stay alive without leaning on debt"
+  still green with depth spending active)
+- `npm run build` → exit 0
+- `npm run test:e2e -- --workers=1` → 4/4 passed (boot, clock, save/load, offline),
+  ≈ 22.2 s, exit 0
+- iPhone device tests remain pending (no device evidence yet).

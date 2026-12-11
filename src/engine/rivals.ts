@@ -7,16 +7,18 @@ import {
   DAYPARTS,
   GENRES,
   LOAN_MIN,
+  MARKETING_PUSH_COST,
   MAX_CHANNELS,
   MAX_TOWER_LEVEL,
   PRODUCTION_TIER_IDS,
   PRODUCTION_TIERS,
+  SEQUEL_COST,
   START_DAY,
 } from './config';
-import { announce } from './events';
+import { announce, PRODUCTION_HIT_QUALITY } from './events';
 import { loanCapacity, takeLoan, transmissionUpgradeCostFor } from './finance';
 import { acquireLicence, canBroadcastLicence, isMarketOffer } from './licensing';
-import { startProduction } from './production';
+import { marketingPush, startProduction, startSequel } from './production';
 import {
   blocksInSchedule,
   canPlaceAt,
@@ -78,6 +80,13 @@ const LOAN_TARGET = 120_000;
 // euro on studios would slide rivals into the loan spiral the balance harness
 // (tests/balance) forbids.
 const PRODUCTION_CYCLE_DAYS = 21;
+// Production depth for rivals (MASTER_SPEC §11): sequels and marketing pushes
+// are slower, sparser bets than fresh productions. Both spend only clearly
+// spare cash — same style reserve factor and working floor as rivalProduces —
+// so depth spending can never feed the loan spiral the balance harness
+// (tests/balance) forbids.
+const SEQUEL_CYCLE_DAYS = 30;
+const MARKETING_CYCLE_DAYS = 14;
 // News thresholds for rival activity: only consequential moves reach the feed,
 // so routine top-ups stay quiet (BINARY_FINDINGS: curated topics, not spam).
 const RIVAL_NEWS_LICENCE_COST = 80_000;
@@ -379,6 +388,49 @@ function rivalProduces(state: GameState, station: Station): void {
   startProduction(state, station, tier, productionGenreFor(state, station));
 }
 
+// Rivals turn in-house hits into sequels like the player (MASTER_SPEC §11):
+// discounted mid-tier builds that re-use a known audience. Growth stays
+// bounded because every sequel result is a permanent flat title counting
+// toward MAX_LICENSES_OWNED, and a parent with a sequel still in flight is
+// skipped so one hit is never double-booked.
+function rivalSequels(state: GameState, station: Station): void {
+  if (state.day % SEQUEL_CYCLE_DAYS !== 0) return;
+  if (state.productions.some((entry) => entry.stationId === station.id)) return;
+  const owned = state.catalogue.filter(
+    (programme) => programme.heldBy === station.id && programme.licenceType === 'flat',
+  ).length;
+  if (owned >= MAX_LICENSES_OWNED) return;
+  if (station.cash < SEQUEL_COST * reserveFactorFor(station)) return;
+  if (station.cash - SEQUEL_COST < cashFloorFor(station)) return;
+  const hits = state.catalogue.filter(
+    (programme) =>
+      programme.heldBy === station.id &&
+      programme.inHouse === true &&
+      programme.quality >= PRODUCTION_HIT_QUALITY &&
+      !state.productions.some((entry) => entry.parentId === programme.id),
+  );
+  hits.sort((a, b) => b.quality - a.quality || a.id - b.id);
+  const parent = hits[0];
+  if (!parent) return;
+  startSequel(state, station, parent);
+}
+
+// Rivals also fund marketing pushes for their best in-house title on a fixed
+// cycle (MASTER_SPEC §11): double down on what already works, one push per
+// turn, always inside the reserve and floor so cash stays safe.
+function rivalMarketsTitles(state: GameState, station: Station): void {
+  if (state.day % MARKETING_CYCLE_DAYS !== 0) return;
+  if (station.cash < MARKETING_PUSH_COST * reserveFactorFor(station)) return;
+  if (station.cash - MARKETING_PUSH_COST < cashFloorFor(station)) return;
+  const candidates = state.catalogue.filter(
+    (programme) => programme.heldBy === station.id && programme.inHouse === true,
+  );
+  candidates.sort((a, b) => prestigeOf(b) - prestigeOf(a) || a.id - b.id);
+  const target = candidates[0];
+  if (!target) return;
+  marketingPush(state, station, target);
+}
+
 function rivalBuilds(state: GameState, station: Station): void {
   if (station.style !== 'builder') return;
   if (station.channels < MAX_CHANNELS) {
@@ -458,5 +510,7 @@ export function runRivalTurn(state: GameState, station: Station): void {
   rivalSignsContracts(state, station);
   rivalBuilds(state, station);
   rivalProduces(state, station);
+  rivalSequels(state, station);
+  rivalMarketsTitles(state, station);
   rivalTakesLoan(state, station);
 }
