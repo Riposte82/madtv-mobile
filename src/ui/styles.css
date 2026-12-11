@@ -692,10 +692,11 @@ button {
 /* ---- Senderhaus tower view ---- */
 
 .tower-panel {
-  background: var(--panel);
-  border: 1px solid #2a3245;
-  border-radius: 10px;
-  padding: 10px;
+  background: #241d15;
+  border: 2px solid;
+  border-color: #4a4034 #171310 #171310 #4a4034;
+  border-radius: 6px;
+  padding: 8px;
   margin-bottom: 12px;
 }
 
@@ -707,7 +708,7 @@ button {
 .tower-svg {
   display: block;
   width: 100%;
-  max-width: 340px;
+  max-width: 420px;
   height: auto;
   margin: 0 auto;
   shape-rendering: crispEdges;
@@ -740,38 +741,49 @@ button {
   transition-timing-function: ease-in-out;
 }
 
+.tower-char-bob {
+  animation: char-bob 0.9s steps(2, start) infinite;
+}
+
+@keyframes char-bob {
+  50% {
+    transform: translateY(-1px);
+  }
+}
+
 /* ---- Senderhaus HUD ---- */
 
 .tower-hud {
   display: flex;
   gap: 10px;
   align-items: stretch;
-  background: var(--panel);
-  border: 1px solid #2a3245;
-  border-radius: 10px;
-  padding: 10px;
+  background: #241d15;
+  border: 2px solid;
+  border-color: #4a4034 #171310 #171310 #4a4034;
+  border-radius: 6px;
+  padding: 8px;
   margin-bottom: 12px;
 }
 
 .hud-crt {
   flex: none;
-  width: 128px;
+  width: 104px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .crt-screen {
   position: relative;
   overflow: hidden;
-  height: 76px;
-  border: 3px solid #39415a;
-  border-radius: 8px;
+  height: 64px;
+  border: 3px solid #4a4034;
+  border-radius: 4px;
   background: #10141c;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 6px;
+  padding: 5px;
   text-align: center;
 }
 
@@ -807,9 +819,11 @@ button {
 }
 
 .hud-crt-label {
-  font-size: 11px;
-  color: var(--muted, #8a93a8);
+  font-size: 10px;
+  color: #a08c62;
   text-align: center;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
 }
 
 .hud-stats {
@@ -818,17 +832,27 @@ button {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 8px;
+  gap: 4px;
 }
 
 .hud-stat {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
   gap: 8px;
-  font-size: 14px;
+  font-size: 13px;
+  background: #14100c;
+  border: 1px solid #3a2f22;
+  border-radius: 3px;
+  padding: 2px 8px;
+}
+
+.hud-stat span:first-child {
+  color: #a08c62;
 }
 
 .hud-stat span:last-child {
+  color: #ffd35e;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -838,7 +862,8 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tower-beacon {
+  .tower-beacon,
+  .tower-char-bob {
     animation: none;
   }
 

@@ -77,6 +77,15 @@ test('every floor tap target is at least 44 px tall on a phone viewport', async 
   }
 });
 
+test('captures a desktop-size screenshot for visual comparison', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Ausbau' }).click();
+
+  await expect(page.getByTestId('tower-view')).toBeVisible();
+  await page.screenshot({ path: `${SHOT_DIR}/building-desktop.png`, fullPage: true });
+});
+
 test('keeps the tower layout usable at a 320 px viewport', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto('/');

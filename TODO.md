@@ -34,6 +34,16 @@
   comparison screenshots in gitignored `artifacts/visual/` (see PROGRESS.md /
   TEST_RESULTS.md 2026-12-09 building-screen increment). Follow-ups: richer art pass,
   retro restyle of the remaining screens.
+- [x] Visual overhaul v2 (2026-12-09, Simon's rejection of 826e061 addressed): colorful
+  illustrated pixel-art tower cutaway — sky/skyline/sun, per-floor illustrated interiors
+  (lobby reception, channel CRT consoles with on-air screen colours, locked "to let"
+  crates, pink-cyclorama studio with camera and ON AIR sign), striped mast with blinking
+  beacon, gold lift car with animated ride, detailed walking employee sprite with idle
+  bob; retro bevelled HUD restyle (CSS-only, hooks preserved); new desktop-size e2e
+  screenshot capture. Verified: typecheck 0, 206/206 unit, build 0, e2e 9/9.
+  **NOT visually accepted** — vision is unavailable here, so the comparison against the
+  private 1991 DOS reference screenshots and the fresh captures in gitignored
+  `artifacts/visual/` is pending Simon's manual review (see TEST_RESULTS.md / PROGRESS.md).
 - [ ] Update PROGRESS.md / TODO.md / TEST_RESULTS.md and commit each verified increment.
 
 ## Later milestones

@@ -732,3 +732,50 @@ commit 4069d02. No test expectations were changed.
 - `npm run test:e2e -- --workers=1` → 8/8 passed (4 existing app + 4 new building specs),
   ≈ 29.5 s, exit 0
 - iPhone device tests remain pending (no device evidence yet).
+## 2026-12-09 (later): visual overhaul v2 — illustrated tower scene + retro HUD
+Simon rejected the v1 tower (commit 826e061) as a flat dark placeholder that does not
+meet visual acceptance. This package replaces it with a colourful illustrated
+pixel-art cutaway scene; original artwork only.
+
+### Changes
+- `src/ui/tower/TowerView.tsx` rewritten as an illustrated scene: daylight sky with
+  sun/clouds, city skyline silhouettes, brick facade with pillars, ground with
+  sidewalk/road, per-floor coloured interiors (cream lobby with reception desk,
+  monitor, plant and carpet; blue channel floors with three CRT monitors and an
+  on-air lamp; tan locked floors with crates and a "to let" sign; purple studio
+  with cyclorama, light beam, camera and ON AIR sign), brass lift doors, wooden
+  room doors, red/white striped mast with beacon, gold lift car and a more
+  detailed 18 px employee sprite (hair/face/shirt/pants/shoes, eye dot).
+  Added a `.tower-char-bob` idle animation (nested `g`, so the facing `scale`
+  parent is unaffected). Fixed the dead-code double `setChar` in the
+  reduced-motion path (redundant `inLift: true === false ? true : false` call
+  removed). Pure model, planJourney timings, data attributes and all e2e hooks
+  unchanged.
+- `src/ui/tower/TowerHUD.tsx` markup unchanged (all `data-testid` hooks intact);
+  restyled via CSS to a compact retro dashboard.
+- `src/ui/styles.css` tower section restyled: dark warm bevelled panels for
+  tower view and HUD, smaller CRT bezel (104 px / 64 px), amber LCD stat rows
+  (`#ffd35e` on `#14100c`), uppercase muted labels, SVG max-width 340 → 420 px,
+  `char-bob` keyframes disabled under `prefers-reduced-motion`.
+- `e2e/building.spec.ts`: new fifth test captures a 1280×800 desktop full-page
+  screenshot (`artifacts/visual/building-desktop.png`) for desktop-size
+  comparison; mobile captures unchanged.
+
+### Commands and results
+- `npm run typecheck` → exit 0
+- `npm run test` → 26 files, 206 tests passed, exit 0 (engine hygiene green —
+  all animation remains UI-side)
+- `npm run build` → exit 0 (69 modules, 246.12 kB JS, 77.09 kB gzip,
+  10.39 kB CSS)
+- `npm run test:e2e -- --workers=1` → 9/9 passed (4 app + 5 building specs),
+  ≈ 28.2 s, exit 0
+
+### Visual acceptance: NOT granted
+- Vision is unavailable in this environment: the model cannot process image
+  input, so the new scene could not be visually compared against the private
+  1991 DOS reference screenshots (`references/mad-tv/private-research/screenshots/`)
+  or the freshly captured mobile/desktop screenshots. Comparison captures exist
+  in gitignored `artifacts/visual/` (building-initial.png,
+  building-studio-selected.png, building-desktop.png, building-320px.png) but
+  remain human-review only. This package must not be marked visually accepted
+  until Simon reviews the captures.

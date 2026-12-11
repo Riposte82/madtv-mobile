@@ -526,6 +526,38 @@
 - `npm run test:e2e -- --workers=1` → 8/8 passed (4 existing + 4 building specs),
   ≈ 29.5 s, exit 0
 
+## Visual overhaul v2 — illustrated tower scene + retro HUD (implemented, verified, NOT visually accepted)
+Simon rejected the v1 tower (commit 826e061) as a flat dark placeholder. This
+package replaces the look with a colourful illustrated pixel-art cutaway:
+- **`TowerView.tsx`** rewritten as an illustrated scene: daylight sky (sun,
+  clouds), city skyline silhouettes, brick facade with pillars, sidewalk/road
+  ground, per-floor coloured interiors (cream lobby with reception desk/monitor/
+  plant/carpet; blue channel floors with three CRT monitors + on-air lamp; tan
+  locked floors with crates + "to let" sign; purple studio with cyclorama, light
+  beam, camera, ON AIR sign), brass lift doors, wooden room doors, red/white
+  striped mast with blinking beacon, gold lift car, detailed 18 px employee
+  sprite with idle bob animation (CSS, disabled under reduced motion).
+  Dead-code double `setChar` in the reduced-motion path removed. Model,
+  journey timings, data attributes and e2e hooks unchanged.
+- **`TowerHUD.tsx`** markup unchanged (all `data-testid` hooks intact); restyled
+  via CSS to a compact retro dashboard: dark warm bevelled panels, smaller CRT
+  bezel, amber LCD stat rows, uppercase muted labels; SVG max-width 420 px.
+- `e2e/building.spec.ts` gained a fifth test capturing a 1280×800 desktop
+  full-page screenshot; mobile captures unchanged. All comparison shots in
+  gitignored `artifacts/visual/` (never committed).
+- **Visual acceptance not granted:** vision is unavailable in this environment
+  (the model cannot process image input), so the scene could not be compared
+  against the private 1991 DOS reference screenshots or the fresh captures.
+  Simon must review `artifacts/visual/building-{initial,studio-selected,desktop,320px}.png`.
+
+## Verified commands (v2 increment)
+- `npm run typecheck` → exit 0
+- `npm run test` → 26 files, 206 tests passed, exit 0 (engine hygiene green —
+  all animation stays UI-side)
+- `npm run build` → exit 0 (69 modules, 246.12 kB JS, 77.09 kB gzip)
+- `npm run test:e2e -- --workers=1` → 9/9 passed (4 app + 5 building specs),
+  ≈ 28.2 s, exit 0
+
 ## Known gaps
 - Production depth is now player- and rival-side; MASTER_SPEC §11's spin-off variety and
   other sequel styles (spin-offs, remakes) remain open.
@@ -538,10 +570,12 @@
   transmitter mast, but not multi-station buys or satellite coverage.
 - e2e runs on desktop Chromium with a mobile viewport; real iOS Safari/WebKit device testing
   still outstanding.
-- The building screen now uses an original-style pixel-art tower view (inline SVG + CSS),
-  but the other screens (schedule, studio, market, news) are still plain DOM panels, and
-  the tower art is functional rather than a full art pass; richer sprites/animation remain
-  open.
+- The building screen now uses an illustrated pixel-art tower scene (inline SVG + CSS,
+  v2 2026-12-09), but the other screens (schedule, studio, market, news) are still plain
+  DOM panels. The v2 scene has NOT passed visual acceptance: vision is unavailable here,
+  so the comparison against the private DOS reference screenshots and the fresh captures
+  in `artifacts/visual/` is pending Simon's human review. Richer sprites/animation
+  (walk cycles, multiple employees) remain open.
 
 ## Next
 1. Further world-event defs toward MASTER_SPEC §16's 100+ (historical progression landed
