@@ -491,6 +491,41 @@
 - `npm run build` → exit 0
 - `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 22.2 s, exit 0
 
+## Building-screen visual overhaul — pixel-art tower view (implemented, verified)
+- New `src/ui/tower/` UI module (first DOM-based pixel-art package; no Phaser):
+  - **`towerModel.ts`** — pure, unit-tested model: `buildTowerModel(station)` derives
+    lobby (level 0) + three channel floors (levels 1–3, owned or locked) + studio
+    (level 4) + non-walkable mast; positions stay stable regardless of purchased
+    channels. `planJourney(fromLevel, toLevel, reducedMotion)` returns walkIn → ride →
+    walkOut `JourneyStep[]` (450 ms walks, 220 ms/floor rides, 260 ms minimum);
+    reduced motion → empty plan for an instant jump. `onAirProgramme` resolves the
+    current block via `blockAt`.
+  - **`TowerView.tsx`** — inline SVG cross-section with `shape-rendering: crispEdges`:
+    building shell, central lift shaft, room doors, blinking beacon, per-floor channel
+    screens coloured by programme, walking character animated through the journey with
+    `window.setTimeout` chains in a ref (cleared on unmount/re-selection). UI-side
+    timers only; engine hygiene test green.
+  - **`TowerHUD.tsx`** — retro CRT HUD: scanline TV preview of the current on-air
+    programme (off-air fallback), cash, viewers (latest day report, no-data fallback),
+    clock from `cellLabel` + `formatDateShort`.
+- `BuildingScreen.tsx` rewritten around the tower view; all existing actions preserved
+  (buy channel, transmission upgrade, production, marketing, sequel, daily costs).
+  Engine, simulation and save format untouched.
+- 14 new `tower.*` i18n keys (de source + en mirror); tower CSS section in styles.css
+  (SVG max-width 340 px, ≥ 44 px touch targets, `prefers-reduced-motion` disables
+  beacon/transition animation).
+- Tests: `tests/tower-model.test.ts` (11 unit tests) and `e2e/building.spec.ts`
+  (4 tests: render/selection/character levels, keyboard access, 44 px targets, 320 px
+  overflow). Private comparison screenshots go to gitignored `artifacts/visual/`.
+
+## Verified commands (this increment)
+- `npm run typecheck` → exit 0
+- `npm run test` → 26 files, 206 tests passed, exit 0 (incl. 11/11 tower-model;
+  7/7 balance in-suite)
+- `npm run build` → exit 0 (69 modules, 242.90 kB JS, 76.20 kB gzip)
+- `npm run test:e2e -- --workers=1` → 8/8 passed (4 existing + 4 building specs),
+  ≈ 29.5 s, exit 0
+
 ## Known gaps
 - Production depth is now player- and rival-side; MASTER_SPEC §11's spin-off variety and
   other sequel styles (spin-offs, remakes) remain open.
@@ -503,12 +538,16 @@
   transmitter mast, but not multi-station buys or satellite coverage.
 - e2e runs on desktop Chromium with a mobile viewport; real iOS Safari/WebKit device testing
   still outstanding.
-- No pixel art/animation yet; DOM UI only.
+- The building screen now uses an original-style pixel-art tower view (inline SVG + CSS),
+  but the other screens (schedule, studio, market, news) are still plain DOM panels, and
+  the tower art is functional rather than a full art pass; richer sprites/animation remain
+  open.
 
 ## Next
 1. Further world-event defs toward MASTER_SPEC §16's 100+ (historical progression landed
    2026-12-09; news feed depth 2026-12-09; first eight-def expansion 2026-12-09).
 2. Classic mode (permanent 1990s option) and era display in the UI per MASTER_SPEC §15.
 3. Further expansion levers (multi-station, satellite) per MASTER_SPEC §14.
-4. Pixel-art building view and animations (Phaser or DOM).
+4. Visual polish pass on the tower art plus retro restyling of the remaining screens
+   (pixel-art building view itself landed 2026-12-09).
 5. Real-device iPhone PWA testing (offline add-to-home-screen flow).

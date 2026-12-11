@@ -688,3 +688,162 @@ button {
   min-height: 40px;
   padding: 0 14px;
 }
+
+/* ---- Senderhaus tower view ---- */
+
+.tower-panel {
+  background: var(--panel);
+  border: 1px solid #2a3245;
+  border-radius: 10px;
+  padding: 10px;
+  margin-bottom: 12px;
+}
+
+.tower-hint {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+
+.tower-svg {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  margin: 0 auto;
+  shape-rendering: crispEdges;
+  touch-action: manipulation;
+}
+
+.tower-floor {
+  cursor: pointer;
+  outline: none;
+}
+
+.tower-floor:focus-visible .tower-hit {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.tower-beacon {
+  animation: beacon-blink 1.2s steps(2, start) infinite;
+}
+
+@keyframes beacon-blink {
+  50% {
+    opacity: 0.15;
+  }
+}
+
+.tower-lift,
+.tower-char {
+  transition-property: transform;
+  transition-timing-function: ease-in-out;
+}
+
+/* ---- Senderhaus HUD ---- */
+
+.tower-hud {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+  background: var(--panel);
+  border: 1px solid #2a3245;
+  border-radius: 10px;
+  padding: 10px;
+  margin-bottom: 12px;
+}
+
+.hud-crt {
+  flex: none;
+  width: 128px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.crt-screen {
+  position: relative;
+  overflow: hidden;
+  height: 76px;
+  border: 3px solid #39415a;
+  border-radius: 8px;
+  background: #10141c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  text-align: center;
+}
+
+.crt-screen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.22) 0px,
+    rgba(0, 0, 0, 0.22) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  pointer-events: none;
+}
+
+.crt-title {
+  position: relative;
+  z-index: 1;
+  font-size: 12px;
+  font-weight: 700;
+  color: #10141c;
+  background: rgba(232, 236, 244, 0.85);
+  border-radius: 4px;
+  padding: 2px 6px;
+}
+
+.crt-screen[data-onair='no'] .crt-title {
+  color: #8a93a8;
+  background: transparent;
+  letter-spacing: 1px;
+}
+
+.hud-crt-label {
+  font-size: 11px;
+  color: var(--muted, #8a93a8);
+  text-align: center;
+}
+
+.hud-stats {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+
+.hud-stat {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.hud-stat span:last-child {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tower-detail {
+  margin-bottom: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tower-beacon {
+    animation: none;
+  }
+
+  .tower-lift,
+  .tower-char {
+    transition: none;
+  }
+}

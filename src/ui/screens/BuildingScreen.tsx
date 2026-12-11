@@ -20,11 +20,23 @@ import { liveCellsPerDay } from '../../engine/schedule';
 import type { Genre } from '../../engine/types';
 import { genreLabel } from '../labels';
 import { formatMoney, formatPercent } from '../format';
+import { TowerView } from '../tower/TowerView';
+import { TowerHUD } from '../tower/TowerHUD';
+import {
+  buildTowerModel,
+  defaultFloorId,
+  floorById,
+  floorLabel,
+  onAirProgramme,
+} from '../tower/towerModel';
 
 export function BuildingScreen() {
   const { store, state, t } = useGame();
   const player = playerStation(state);
   const [genre, setGenre] = useState<Genre>('serie');
+  const model = buildTowerModel(player);
+  const [selectedId, setSelectedId] = useState(defaultFloorId(model));
+  const selected = floorById(model, selectedId) ?? model.floors[0]!;
 
   const live = liveCellsPerDay(player.schedule);
   const costs = dailyCostsFor(state, player, live);
@@ -35,181 +47,248 @@ export function BuildingScreen() {
   const canAffordUpgrade = player.cash >= upgradeCost;
 
   return (
-    <div>
-      <h2 className="section-title">{t('building.channels')}</h2>
-      <div className="card">
-        <div className="kv">
-          <span className="muted">{t('building.channels')}</span>
-          <span>{t('building.owned', { n: player.channels, max: MAX_CHANNELS })}</span>
-        </div>
-        <div className="kv">
-          <span className="muted">{t('building.coverage')}</span>
-          <span>{formatPercent(player.coverage)}</span>
-        </div>
-        <div className="kv">
-          <span className="muted">{t('building.reputation')}</span>
-          <span>{Math.round(player.reputation)} / 100</span>
-        </div>
-        <div className="bar">
-          <span style={{ width: `${Math.min(100, player.reputation)}%` }} />
-        </div>
-        <div style={{ marginTop: 12 }}>
-          {atMax ? (
-            <p className="empty" style={{ margin: 0 }}>
-              {t('building.maxReached', { n: MAX_CHANNELS })}
-            </p>
-          ) : (
-            <button
-              type="button"
-              className="btn primary"
-              disabled={!canAfford}
-              onClick={() => store.dispatch({ type: 'buyChannel' })}
-            >
-              {t('building.buyChannel')} · {formatMoney(BUILDING_UPGRADE_BASE_COST)}
-            </button>
-          )}
-        </div>
-      </div>
+    <div data-testid="building-screen">
+      <section className="tower-panel">
+        <p className="muted tower-hint">{t('tower.hint')}</p>
+        <TowerView selectedId={selectedId} onSelect={setSelectedId} />
+      </section>
 
-      <h2 className="section-title">{t('building.transmission')}</h2>
-      <div className="card">
-        <div className="kv">
-          <span className="muted">{t('building.towerLevel')}</span>
-          <span>{t('building.owned', { n: player.towerLevel, max: MAX_TOWER_LEVEL })}</span>
-        </div>
-        <div className="kv">
-          <span className="muted">{t('building.coverage')}</span>
-          <span>{formatPercent(player.coverage)}</span>
-        </div>
-        <div style={{ marginTop: 12 }}>
-          {towerAtMax ? (
-            <p className="empty" style={{ margin: 0 }}>
-              {t('building.towerMaxReached')}
-            </p>
-          ) : (
-            <button
-              type="button"
-              className="btn primary"
-              disabled={!canAffordUpgrade}
-              onClick={() => store.dispatch({ type: 'upgradeTransmission' })}
-            >
-              {t('building.upgradeTransmission')} · {formatMoney(upgradeCost)}
-            </button>
-          )}
-          {!towerAtMax && (
-            <p className="muted" style={{ margin: '8px 0 0' }}>
-              {t('building.upgradeEffect', {
-                reach: formatPercent(COVERAGE_PER_TOWER_LEVEL),
-                cost: formatMoney(TRANSMITTER_COST_PER_LEVEL),
-              })}
-            </p>
-          )}
-        </div>
-      </div>
+      <TowerHUD />
 
-      <h2 className="section-title">{t('building.production')}</h2>
-      <div className="card">
-        {(() => {
-          const active = state.productions.find((entry) => entry.stationId === player.id);
-          if (active) {
-            return (
+      <section className="tower-detail" data-testid="tower-detail">
+        <h2 className="section-title">{floorLabel(t, selected)}</h2>
+
+        {selected.kind === 'lobby' && (
+          <>
+            <div className="card">
+              <div className="kv">
+                <span className="muted">{t('building.channels')}</span>
+                <span>{t('building.owned', { n: player.channels, max: MAX_CHANNELS })}</span>
+              </div>
+              <div className="kv">
+                <span className="muted">{t('building.coverage')}</span>
+                <span>{formatPercent(player.coverage)}</span>
+              </div>
+              <div className="kv">
+                <span className="muted">{t('building.reputation')}</span>
+                <span>{Math.round(player.reputation)} / 100</span>
+              </div>
+              <div className="bar">
+                <span style={{ width: `${Math.min(100, player.reputation)}%` }} />
+              </div>
+              <div style={{ marginTop: 12 }}>
+                {atMax ? (
+                  <p className="empty" style={{ margin: 0 }}>
+                    {t('building.maxReached', { n: MAX_CHANNELS })}
+                  </p>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn primary"
+                    disabled={!canAfford}
+                    onClick={() => store.dispatch({ type: 'buyChannel' })}
+                  >
+                    {t('building.buyChannel')} · {formatMoney(BUILDING_UPGRADE_BASE_COST)}
+                  </button>
+                )}
+              </div>
+            </div>
+            <DailyCostsCard costs={costs} />
+          </>
+        )}
+
+        {selected.kind === 'channel' && (
+          <div className="card">
+            {selected.owned ? (
+              <>
+                <div className="kv">
+                  <span className="muted">{t('tower.nowOnTv')}</span>
+                  <span>
+                    {onAirProgramme(state, player, selected.channelIndex ?? 0)?.title ??
+                      t('tower.offAir')}
+                  </span>
+                </div>
+                <p className="muted" style={{ margin: '8px 0 0' }}>
+                  {t('tower.scheduleHint')}
+                </p>
+              </>
+            ) : atMax ? (
               <p className="empty" style={{ margin: 0 }}>
-                {t('building.productionActive', { genre: genreLabel(t, active.genre), days: active.endsDay - state.day })}
+                {t('building.maxReached', { n: MAX_CHANNELS })}
               </p>
-            );
-          }
-          return (
-            <>
-              <div className="kv" style={{ marginBottom: 8 }}>
-                <span className="muted">{t('building.productionGenre')}</span>
-                <select
-                  value={genre}
-                  onChange={(event) => setGenre(event.target.value as Genre)}
-                  aria-label={t('building.productionGenre')}
+            ) : (
+              <>
+                <p className="muted" style={{ marginTop: 0 }}>
+                  {t('tower.lockedHint')}
+                </p>
+                <button
+                  type="button"
+                  className="btn primary"
+                  disabled={!canAfford}
+                  onClick={() => store.dispatch({ type: 'buyChannel' })}
                 >
-                  {GENRES.map((entry) => (
-                    <option key={entry} value={entry}>
-                      {genreLabel(t, entry)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {PRODUCTION_TIER_IDS.map((tier) => {
-                  const config = PRODUCTION_TIERS[tier];
+                  {t('building.buyChannel')} · {formatMoney(BUILDING_UPGRADE_BASE_COST)}
+                </button>
+              </>
+            )}
+          </div>
+        )}
+
+        {selected.kind === 'mast' && (
+          <div className="card">
+            <div className="kv">
+              <span className="muted">{t('building.towerLevel')}</span>
+              <span>{t('building.owned', { n: player.towerLevel, max: MAX_TOWER_LEVEL })}</span>
+            </div>
+            <div className="kv">
+              <span className="muted">{t('building.coverage')}</span>
+              <span>{formatPercent(player.coverage)}</span>
+            </div>
+            <div style={{ marginTop: 12 }}>
+              {towerAtMax ? (
+                <p className="empty" style={{ margin: 0 }}>
+                  {t('building.towerMaxReached')}
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  className="btn primary"
+                  disabled={!canAffordUpgrade}
+                  onClick={() => store.dispatch({ type: 'upgradeTransmission' })}
+                >
+                  {t('building.upgradeTransmission')} · {formatMoney(upgradeCost)}
+                </button>
+              )}
+              {!towerAtMax && (
+                <p className="muted" style={{ margin: '8px 0 0' }}>
+                  {t('building.upgradeEffect', {
+                    reach: formatPercent(COVERAGE_PER_TOWER_LEVEL),
+                    cost: formatMoney(TRANSMITTER_COST_PER_LEVEL),
+                  })}
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+
+        {selected.kind === 'studio' && (
+          <>
+            <div className="card">
+              {(() => {
+                const active = state.productions.find((entry) => entry.stationId === player.id);
+                if (active) {
                   return (
-                    <button
-                      key={tier}
-                      type="button"
-                      className="btn primary"
-                      disabled={player.cash < config.cost}
-                      onClick={() => store.dispatch({ type: 'startProduction', tier, genre })}
-                    >
-                      {t(`building.tier.${tier}`)} · {formatMoney(config.cost)} ·{' '}
-                      {t('building.productionDays', { n: config.days })}
-                    </button>
+                    <p className="empty" style={{ margin: 0 }}>
+                      {t('building.productionActive', { genre: genreLabel(t, active.genre), days: active.endsDay - state.day })}
+                    </p>
                   );
-                })}
-              </div>
-            </>
-          );
-        })()}
-      </div>
-
-      <h2 className="section-title">{t('building.ownedProductions')}</h2>
-      <div className="card">
-        {(() => {
-          const owned = state.catalogue.filter(
-            (programme) => programme.heldBy === player.id && programme.inHouse === true,
-          );
-          if (owned.length === 0) {
-            return (
-              <p className="empty" style={{ margin: 0 }}>
-                {t('building.none')}
-              </p>
-            );
-          }
-          return (
-            <>
-              {owned.map((programme) => {
-                const isHit = programme.quality >= PRODUCTION_HIT_QUALITY;
+                }
                 return (
-                  <div key={programme.id} style={{ marginBottom: 12 }}>
-                    <div className="kv">
-                      <span>{programme.title}</span>
-                      <span className="muted">
-                        {genreLabel(t, programme.genre)} · {t('building.quality')} {programme.quality} ·{' '}
-                        {t('building.popularity')} {programme.popularity}
-                      </span>
-                    </div>
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
-                      <button
-                        type="button"
-                        className="btn"
-                        disabled={player.cash < MARKETING_PUSH_COST}
-                        title={t('building.marketingHint', { delta: MARKETING_PUSH_POPULARITY_DELTA })}
-                        onClick={() => store.dispatch({ type: 'marketingPush', programmeId: programme.id })}
+                  <>
+                    <div className="kv" style={{ marginBottom: 8 }}>
+                      <span className="muted">{t('building.productionGenre')}</span>
+                      <select
+                        value={genre}
+                        onChange={(event) => setGenre(event.target.value as Genre)}
+                        aria-label={t('building.productionGenre')}
                       >
-                        {t('building.marketing', { cost: formatMoney(MARKETING_PUSH_COST) })}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn"
-                        disabled={!isHit || player.cash < SEQUEL_COST}
-                        title={t('building.sequelHint', { quality: PRODUCTION_HIT_QUALITY })}
-                        onClick={() => store.dispatch({ type: 'startSequel', programmeId: programme.id })}
-                      >
-                        {t('building.sequel', { cost: formatMoney(SEQUEL_COST) })}
-                      </button>
+                        {GENRES.map((entry) => (
+                          <option key={entry} value={entry}>
+                            {genreLabel(t, entry)}
+                          </option>
+                        ))}
+                      </select>
                     </div>
-                  </div>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      {PRODUCTION_TIER_IDS.map((tier) => {
+                        const config = PRODUCTION_TIERS[tier];
+                        return (
+                          <button
+                            key={tier}
+                            type="button"
+                            className="btn primary"
+                            disabled={player.cash < config.cost}
+                            onClick={() => store.dispatch({ type: 'startProduction', tier, genre })}
+                          >
+                            {t(`building.tier.${tier}`)} · {formatMoney(config.cost)} ·{' '}
+                            {t('building.productionDays', { n: config.days })}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
                 );
-              })}
-            </>
-          );
-        })()}
-      </div>
+              })()}
+            </div>
 
+            <h2 className="section-title">{t('building.ownedProductions')}</h2>
+            <div className="card">
+              {(() => {
+                const owned = state.catalogue.filter(
+                  (programme) => programme.heldBy === player.id && programme.inHouse === true,
+                );
+                if (owned.length === 0) {
+                  return (
+                    <p className="empty" style={{ margin: 0 }}>
+                      {t('building.none')}
+                    </p>
+                  );
+                }
+                return (
+                  <>
+                    {owned.map((programme) => {
+                      const isHit = programme.quality >= PRODUCTION_HIT_QUALITY;
+                      return (
+                        <div key={programme.id} style={{ marginBottom: 12 }}>
+                          <div className="kv">
+                            <span>{programme.title}</span>
+                            <span className="muted">
+                              {genreLabel(t, programme.genre)} · {t('building.quality')} {programme.quality} ·{' '}
+                              {t('building.popularity')} {programme.popularity}
+                            </span>
+                          </div>
+                          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
+                            <button
+                              type="button"
+                              className="btn"
+                              disabled={player.cash < MARKETING_PUSH_COST}
+                              title={t('building.marketingHint', { delta: MARKETING_PUSH_POPULARITY_DELTA })}
+                              onClick={() => store.dispatch({ type: 'marketingPush', programmeId: programme.id })}
+                            >
+                              {t('building.marketing', { cost: formatMoney(MARKETING_PUSH_COST) })}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn"
+                              disabled={!isHit || player.cash < SEQUEL_COST}
+                              title={t('building.sequelHint', { quality: PRODUCTION_HIT_QUALITY })}
+                              onClick={() => store.dispatch({ type: 'startSequel', programmeId: programme.id })}
+                            >
+                              {t('building.sequel', { cost: formatMoney(SEQUEL_COST) })}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </>
+                );
+              })()}
+            </div>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function DailyCostsCard({
+  costs,
+}: {
+  costs: { staff: number; transmitter: number; deadAir: number; total: number };
+}) {
+  const { t } = useGame();
+  return (
+    <>
       <h2 className="section-title">{t('building.dailyCosts')}</h2>
       <div className="card">
         <div className="kv">
@@ -229,6 +308,6 @@ export function BuildingScreen() {
           <span className="negative">{formatMoney(costs.total)}</span>
         </div>
       </div>
-    </div>
+    </>
   );
 }

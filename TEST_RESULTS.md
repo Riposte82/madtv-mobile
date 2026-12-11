@@ -677,3 +677,58 @@ commit 4069d02. No test expectations were changed.
 - `npm run test:e2e -- --workers=1` → 4/4 passed (boot, clock, save/load, offline),
   ≈ 22.2 s, exit 0
 - iPhone device tests remain pending (no device evidence yet).
+
+## 2026-12-09 (later): building-screen visual overhaul (pixel-art tower view)
+
+### Change
+- New `src/ui/tower/towerModel.ts` — pure, testable tower model: `buildTowerModel` derives
+  lobby (level 0) + three channel floors (levels 1–3, owned or locked) + studio (level 4) +
+  non-walkable mast; floor positions stay stable regardless of purchased channels.
+  `planJourney(fromLevel, toLevel, reducedMotion)` returns `JourneyStep[]`
+  (walkIn → ride → walkOut with 450 ms walks, 220 ms/floor rides, 260 ms ride minimum);
+  reduced motion returns an empty plan for an instant jump. `onAirProgramme` resolves the
+  current schedule block per channel via `blockAt`.
+- New `src/ui/tower/TowerView.tsx` — inline SVG cross-section drawn with
+  `shape-rendering: crispEdges`: building shell, central lift shaft, room doors, beacon,
+  per-floor channel screens coloured by `screenColourFor(programmeId)`, walking character
+  animated through the journey steps with `window.setTimeout` chains tracked in a ref
+  (cleared on unmount and on re-selection; UI-side timers only — engine hygiene test
+  untouched and green).
+- New `src/ui/tower/TowerHUD.tsx` — retro CRT HUD: scanline TV preview of the current
+  on-air programme (or off-air state), cash, viewers from the latest day report (no-data
+  fallback), clock from `cellLabel` + `formatDateShort`.
+- `src/ui/screens/BuildingScreen.tsx` rewritten around the tower view: floor-dependent
+  detail panel, all existing actions preserved (buy channel, transmission upgrade,
+  production start, marketing push, sequel, daily costs). Simulation, engine and save
+  format unchanged.
+- i18n: 14 new `tower.*` keys in de.ts (source) and en.ts; CSS: tower section appended to
+  styles.css (SVG max-width 340 px, ≥ 44 px floor touch targets, `prefers-reduced-motion`
+  disables beacon blink and lift/character transitions).
+
+### New tests
+- `tests/tower-model.test.ts` — 11 tests: floor order/kind/level stability, owned/walkable
+  flags, position stability across 0–3 purchased channels, `floorById`/`defaultFloorId`,
+  `floorLabel` for every kind, `onAirProgramme` with a placed block, `planJourney`
+  (null for same level, phase order and durations, adjacent-floor ride minimum, downward
+  moves, reduced-motion empty plan).
+- `e2e/building.spec.ts` — 4 tests: tower renders with six floors and lobby selected,
+  floor selection moves the character (data-level attributes) and updates the detail
+  panel plus keyboard access on the mast, all floor targets ≥ 44 px tall, and a 320 px
+  viewport without horizontal overflow. Comparison screenshots written to gitignored
+  `artifacts/visual/` (private, never committed).
+
+### Test-side iterations (no engine/UI impact)
+- TS2352 on the journey-step tuple destructuring in TowerView.tsx — replaced the cast
+  with individual indexed accesses (`steps[0]!` … `steps[2]!`).
+- One tower-model test initially failed because `placeProgramme` was called with the wrong
+  argument order (it is `(schedule, channel, cell, programmeId, durationMin)`); fixed in
+  the test only.
+
+### Commands and results
+- `npm run typecheck` → exit 0
+- `npm run test` → 26 files, 206 tests passed, exit 0 (incl. 11/11 new tower-model tests,
+  7/7 balance in-suite)
+- `npm run build` → exit 0 (69 modules, 242.90 kB JS, 76.20 kB gzip)
+- `npm run test:e2e -- --workers=1` → 8/8 passed (4 existing app + 4 new building specs),
+  ≈ 29.5 s, exit 0
+- iPhone device tests remain pending (no device evidence yet).

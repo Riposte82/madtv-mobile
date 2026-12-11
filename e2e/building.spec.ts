@@ -1,0 +1,98 @@
+import { expect, test } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+
+const SHOT_DIR = 'artifacts/visual';
+
+test('shows the tower, HUD and lobby details on the building screen', async ({ page }) => {
+  mkdirSync(SHOT_DIR, { recursive: true });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Ausbau' }).click();
+
+  await expect(page.getByTestId('building-screen')).toBeVisible();
+  await expect(page.getByTestId('tower-view')).toBeVisible();
+
+  // Six floors: lobby, three channel floors, studio, mast.
+  await expect(page.locator('.tower-floor')).toHaveCount(6);
+
+  // The lobby is selected by default and the detail panel describes it.
+  await expect(page.locator('[data-floor-id="lobby"]')).toHaveAttribute(
+    'data-selected',
+    'true',
+  );
+  await expect(page.getByTestId('tower-detail')).toContainText('Foyer');
+  await expect(page.getByTestId('tower-detail')).toContainText('Tägliche Kosten');
+
+  // HUD shows cash and the day-1 "no data yet" viewer fallback.
+  await expect(page.getByTestId('hud-cash')).toContainText('€');
+  await expect(page.getByTestId('hud-viewers')).toHaveText('noch keine Daten');
+  await expect(page.getByTestId('hud-clock')).toHaveText(/\S+/);
+
+  await page.screenshot({ path: `${SHOT_DIR}/building-initial.png` });
+});
+
+test('selecting a floor moves the character and updates the detail panel', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Ausbau' }).click();
+  const character = page.getByTestId('tower-char');
+  await expect(character).toHaveAttribute('data-level', '0');
+
+  await page.locator('[data-floor-id="studio"]').click();
+  await expect(page.locator('[data-floor-id="studio"]')).toHaveAttribute(
+    'data-selected',
+    'true',
+  );
+  await expect(page.getByTestId('tower-detail')).toContainText('Studio');
+  // The ride completes and the character stands on the studio floor (level 4).
+  await expect(character).toHaveAttribute('data-level', '4', { timeout: 5_000 });
+
+  await page.locator('[data-floor-id="channel-0"]').click();
+  await expect(page.locator('[data-floor-id="channel-0"]')).toHaveAttribute(
+    'data-selected',
+    'true',
+  );
+  await expect(page.getByTestId('tower-detail')).toContainText('Kanal 1');
+  await expect(character).toHaveAttribute('data-level', '1', { timeout: 5_000 });
+
+  // Keyboard activation works as well (Enter on the mast).
+  await page.locator('[data-floor-id="mast"]').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-floor-id="mast"]')).toHaveAttribute(
+    'data-selected',
+    'true',
+  );
+
+  await page.screenshot({ path: `${SHOT_DIR}/building-studio-selected.png` });
+});
+
+test('every floor tap target is at least 44 px tall on a phone viewport', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Ausbau' }).click();
+  const floors = page.locator('.tower-floor');
+  await expect(floors).toHaveCount(6);
+  const heights = await floors.evaluateAll((nodes) =>
+    nodes.map((node) => node.getBoundingClientRect().height),
+  );
+  for (const height of heights) {
+    expect(height).toBeGreaterThanOrEqual(44);
+  }
+});
+
+test('keeps the tower layout usable at a 320 px viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Ausbau' }).click();
+
+  await expect(page.getByTestId('tower-view')).toBeVisible();
+  await expect(page.getByTestId('tower-hud')).toBeVisible();
+  // The SVG scales down with the panel instead of overflowing horizontally.
+  const svg = page.locator('.tower-svg');
+  const box = await svg.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.width).toBeLessThanOrEqual(320);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+  );
+  expect(overflow).toBe(true);
+
+  await page.screenshot({ path: `${SHOT_DIR}/building-320px.png` });
+});

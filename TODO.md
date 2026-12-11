@@ -22,6 +22,18 @@
   player-facing depth APIs; 11 tests (`tests/rival-production-depth.test.ts`), all suites green
   incl. 7/7 balance unmodified (see PROGRESS.md / TEST_RESULTS.md 2026-12-09 rival-production-depth
   increment, GAMEPLAY_MECHANICS.md §12). Follow-ups: spin-off variety per MASTER_SPEC §11.
+- [x] Building-screen visual overhaul (pixel-art tower view): new `src/ui/tower/` module —
+  pure `towerModel.ts` (stable floor model: lobby + 3 channel floors + studio + mast;
+  `planJourney` walk/ride/walkOut planning, reduced-motion instant jump), `TowerView.tsx`
+  (inline SVG cross-section, crispEdges, central lift, room doors, beacon, walking
+  character animated via tracked UI timers), `TowerHUD.tsx` (retro CRT HUD: TV preview of
+  the on-air programme, cash, viewers, clock); `BuildingScreen.tsx` rewritten around it
+  with all actions preserved; 14 `tower.*` de/en keys; tower CSS (≥ 44 px touch targets,
+  320 px-safe, `prefers-reduced-motion` support); 11 unit tests (`tests/tower-model.test.ts`)
+  + 4 e2e tests (`e2e/building.spec.ts`), all suites green incl. 7/7 balance and private
+  comparison screenshots in gitignored `artifacts/visual/` (see PROGRESS.md /
+  TEST_RESULTS.md 2026-12-09 building-screen increment). Follow-ups: richer art pass,
+  retro restyle of the remaining screens.
 - [ ] Update PROGRESS.md / TODO.md / TEST_RESULTS.md and commit each verified increment.
 
 ## Later milestones
