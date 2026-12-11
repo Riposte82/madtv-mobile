@@ -521,3 +521,42 @@ commit 4069d02. No test expectations were changed.
 - `npm run test` → 21 files, 148 tests passed, ≈ 19.8 s, exit 0 (balance suite included, 7/7)
 - `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 22.1 s, exit 0
 - iPhone device tests remain pending (no device evidence yet).
+
+## 2026-12-09 (later): dynamic world-event expansion (8 new defs, cash + coverage effects)
+- Engine: eight new world-event defs in `src/engine/worldEvents.ts` (16 total), each moving real
+  simulation variables — no notification-only events (MASTER_SPEC §16):
+  - `regulationFine` (weight 6, minDay 20): every alive station pays 1 500 €.
+  - `taxRebate` (weight 5, minDay 30): every alive station receives 1 000 €.
+  - `techBreakthrough` (weight 7): +0.25 coverage on every alive station.
+  - `stormDamage` (weight 6): −0.2 coverage on one randomly picked alive station.
+  - `unexpectedHit` (weight 9, needs an aired programme): +20 programme popularity, +6 genre
+    popularity.
+  - `starDeparture` (weight 9, needs an aired programme): −18 programme popularity, −2 station
+    reputation for the flat-licence holder (`heldBy`, if any).
+  - `productionBlunder` (weight 7, only while a production runs): producing station pays 1 200 €.
+  - `sportsCraze` (weight 5): +10 popularity for the sports genre.
+- New `Effect` kinds: `adjustCash` (deliberately unclamped — a fine can push a station into the
+  red and the resolveDay bankruptcy check decides) and `adjustCoverage` (clamped to 0.25–10; the
+  0.25 floor survives `stormDamage` hits on low-coverage stations). Coverage deltas are scaled to
+  the small-multiplier reality (start 1), so ±0.2/0.25 ≈ 17–25% reach swing.
+- News: `topicForKey` mapping for all eight keys (`finance`/`production`/`world`); eight new
+  `news.*` strings in de.ts (source) and en.ts (mirror) with {amount}/{station}/{title}/{genre}
+  placeholders. Instant defs carry no market modifier and stay off the ads "Marktlage" card by
+  design.
+- New `tests/world-events-expansion.test.ts` — 13 tests, all passed on the first run: cash
+  effects incl. minDay gating and red-cash push; coverage effects incl. exactly-one-station pick
+  with name param and the 0.25 floor; popularity effects incl. condition gating, `heldBy`
+  reputation presence/absence, sports genre; production-blunder condition false→true with cash
+  and params; same-seed determinism of the storm pick; `topicForKey` coverage for all new keys.
+- Existing `tests/world-events.test.ts` needed no changes (its news keys are derived from
+  `WORLD_EVENT_DEFS`); all 13 still pass. No existing test expectation was altered.
+- Balance harness passed all 7 §10 targets unmodified with the new defs in the weighted pool
+  (in-suite balance run 17158 ms). Documented in GAMEPLAY_MECHANICS.md §11; PROGRESS.md and
+  TODO.md updated.
+
+### Commands and results
+- `npm run typecheck` → exit 0
+- `npm run build` → exit 0 (65 modules, 224.37 kB JS, 70.76 kB gzip)
+- `npm run test` → 22 files, 161 tests passed, ≈ 18.0 s, exit 0 (incl. 7/7 balance in-suite)
+- `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 22.2 s, exit 0
+- iPhone device tests remain pending (no device evidence yet).

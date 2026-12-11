@@ -10,6 +10,10 @@ const GENRE_POP_MIN = 0;
 const GENRE_POP_MAX = 100;
 const REPUTATION_MIN = 0;
 const REPUTATION_MAX = 100;
+// Coverage is a small multiplier (start 1, ~2 when fully expanded); a world
+// event may chip away at it but never below the survival floor.
+const COVERAGE_MIN = 0.25;
+const COVERAGE_MAX = 10;
 // Popular genres get slightly less popular when overexposed; kept declarative via effects.
 const GENRE_POP_OVERUSE_DELTA = -0.4;
 // A hit in-house production (MASTER_SPEC §11) lifts the station's reputation.
@@ -118,6 +122,20 @@ export function applyEffect(state: GameState, effect: Effect): void {
       const station = state.stations[effect.stationId];
       if (station) {
         station.reputation = clamp(station.reputation + effect.delta, REPUTATION_MIN, REPUTATION_MAX);
+      }
+      break;
+    }
+    case 'adjustCash': {
+      // Deliberately unclamped: a heavy fine may push a station into the red
+      // and the bankruptcy check in resolveDay then decides its fate.
+      const station = state.stations[effect.stationId];
+      if (station) station.cash += effect.delta;
+      break;
+    }
+    case 'adjustCoverage': {
+      const station = state.stations[effect.stationId];
+      if (station) {
+        station.coverage = clamp(station.coverage + effect.delta, COVERAGE_MIN, COVERAGE_MAX);
       }
       break;
     }

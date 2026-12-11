@@ -1,12 +1,12 @@
 import { GENRES } from './config';
 import { emitWithEffects } from './events';
 import { nextInt, nextRange, pick, shuffle } from './rng';
-import type { ActiveWorldEvent, Effect, GameState, MarketModifier } from './types';
+import type { ActiveWorldEvent, Effect, GameState, MarketModifier, Station } from './types';
 
 // Dynamic world events (MASTER_SPEC §16): market and industry situations that
 // fire on their own pace and must influence actual simulation variables —
-// genre popularity, programme fatigue/popularity, station reputation and the
-// ad-market factor. No notification-only events.
+// genre popularity, programme fatigue/popularity, station reputation and cash,
+// transmission coverage and the ad-market factor. No notification-only events.
 export const WORLD_EVENT_FIRST_DAY = 5;
 export const WORLD_EVENT_MIN_GAP_DAYS = 8;
 export const WORLD_EVENT_MAX_GAP_DAYS = 16;
@@ -24,6 +24,18 @@ export const TECH_GLITCH_FATIGUE = 25;
 export const TECH_GLITCH_COUNT = 3;
 export const SCANDAL_POPULARITY_DELTA = -15;
 export const AWARD_REPUTATION_DELTA = 2;
+export const REGULATION_FINE = 1500;
+export const TAX_REBATE_AMOUNT = 1000;
+export const TECH_BREAKTHROUGH_COVERAGE = 0.25;
+export const STORM_COVERAGE_DELTA = -0.2;
+export const UNEXPECTED_HIT_POPULARITY = 20;
+export const UNEXPECTED_HIT_GENRE_DELTA = 6;
+export const STAR_DEPARTURE_POPULARITY = -18;
+export const STAR_DEPARTURE_REPUTATION = -2;
+export const PRODUCTION_BLUNDER_COST = 1200;
+export const SPORTS_CRAZE_DELTA = 10;
+export const REGULATION_FINE_MIN_DAY = 20;
+export const TAX_REBATE_MIN_DAY = 30;
 
 interface WorldEventBuild {
   effects: Effect[];
@@ -47,6 +59,10 @@ function broadcastProgrammes(state: GameState): number[] {
     if (programme.broadcastCount > 0) ids.push(programme.id);
   }
   return ids;
+}
+
+function aliveStations(state: GameState): Station[] {
+  return state.stations.filter((station) => station.alive);
 }
 
 export const WORLD_EVENT_DEFS: readonly WorldEventDef[] = [
@@ -142,10 +158,130 @@ export const WORLD_EVENT_DEFS: readonly WorldEventDef[] = [
     weight: 8,
     durationDays: 0,
     build: (state) => ({
-      effects: state.stations
-        .filter((station) => station.alive)
-        .map((station) => ({ kind: 'adjustReputation' as const, stationId: station.id, delta: AWARD_REPUTATION_DELTA })),
+      effects: aliveStations(state).map((station) => ({
+        kind: 'adjustReputation' as const,
+        stationId: station.id,
+        delta: AWARD_REPUTATION_DELTA,
+      })),
       params: {},
+    }),
+  },
+  {
+    id: 'regulationFine',
+    weight: 6,
+    durationDays: 0,
+    minDay: REGULATION_FINE_MIN_DAY,
+    build: (state) => ({
+      effects: aliveStations(state).map((station) => ({
+        kind: 'adjustCash' as const,
+        stationId: station.id,
+        delta: -REGULATION_FINE,
+      })),
+      params: { amount: REGULATION_FINE },
+    }),
+  },
+  {
+    id: 'taxRebate',
+    weight: 5,
+    durationDays: 0,
+    minDay: TAX_REBATE_MIN_DAY,
+    build: (state) => ({
+      effects: aliveStations(state).map((station) => ({
+        kind: 'adjustCash' as const,
+        stationId: station.id,
+        delta: TAX_REBATE_AMOUNT,
+      })),
+      params: { amount: TAX_REBATE_AMOUNT },
+    }),
+  },
+  {
+    id: 'techBreakthrough',
+    weight: 7,
+    durationDays: 0,
+    build: (state) => ({
+      effects: aliveStations(state).map((station) => ({
+        kind: 'adjustCoverage' as const,
+        stationId: station.id,
+        delta: TECH_BREAKTHROUGH_COVERAGE,
+      })),
+      params: {},
+    }),
+  },
+  {
+    id: 'stormDamage',
+    weight: 6,
+    durationDays: 0,
+    build: (state) => {
+      const station = pick(state.rng, aliveStations(state));
+      return {
+        effects: [{ kind: 'adjustCoverage', stationId: station.id, delta: STORM_COVERAGE_DELTA }],
+        params: { stationId: station.id, station: station.name },
+      };
+    },
+  },
+  {
+    id: 'unexpectedHit',
+    weight: 9,
+    durationDays: 0,
+    condition: (state) => broadcastProgrammes(state).length > 0,
+    build: (state) => {
+      const programmeId = pick(state.rng, broadcastProgrammes(state));
+      const programme = state.catalogue[programmeId]!;
+      return {
+        effects: [
+          { kind: 'adjustProgrammePopularity', programmeId, delta: UNEXPECTED_HIT_POPULARITY },
+          { kind: 'modifyGenrePopularity', genre: programme.genre, delta: UNEXPECTED_HIT_GENRE_DELTA },
+        ],
+        params: { programmeId, title: programme.title, genre: programme.genre },
+      };
+    },
+  },
+  {
+    id: 'starDeparture',
+    weight: 9,
+    durationDays: 0,
+    condition: (state) => broadcastProgrammes(state).length > 0,
+    build: (state) => {
+      const programmeId = pick(state.rng, broadcastProgrammes(state));
+      const programme = state.catalogue[programmeId]!;
+      const effects: Effect[] = [
+        { kind: 'adjustProgrammePopularity', programmeId, delta: STAR_DEPARTURE_POPULARITY },
+      ];
+      // The station whose flat licence holds the show loses face with it.
+      if (programme.heldBy !== null) {
+        effects.push({ kind: 'adjustReputation', stationId: programme.heldBy, delta: STAR_DEPARTURE_REPUTATION });
+      }
+      return {
+        effects,
+        params: { programmeId, title: programme.title },
+      };
+    },
+  },
+  {
+    id: 'productionBlunder',
+    weight: 7,
+    durationDays: 0,
+    condition: (state) => state.productions.length > 0,
+    build: (state) => {
+      const production = pick(state.rng, state.productions);
+      const station = state.stations[production.stationId];
+      return {
+        effects: [{ kind: 'adjustCash', stationId: production.stationId, delta: -PRODUCTION_BLUNDER_COST }],
+        params: {
+          stationId: production.stationId,
+          station: station?.name ?? `#${production.stationId}`,
+          amount: PRODUCTION_BLUNDER_COST,
+        },
+      };
+    },
+  },
+  {
+    id: 'sportsCraze',
+    weight: 5,
+    durationDays: 0,
+    build: () => ({
+      effects: [{ kind: 'modifyGenrePopularity', genre: 'sports', delta: SPORTS_CRAZE_DELTA }],
+      params: { genre: 'sports' },
     }),
   },
 ];

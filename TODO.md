@@ -27,8 +27,15 @@
   rivals-screen topic badges with de/en strings; 14 tests (`tests/news-depth.test.ts`), all suites
   green incl. 7/7 balance (see PROGRESS.md / TEST_RESULTS.md 2026-12-09 news-depth increment,
   GAMEPLAY_MECHANICS.md §13).
+- [x] World-event expansion (MASTER_SPEC §16, first batch): 8 new defs (regulationFine/taxRebate
+  cash ±, techBreakthrough/stormDamage coverage ±, unexpectedHit/starDeparture programme
+  popularity + holder reputation, productionBlunder rework costs, sportsCraze genre popularity),
+  new `adjustCash` (unclamped) and `adjustCoverage` (0.25–10 clamp) effect kinds, news topics +
+  de/en strings; 16 defs total, 13 new tests (`tests/world-events-expansion.test.ts`), all suites
+  green incl. 7/7 balance unmodified (see PROGRESS.md / TEST_RESULTS.md 2026-12-09
+  world-event expansion increment, GAMEPLAY_MECHANICS.md §11).
 - [ ] Historical progression (year-by-year genre/meta shifts); further world-event defs toward
-  MASTER_SPEC §16's 100+.
+  MASTER_SPEC §16's 100+ (16/100+ landed 2026-12-09).
 - [ ] Original pixel art assets and animation (Phaser only if clearly useful).
 - [x] Localization plumbing (German default, English secondary), runtime language switch (done in Milestone 5; i18n date bugs fixed in Milestone 7).
 - [ ] Mobile/offline device testing pass; performance tuning for low-end iPhones.

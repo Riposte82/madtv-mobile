@@ -176,7 +176,9 @@ export type Effect =
   | { kind: 'applyFatigue'; programmeId: number; delta?: number }
   | { kind: 'emitNews'; key: string; params: Record<string, string | number> }
   | { kind: 'adjustProgrammePopularity'; programmeId: number; delta: number }
-  | { kind: 'adjustReputation'; stationId: number; delta: number };
+  | { kind: 'adjustReputation'; stationId: number; delta: number }
+  | { kind: 'adjustCash'; stationId: number; delta: number }
+  | { kind: 'adjustCoverage'; stationId: number; delta: number };
 
 export type GameEvent =
   | { type: 'broadcastCompleted'; stationId: number; programmeId: number; day: number; viewers: number; share: number }

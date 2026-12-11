@@ -351,14 +351,52 @@
 - `npm run test` → 21 files, 148 tests passed, ≈ 19.8 s, exit 0 (incl. 7/7 balance in-suite)
 - `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 22.1 s, exit 0
 
+## Dynamic world-event expansion (implemented, verified)
+- Eight new world-event defs in `src/engine/worldEvents.ts` (16 total), each moving real
+  simulation variables — no notification-only events (MASTER_SPEC §16):
+  - `regulationFine` (from day 20): every alive station pays 1 500 €; `taxRebate` (from day 30):
+    every alive station receives 1 000 €.
+  - `techBreakthrough`: +0.25 coverage on every alive station; `stormDamage`: −0.2 coverage on
+    one randomly picked alive station.
+  - `unexpectedHit` (needs an aired programme): +20 popularity and +6 genre popularity;
+    `starDeparture` (needs an aired programme): −18 popularity and −2 reputation for the
+    station holding its flat licence (`heldBy`).
+  - `productionBlunder` (only while a production runs): producing station pays 1 200 €.
+  - `sportsCraze`: +10 popularity for the sports genre.
+- `src/engine/types.ts` — two new `Effect` kinds: `adjustCash` and `adjustCoverage`.
+  `src/engine/events.ts` — `applyEffect` handles both: cash is deliberately unclamped (a fine can
+  push a station into the red; the day's bankruptcy check decides), coverage is clamped to a
+  0.25–10 band (`COVERAGE_MIN`/`COVERAGE_MAX`, a survival floor below `stormDamage`).
+- Coverage deltas are scaled to the small-multiplier reality (start 1, ~2 when fully expanded),
+  so ±0.2/0.25 is a 17–25% reach swing in `audience.ts`.
+- `src/engine/news.ts` — topic mapping for all eight new keys (`finance`/`production`/`world`).
+- UI: eight new `news.*` strings in `src/ui/i18n/de.ts` and `en.ts` with {amount}/{station}/
+  {title}/{genre} placeholders. The instant defs carry no market modifier, so they do not
+  appear on the ads screen "Marktlage" card by design.
+- New `tests/world-events-expansion.test.ts` — 13 tests: cash effects incl. minDay gating and
+  red-cash push, coverage effects incl. single-station pick and the 0.25 floor, popularity
+  effects incl. condition gating and `heldBy` reputation, production-blunder gating, same-seed
+  determinism of the storm pick, and `topicForKey` coverage for all new keys.
+- Existing `tests/world-events.test.ts` needed no changes (news keys derived from
+  `WORLD_EVENT_DEFS`); all 13 still pass. Balance harness passed all 7 §10 targets unmodified
+  (no expectation weakening). System documented in GAMEPLAY_MECHANICS.md §11.
+
+## Verified commands (this increment)
+- `npm run typecheck` → exit 0
+- `npm run build` → exit 0 (65 modules, 224.37 kB JS, 70.76 kB gzip)
+- `npm run test` → 22 files, 161 tests passed, ≈ 18.0 s, exit 0 (incl. 7/7 balance in-suite,
+  balance run 17158 ms)
+- `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 22.2 s, exit 0
+
 ## Known gaps
 - Production is a vertical slice only: no sequels/spin-offs, no marketing
   push, no production-failure consequences (full MASTER_SPEC §11 vision open).
 - Specialists/builders still run operationally cash-negative and survive on
   starting-cash drawdown; `AD_BASE_CPM` / staff cost remain global economy levers for a future
   package (the airtime lever was measured and rejected 2026-12-09).
-- Historical progression (year-by-year genre/meta shifts) and further world-event defs still open;
-  expansion covers channels + transmitter mast, but not multi-station buys or satellite coverage.
+- Historical progression (year-by-year genre/meta shifts) still open; world events cover 16 of
+  MASTER_SPEC §16's 100+ event defs. Expansion covers channels + transmitter mast, but not
+  multi-station buys or satellite coverage.
 - e2e runs on desktop Chromium with a mobile viewport; real iOS Safari/WebKit device testing
   still outstanding.
 - No pixel art/animation yet; DOM UI only.
@@ -367,7 +405,7 @@
 1. §11 production depth: sequels/spin-offs, marketing pushes, failure consequences (rival
    production landed 2026-12-09).
 2. Historical progression (year-by-year genre/meta shifts); further world-event defs toward
-   MASTER_SPEC §16's 100+ (news feed depth landed 2026-12-09).
+   MASTER_SPEC §16's 100+ (news feed depth landed 2026-12-09; first eight-def expansion 2026-12-09).
 3. Further expansion levers (multi-station, satellite) per MASTER_SPEC §14.
 4. Pixel-art building view and animations (Phaser or DOM).
 5. Real-device iPhone PWA testing (offline add-to-home-screen flow).
