@@ -1,4 +1,6 @@
 import { SAVE_VERSION } from './config';
+import { yearForDay } from './clock';
+import { eraForYear } from './history';
 import { topicForKey } from './news';
 import type { GameState, SaveDocument } from './types';
 import { WORLD_EVENT_MIN_GAP_DAYS } from './worldEvents';
@@ -76,6 +78,14 @@ export function decodeSave(doc: SaveDocument): GameState {
   // productions as non-sequels.
   for (const entry of state.productions) {
     if (entry.parentId === undefined) entry.parentId = null;
+  }
+  // Saves from before the historical-progression feature lack the era state;
+  // derive it from the saved day so legacy saves resume in the right era.
+  if (typeof state.lastHistoryYear !== 'number') {
+    state.lastHistoryYear = yearForDay(state.day);
+  }
+  if (typeof state.currentEraId !== 'string') {
+    state.currentEraId = eraForYear(yearForDay(state.day)).id;
   }
   // Saves from before the news-topic feature lack item.topic; derive it so the
   // UI never has to handle missing topics for migrated saves.

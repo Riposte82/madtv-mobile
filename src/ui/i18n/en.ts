@@ -204,6 +204,11 @@ export const en: Record<string, string> = {
   'news.rivalChannel': '{station} put another channel on air.',
   'news.rivalTower': '{station} expanded its transmitter mast.',
   'news.rivalLoan': '{station} took a loan of €{amount}.',
+  'news.yearTrends': 'Year in review {year}: {topGenre} gains ({topDelta}), {bottomGenre} slips ({bottomDelta}).',
+  'news.eraDigital': 'The year 2000 dawns: digital TV and satellite reshape the market – new genres boom.',
+  'news.eraStreaming': 'The streaming age arrives: online advertising and new formats take over.',
+  'news.eraFragmented': 'The market fragments: subscriptions and on-demand split the audience.',
+  'news.eraSpeculative': 'AI-assisted, personalised TV world: the schedule adapts to every viewer.',
 
   'topic.contracts': 'Contracts',
   'topic.market': 'Market',

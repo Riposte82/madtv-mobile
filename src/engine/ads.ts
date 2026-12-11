@@ -1,6 +1,7 @@
 import { AD_BASE_CPM, AD_CATEGORIES, AD_DAYPART_MULTIPLIERS, CONTRACT_OFFER_INTERVAL_DAYS, CONTRACT_VISIBLE_SLOTS, GENRE_AFFINITY, SEGMENTS } from './config';
 import { nextFloat, nextInt, nextRange, pick } from './rng';
 import { ADVERTISER_NAMES } from './names';
+import { eraAdFactorFor } from './history';
 import type { AudienceSegmentResult, Contract, GameState, Genre, SegmentId } from './types';
 import { adFactorFor } from './worldEvents';
 
@@ -60,7 +61,8 @@ export function generateOffer(state: GameState): Contract {
   const perBroadcastValue = (ref / 1000) * AD_BASE_CPM * AD_DAYPART_MULTIPLIERS.daytime;
   // Active world events (ad boom/slump/recession) scale what advertisers pay;
   // the penalty derives from amount below and scales with it automatically.
-  const marketFactor = adFactorFor(state);
+  // The current historical era (MASTER_SPEC §15) shifts the market level.
+  const marketFactor = adFactorFor(state) * eraAdFactorFor(state);
   const amount = Math.round(
     (lumpSum ? perBroadcastValue * requiredBroadcasts * LUMP_SUM_BONUS : perBroadcastValue) * marketFactor,
   );

@@ -419,23 +419,67 @@
 - `npm run build` → exit 0 (65 modules, 229.07 kB JS, 71.83 kB gzip)
 - `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 22.1 s, exit 0
 
+## Historical progression (MASTER_SPEC §15 — implemented, verified)
+- New `src/engine/history.ts` — era timeline from 1991 with five eras
+  (analog1990 → digital2000 → streaming2010 → fragmented2020 → speculative2030),
+  each with genre deltas, a coverage bump and an ad-market factor (1.0/1.05/0.95/
+  0.9/0.95). `eraForYear()`, `eraAdFactorFor()`, deterministic `genreJitter()`
+  (hash of seed+year+genre index via Math.imul, NOT the state RNG stream) and
+  `advanceHistory()`.
+- `src/engine/sim.ts` — `advanceHistory(state)` in `resolveDay` between genre
+  drift and production completion; `createGame` initialises `lastHistoryYear`
+  and `currentEraId`.
+- Yearly shift: every new year applies a ±3 (`YEARLY_JITTER`) genre-popularity
+  jitter and emits a `yearTrends` news item (top/bottom genre + delta). Exactly
+  once per year via `lastHistoryYear`; a save that jumped years applies only the
+  latest year plus the current era milestone (catch-up guard, no replay).
+- Era milestones: era genre deltas + coverage bump for every alive station and a
+  de/en era news item; `generateOffer` in `src/engine/ads.ts` multiplies the
+  market factor by `eraAdFactorFor(state)` (derived, not persisted — no save
+  migration for the factor).
+- Types/save: `GameState.lastHistoryYear` + `currentEraId` (required fields,
+  only `createGame` builds full GameState literals); `decodeSave` backfills both
+  (SAVE_VERSION stays 1, same precedent as `nextLoanId`/`towerLevel`).
+- News/i18n: `yearTrends` → `market` topic, four era keys → `world` in
+  `topicForKey`; five new `news.*` strings in de.ts/en.ts.
+- New `tests/history.test.ts` — 12 tests: era boundaries, ad factor per era,
+  new-game init, jitter band + determinism (25 seeds × 1992–2035 × all genres),
+  annual shift once (RNG state untouched), same-seed determinism, catch-up
+  guard, 2000-era milestone (coverage +0.1, scifi delta = era +6 + exact
+  expected jitter), no era news in the analog era, 1991→1992 advance
+  integration, save backfill, new-key topic mapping. First run had 3 test-side
+  day-arithmetic bugs fixed in the test file only — no engine changes.
+- Balance verified without tuning: all 7 §10 targets pass unmodified (only the
+  ±3 yearly jitter at day 366 falls inside the 400-day window; era milestones
+  start day 3286). Documented in GAMEPLAY_MECHANICS.md §14.
+
+## Verified commands (this increment)
+- `npm run typecheck` → exit 0
+- `npm run test` → 24 files, 184 tests passed, ≈ 20.5 s, exit 0 (incl. 7/7 balance
+  in-suite, balance run 18841 ms; history 12/12)
+- `npm run test:balance` → 7/7 passed, ≈ 18.8 s, exit 0
+- `npm run build` → exit 0 (66 modules, 232.16 kB JS, 72.93 kB gzip)
+- `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 22.2 s, exit 0
+
 ## Known gaps
 - Production depth is player-side only: rivals get no sequels or marketing pushes yet, and
   MASTER_SPEC §11's spin-off variety remains open.
 - Specialists/builders still run operationally cash-negative and survive on
   starting-cash drawdown; `AD_BASE_CPM` / staff cost remain global economy levers for a future
   package (the airtime lever was measured and rejected 2026-12-09).
-- Historical progression (year-by-year genre/meta shifts) still open; world events cover 16 of
-  MASTER_SPEC §16's 100+ event defs. Expansion covers channels + transmitter mast, but not
-  multi-station buys or satellite coverage.
+- Historical progression landed for the default timeline, but MASTER_SPEC §15's optional
+  classic mode (permanent 1990s lock) and an era display in the UI are still open; world
+  events cover 16 of MASTER_SPEC §16's 100+ event defs. Expansion covers channels +
+  transmitter mast, but not multi-station buys or satellite coverage.
 - e2e runs on desktop Chromium with a mobile viewport; real iOS Safari/WebKit device testing
   still outstanding.
 - No pixel art/animation yet; DOM UI only.
 
 ## Next
-1. Historical progression (year-by-year genre/meta shifts); further world-event defs toward
-   MASTER_SPEC §16's 100+ (news feed depth landed 2026-12-09; first eight-def expansion 2026-12-09).
+1. Further world-event defs toward MASTER_SPEC §16's 100+ (historical progression landed
+   2026-12-09; news feed depth 2026-12-09; first eight-def expansion 2026-12-09).
 2. Rival-side production depth (sequels/marketing pushes for AI stations) per MASTER_SPEC §11.
-3. Further expansion levers (multi-station, satellite) per MASTER_SPEC §14.
-4. Pixel-art building view and animations (Phaser or DOM).
-5. Real-device iPhone PWA testing (offline add-to-home-screen flow).
+3. Classic mode (permanent 1990s option) and era display in the UI per MASTER_SPEC §15.
+4. Further expansion levers (multi-station, satellite) per MASTER_SPEC §14.
+5. Pixel-art building view and animations (Phaser or DOM).
+6. Real-device iPhone PWA testing (offline add-to-home-screen flow).

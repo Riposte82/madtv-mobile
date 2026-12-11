@@ -35,8 +35,16 @@
   de/en strings; 16 defs total, 13 new tests (`tests/world-events-expansion.test.ts`), all suites
   green incl. 7/7 balance unmodified (see PROGRESS.md / TEST_RESULTS.md 2026-12-09
   world-event expansion increment, GAMEPLAY_MECHANICS.md §11).
-- [ ] Historical progression (year-by-year genre/meta shifts); further world-event defs toward
-  MASTER_SPEC §16's 100+ (16/100+ landed 2026-12-09).
+- [x] Historical progression (MASTER_SPEC §15): era timeline from 1991 (analog1990 →
+  digital2000 → streaming2010 → fragmented2020 → speculative2030) with per-era genre
+  deltas, coverage bumps and derived ad-market factors; deterministic ±3 yearly genre
+  jitter (hash-based, RNG stream untouched) with `yearTrends` news; exactly-once per year
+  with catch-up guard for year-jumping saves; `decodeSave` backfill of `lastHistoryYear`/
+  `currentEraId` (SAVE_VERSION stays 1); de/en era strings; 12 tests
+  (`tests/history.test.ts`), all suites green incl. 7/7 balance unmodified (see
+  PROGRESS.md / TEST_RESULTS.md 2026-12-09 history increment, GAMEPLAY_MECHANICS.md §14).
+- [ ] §15 follow-ups: classic mode (permanent 1990s option) and era display in the UI.
+- [ ] Further world-event defs toward MASTER_SPEC §16's 100+ (16/100+ landed 2026-12-09).
 - [ ] Original pixel art assets and animation (Phaser only if clearly useful).
 - [x] Localization plumbing (German default, English secondary), runtime language switch (done in Milestone 5; i18n date bugs fixed in Milestone 7).
 - [ ] Mobile/offline device testing pass; performance tuning for low-end iPhones.

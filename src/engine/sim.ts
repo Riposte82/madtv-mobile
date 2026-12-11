@@ -19,6 +19,7 @@ import {
   TOTAL_POPULATION,
 } from './config';
 import { announce, emit, FATIGUE_DECAY_PER_DAY } from './events';
+import { advanceHistory, eraForYear } from './history';
 import {
   addLedgerEntry,
   chargeDailyCosts,
@@ -114,6 +115,8 @@ export function createGame(seedText: string): GameState {
     nextWorldEventDay: WORLD_EVENT_FIRST_DAY,
     productions: [],
     nextProductionId: 1,
+    lastHistoryYear: yearForDay(START_DAY),
+    currentEraId: eraForYear(yearForDay(START_DAY)).id,
     commandLog: [],
   };
 }
@@ -275,8 +278,9 @@ function normalizedMarketShare(
 
 // Full day resolution in a fixed, deterministic order:
 // broadcasts -> costs/loans -> contract deadlines -> deadline warnings ->
-// licence expiry -> fatigue decay -> genre drift -> production completion ->
-// world events -> offer refresh -> rival turns -> report -> bankruptcy.
+// licence expiry -> fatigue decay -> genre drift -> history shift ->
+// production completion -> world events -> offer refresh -> rival turns ->
+// report -> bankruptcy.
 export function resolveDay(state: GameState): void {
   const report: DayReport = { day: state.day, viewers: 0, marketShare: 0, adRevenue: 0, costs: 0, profit: 0, cash: 0 };
   const viewersByStation: number[][] = state.stations.map(() => new Array<number>(DAYPARTS.length).fill(0));
@@ -297,6 +301,7 @@ export function resolveDay(state: GameState): void {
   }
   decayFatigue(state);
   driftGenrePopularity(state);
+  advanceHistory(state);
   completeProductions(state);
   rollWorldEvents(state);
   refreshOffers(state);

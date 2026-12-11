@@ -203,6 +203,11 @@ export const de: Record<string, string> = {
   'news.rivalChannel': '{station} nimmt einen weiteren Kanal auf Sendung.',
   'news.rivalTower': '{station} baut den Sendemast aus.',
   'news.rivalLoan': '{station} nimmt einen Kredit über {amount} € auf.',
+  'news.yearTrends': 'Jahresrückblick {year}: {topGenre} legt zu ({topDelta}), {bottomGenre} verliert ({bottomDelta}).',
+  'news.eraDigital': 'Das Jahr 2000 beginnt: Digital-TV und Satellit verändern den Markt – neue Genres boomen.',
+  'news.eraStreaming': 'Das Streaming-Zeitalter bricht an: Online-Werbung und neue Formate dominieren.',
+  'news.eraFragmented': 'Der Markt fragmentiert: Subscription und On-Demand teilen das Publikum.',
+  'news.eraSpeculative': 'KI-gestützte, personalisierte TV-Welt: Das Programm passt sich jedem Zuschauer an.',
 
   'topic.contracts': 'Verträge',
   'topic.market': 'Markt',

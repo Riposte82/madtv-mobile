@@ -316,5 +316,39 @@ permanent assets that never enter the licensing market:
   via `topicForKey()` for pre-topic saves and defaults a missing feed to `[]`
   (SAVE_VERSION stays 1). `announce()` appends dated topic news without a bus
   event. 14 tests in `tests/news-depth.test.ts`.
-- **Not yet implemented:** historical year-by-year progression and the 100+ world
-  event defs (MASTER_SPEC §16).
+- **Not yet implemented:** the 100+ world event defs (MASTER_SPEC §16; 16 landed).
+
+## 14. Historical progression (MASTER_SPEC §15)
+
+The game runs on a scripted era timeline starting 1991 (`START_YEAR`). `src/engine/`
+`history.ts` drives both the yearly meta shift and the era milestones.
+
+- **Eras** (`ERAS`): `analog1990` (1991), `digital2000` (2000), `streaming2010`
+  (2010), `fragmented2020` (2020), `speculative2030` (2030). Each era carries
+  genre deltas, a coverage delta and an ad-market factor:
+  | Era | Ad factor | Genre deltas | Coverage |
+  |---|---|---|---|
+  | analog1990 | 1.00 | – | – |
+  | digital2000 | 1.05 | scifi +6, game +4, soap −4 | +0.1 |
+  | streaming2010 | 0.95 | talk +5, comedy +3, drama −3 | +0.1 |
+  | fragmented2020 | 0.90 | documentary +4, horror +3, kids −3 | +0.05 |
+  | speculative2030 | 0.95 | scifi +8, game +5, music −2 | +0.05 |
+- **Yearly genre jitter:** every new year nudges each genre popularity by a
+  deterministic ±3 (`YEARLY_JITTER`) via a hash of seed + year + genre index
+  (`genreJitter`, Math.imul mixing) — not the state RNG stream, so offer and
+  production draw orders are unchanged. A `yearTrends` news item reports the
+  strongest gaining and losing genre for the year.
+- **Era milestones:** when `eraForYear()` changes, the era's genre deltas and
+  coverage bump apply once to every alive station, an era news item fires, and
+  the ad-market factor (`eraAdFactorFor`) multiplies offer amounts in
+  `generateOffer` on top of world-event ad factors. The factor is derived, not
+  persisted, so no save migration is needed for it.
+- **Engine order:** `advanceHistory(state)` runs in `resolveDay` between genre
+  drift and production completion. `lastHistoryYear` guards exactly-once per
+  year and gives a catch-up guard: a save that jumped years applies only the
+  latest year's shift and the current era's milestone (no replay per skipped
+  year).
+- **Persistence:** `GameState.lastHistoryYear` and `currentEraId`; `decodeSave`
+  backfills both for legacy saves (SAVE_VERSION stays 1).
+- **Deferred:** the optional classic mode (permanent 1990s lock) from MASTER_SPEC
+  §15 and an era display in the UI. 12 tests in `tests/history.test.ts`.

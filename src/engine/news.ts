@@ -10,6 +10,7 @@ const NEWS_TOPIC_BY_KEY: Record<string, NewsTopic> = {
   licenceExpired: 'market',
   genreBoom: 'market',
   genreBust: 'market',
+  yearTrends: 'market',
   adBoom: 'market',
   adSlump: 'market',
   recession: 'market',
@@ -33,6 +34,10 @@ const NEWS_TOPIC_BY_KEY: Record<string, NewsTopic> = {
   rivalTower: 'rivals',
   rivalLoan: 'finance',
   productionResult: 'production',
+  eraDigital: 'world',
+  eraStreaming: 'world',
+  eraFragmented: 'world',
+  eraSpeculative: 'world',
 };
 
 export function topicForKey(key: string): NewsTopic {

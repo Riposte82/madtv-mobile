@@ -605,3 +605,44 @@ commit 4069d02. No test expectations were changed.
 - `npm run build` → exit 0 (65 modules, 229.07 kB JS, 71.83 kB gzip)
 - `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 22.1 s, exit 0
 - iPhone device tests remain pending (no device evidence yet).
+
+## 2026-12-09 (later): historical progression (MASTER_SPEC §15)
+- New `src/engine/history.ts`: five-era timeline from 1991 (analog1990 → digital2000 →
+  streaming2010 → fragmented2020 → speculative2030); per-era genre deltas, coverage bump
+  and ad-market factor (1.0/1.05/0.95/0.9/0.95); `eraForYear()`, `eraAdFactorFor()`,
+  hash-based deterministic `genreJitter()` (Math.imul mixing of seed+year+genre index,
+  not the state RNG stream) and `advanceHistory()`.
+- `src/engine/sim.ts`: `advanceHistory(state)` runs in `resolveDay` between genre drift
+  and production completion; `createGame` initialises `lastHistoryYear`/`currentEraId`.
+  Yearly shift = ±3 genre jitter + `yearTrends` news; era change = genre deltas + coverage
+  bump on all alive stations + era news; `lastHistoryYear` enforces exactly-once and the
+  catch-up guard (year-jumping saves apply only the latest year + current era milestone).
+- `src/engine/ads.ts`: `generateOffer` market factor now multiplied by `eraAdFactorFor`
+  (derived, not persisted — no save migration for the factor).
+- Types/save: `GameState.lastHistoryYear` + `currentEraId`; `decodeSave` backfills both
+  (SAVE_VERSION stays 1). `news.ts`: `yearTrends` → `market`, four era keys → `world`;
+  five de/en `news.*` strings added.
+- New `tests/history.test.ts` — 12 tests: era boundaries (1991/1999/2000/2009/2010/2020/
+  2030/2045), per-era ad factor, new-game init, jitter band + determinism over 25 seeds ×
+  1992–2035 × all 17 genres, annual shift exactly once (rng.state untouched, one
+  yearTrends, second call no-op), same-seed determinism, catch-up guard (1991 → 2005 in
+  one step), 2000-era milestone (coverage +0.1 all stations, scifi delta = +6 + exact
+  expected jitter), no era news inside the analog era, 366-day `advance` integration
+  (state.day 367, one 1992 yearTrends), decodeSave backfill, new-key topic mapping.
+- First run: 3 failures, all test-side day-arithmetic bugs
+  (`START_YEAR * DAYS_PER_YEAR + 1` is day 726736, not day 366) and one wrong
+  era-milestone expectation that ignored the year's jitter; fixed in the test file only
+  (day = `DAYS_PER_YEAR + 1`; scifi expected as `scifiBefore + 6 + genreJitter(seed,
+  2000, scifiIndex)` with toBeCloseTo). No engine changes.
+- Balance harness passed all 7 §10 targets unmodified (in-suite balance run 18841 ms;
+  only the day-366 yearly jitter falls inside the 400-day window, era milestones start
+  day 3286). Documented in GAMEPLAY_MECHANICS.md §14; PROGRESS.md and TODO.md updated.
+
+### Commands and results
+- `npm run typecheck` → exit 0
+- `npm run test` → 24 files, 184 tests passed, ≈ 20.5 s, exit 0 (incl. 7/7 balance in-suite;
+  history 12/12)
+- `npm run test:balance` → 7/7 passed, ≈ 18.8 s, exit 0
+- `npm run build` → exit 0 (66 modules, 232.16 kB JS, 72.93 kB gzip)
+- `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 22.2 s, exit 0
+- iPhone device tests remain pending (no device evidence yet).

@@ -261,6 +261,11 @@ export interface GameState {
   nextWorldEventDay: number;
   productions: ActiveProduction[];
   nextProductionId: number;
+  // Historical progression (MASTER_SPEC §15): last year whose genre shift has
+  // been applied, and the current era id. Required on new games; decodeSave
+  // backfills both for older saves.
+  lastHistoryYear: number;
+  currentEraId: string;
   commandLog: string[];
 }
 
