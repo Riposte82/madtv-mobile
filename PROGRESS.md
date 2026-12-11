@@ -606,6 +606,30 @@ global chrome. No markup, engine or save-format changes.
 - **NOT visually accepted** — vision is unavailable here; the captures must be
   reviewed by Simon together with the tower v2 and schedule captures.
 
+## 2026-12-12 increment: tower employee animation enrichment
+- `src/ui/tower/TowerView.tsx`: shared palette-parameterised `EmployeeSprite`
+  (crisp rects: hair/face/blinking eye/shirt/arm/two leg groups); the walking
+  employee uses it and gains a `tower-char-walking` class during the
+  `walkIn`/`walkOut` phases; new receptionist NPC colleague in the lobby
+  (`data-testid="tower-npc"`, behind the reception desk, 370 ms idle offset so
+  her bob/blink desynchronise from the player employee).
+- `src/ui/styles.css`: hard-stop CSS walk cycle (`emp-step-l`/`emp-step-r`/
+  `emp-arm-swing`, 0.44 s ≈ one stride per 450 ms walk segment) scoped to
+  `.tower-char-walking`; idle eye blink (`emp-blink`, 3.4 s) on
+  `.tower-emp-eye`; `prefers-reduced-motion` disables all of the new
+  animations. No new timers — the existing phase state machine drives the
+  class; `towerModel.ts`, engine, simulation and save format untouched, all
+  e2e hooks preserved.
+- `e2e/tower-animation.spec.ts` (new, 2 tests): lobby NPC + idle-blink style
+  + capture; walk-cycle activation/animation-name/return-to-idle + capture
+  (`artifacts/visual/tower-npc-lobby.png`, `tower-walk-cycle.png`).
+- Verified: typecheck 0, 26 files / 206 unit tests exit 0 (19.15 s), build 0
+  (69 modules, 247.43 kB JS, 77.57 kB gzip, 12.28 kB CSS), e2e 21/21 passed
+  (4 app + 5 building + 6 retro + 4 schedule + 2 tower-animation), 41.6 s,
+  exit 0.
+- **NOT visually accepted** — vision is unavailable here; the captures must be
+  reviewed by Simon together with the tower v2, schedule and retro captures.
+
 ## Known gaps
 - Production depth is now player- and rival-side; MASTER_SPEC §11's spin-off variety and
   other sequel styles (spin-offs, remakes) remain open.
@@ -624,8 +648,9 @@ global chrome. No markup, engine or save-format changes.
   no screen is on the old cool palette any more. None of the three has passed visual
   acceptance: vision is unavailable here, so the comparison against the private DOS
   reference screenshots and the fresh captures in `artifacts/visual/` (tower +
-  schedule + retro) is pending Simon's human review. Richer sprites/animation
-  (walk cycles, multiple employees) and a pixel-font pass remain open.
+  schedule + retro) is pending Simon's human review. The tower employee
+  animation was enriched on 2026-12-12 (walk cycle, idle blink, lobby
+  receptionist NPC); a pixel-font pass remains open.
 
 ## Next
 1. Further world-event defs toward MASTER_SPEC §16's 100+ (historical progression landed

@@ -869,3 +869,51 @@ untouched; no markup changes.
   retro-desktop.png) and remain pending Simon's manual review — together with
   the tower v2 and schedule captures. This package must not be marked
   visually accepted until then.
+
+## 2026-12-12 increment: tower employee animation enrichment
+SVG/CSS-only pass on the building screen: a shared rect-based `EmployeeSprite`
+component (palette-parameterised), a hard-stop CSS walk cycle (leg/arm frames
+at 0.44 s, activated by the existing `walkIn`/`walkOut` phases), an idle eye
+blink on top of the existing bob, and a receptionist NPC colleague in the
+lobby. `towerModel.ts`, the engine, the simulation and the save format are
+untouched; all existing `data-testid`/`data-phase`/`data-level` hooks are
+preserved.
+
+### Changes
+- `src/ui/tower/TowerView.tsx`:
+  - New `EmployeePalette` + `EMPLOYEE_PALETTE` (player employee) /
+    `NPC_PALETTE` (receptionist) and a shared `EmployeeSprite` component
+    (hair/face/eye/shirt/arm/two leg groups as crisp rects).
+  - Walking employee now uses the shared sprite and gains the
+    `tower-char-walking` class while `phase` is `walkIn`/`walkOut`.
+  - Lobby gains a receptionist NPC (`data-testid="tower-npc"`) behind the
+    reception desk, idle with a 370 ms animation offset so her bob/blink are
+    desynchronised from the main employee.
+- `src/ui/styles.css`:
+  - Walk-cycle keyframes `emp-step-l`/`emp-step-r`/`emp-arm-swing`
+    (hard-stop 0–49 % / 50–100 % keyframes keep the pixel steps crisp),
+    scoped to `.tower-char-walking`.
+  - Idle variation `emp-blink` (3.4 s period) on `.tower-emp-eye`.
+  - `prefers-reduced-motion` block extended: `.tower-emp-eye` and the three
+    `.tower-char-walking .tower-emp-*` selectors added to `animation: none`.
+- `e2e/tower-animation.spec.ts` (new, 2 tests): lobby NPC presence + idle
+  blink computed style + capture; walk-cycle assertions (idle → walking class
+  during the studio journey, `animation-name: emp-step-l` on the leg via
+  polling, back to idle afterwards) + capture.
+
+### Commands and results
+- `npm run typecheck` → exit 0
+- `npm run test` → 26 files, 206 tests passed, exit 0 (19.15 s) — towerModel
+  unchanged, so no unit-test changes were needed
+- `npm run build` → exit 0 (69 modules, 247.43 kB JS / 77.57 kB gzip,
+  12.28 kB CSS / 3.16 kB gzip, 1.46 s)
+- `npm run test:e2e -- --workers=1` → 21/21 passed (4 app + 5 building +
+  6 retro-screens + 4 schedule + 2 tower-animation specs), 41.6 s, exit 0
+
+### Visual acceptance: NOT granted
+- Vision is unavailable in this environment, so the animation could not be
+  compared against the private 1991 DOS reference screenshots. Comparison
+  captures exist in gitignored `artifacts/visual/` (tower-npc-lobby.png,
+  tower-walk-cycle.png) and remain pending Simon's manual review — together
+  with the tower v2, schedule and retro captures. This package must not be
+  marked visually accepted until then.

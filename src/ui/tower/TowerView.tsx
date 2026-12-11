@@ -55,6 +55,77 @@ const LIFT_CAR = '#e8a52e';
 const LIFT_CAR_TOP = '#ffd35e';
 const DOOR_FRAME = '#c9a227';
 
+interface EmployeePalette {
+  hair: string;
+  shirt: string;
+  shirtDark: string;
+  pants: string;
+}
+
+const EMPLOYEE_PALETTE: EmployeePalette = {
+  hair: '#5a3a1e',
+  shirt: '#d94f3d',
+  shirtDark: '#b23a2b',
+  pants: '#2b3a55',
+};
+
+const NPC_PALETTE: EmployeePalette = {
+  hair: '#241d15',
+  shirt: '#3f6fb5',
+  shirtDark: '#2e5488',
+  pants: '#3a3f4a',
+};
+
+// Rect-based pixel employee. walking=true activates the CSS leg/arm walk
+// cycle; idle employees only bob and blink. idleOffsetMs desynchronises the
+// idle animations between employees.
+function EmployeeSprite({
+  palette,
+  walking,
+  idleOffsetMs = 0,
+}: {
+  palette: EmployeePalette;
+  walking: boolean;
+  idleOffsetMs?: number;
+}) {
+  const idleDelay = idleOffsetMs > 0 ? { animationDelay: `${idleOffsetMs}ms` } : undefined;
+  return (
+    <g className={walking ? 'tower-employee tower-employee-walking' : 'tower-employee'}>
+      <g className="tower-char-bob" style={idleDelay}>
+        <rect x={-3} y={-CHAR_H} width={6} height={3} fill={palette.hair} />
+        <rect x={-3} y={-CHAR_H + 3} width={6} height={4} fill="#f0c8a0" />
+        <rect
+          className="tower-emp-eye"
+          x={1}
+          y={-CHAR_H + 4}
+          width={1}
+          height={1}
+          fill="#2b2333"
+          style={idleDelay}
+        />
+        <rect x={-4} y={-CHAR_H + 7} width={8} height={6} fill={palette.shirt} />
+        <rect x={-4} y={-CHAR_H + 8} width={1} height={4} fill={palette.shirtDark} />
+        <rect
+          className="tower-emp-arm"
+          x={3}
+          y={-CHAR_H + 8}
+          width={1}
+          height={4}
+          fill={palette.shirtDark}
+        />
+        <g className="tower-emp-leg-l">
+          <rect x={-4} y={-CHAR_H + 13} width={3} height={4} fill={palette.pants} />
+          <rect x={-4} y={-1} width={3} height={1} fill="#14161c" />
+        </g>
+        <g className="tower-emp-leg-r">
+          <rect x={1} y={-CHAR_H + 13} width={3} height={4} fill={palette.pants} />
+          <rect x={1} y={-1} width={3} height={1} fill="#14161c" />
+        </g>
+      </g>
+    </g>
+  );
+}
+
 interface CharState {
   level: number;
   x: number;
@@ -137,6 +208,7 @@ export function TowerView({ selectedId, onSelect }: TowerViewProps) {
   const carY = carTop(char.level);
   const charY = char.inLift ? carTop(char.level) + CAR_H - CHAR_H - 1 : floorTop(char.level) + FLOOR_H - 3;
   const moveDuration = phase === 'ride' ? rideMs : phase === 'idle' ? 0 : WALK_STEP_MS;
+  const isWalking = phase === 'walkIn' || phase === 'walkOut';
 
   const mastFloor: TowerFloor = {
     id: MAST_FLOOR_ID,
@@ -190,6 +262,10 @@ export function TowerView({ selectedId, onSelect }: TowerViewProps) {
         <rect x={BLD_X} y={y} width={BLD_W} height={FLOOR_H - 3} fill={wall} />
         {floor.kind === 'lobby' && (
           <>
+            {/* Receptionist colleague; the desk overlaps her lower half */}
+            <g data-testid="tower-npc" transform={`translate(45, ${slabY})`} aria-hidden="true">
+              <EmployeeSprite palette={NPC_PALETTE} walking={false} idleOffsetMs={370} />
+            </g>
             {/* Reception desk with monitor */}
             <rect x={28} y={slabY - 10} width={24} height={10} fill={WOOD} />
             <rect x={28} y={slabY - 10} width={24} height={2} fill="#a8763e" />
@@ -437,7 +513,7 @@ export function TowerView({ selectedId, onSelect }: TowerViewProps) {
         data-testid="tower-char"
         data-phase={phase}
         data-level={char.level}
-        className="tower-char"
+        className={isWalking ? 'tower-char tower-char-walking' : 'tower-char'}
         style={{
           transform: `translate(${char.x}px, ${charY}px)`,
           transitionDuration: `${moveDuration}ms`,
@@ -445,17 +521,7 @@ export function TowerView({ selectedId, onSelect }: TowerViewProps) {
         pointerEvents="none"
       >
         <g transform={`scale(${char.facing},1)`}>
-          <g className="tower-char-bob">
-            <rect x={-3} y={-CHAR_H} width={6} height={3} fill="#5a3a1e" />
-            <rect x={-3} y={-CHAR_H + 3} width={6} height={4} fill="#f0c8a0" />
-            <rect x={1} y={-CHAR_H + 4} width={1} height={1} fill="#2b2333" />
-            <rect x={-4} y={-CHAR_H + 7} width={8} height={6} fill="#d94f3d" />
-            <rect x={-4} y={-CHAR_H + 8} width={1} height={4} fill="#b23a2b" />
-            <rect x={-4} y={-CHAR_H + 13} width={3} height={4} fill="#2b3a55" />
-            <rect x={1} y={-CHAR_H + 13} width={3} height={4} fill="#2b3a55" />
-            <rect x={-4} y={-1} width={3} height={1} fill="#14161c" />
-            <rect x={1} y={-1} width={3} height={1} fill="#14161c" />
-          </g>
+          <EmployeeSprite palette={EMPLOYEE_PALETTE} walking={isWalking} />
         </g>
       </g>
 

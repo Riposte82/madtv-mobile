@@ -60,6 +60,13 @@
   320 px overflow). Verified: typecheck 0, 206/206 unit, build 0, e2e 19/19.
   **NOT visually accepted** — vision unavailable; captures in gitignored
   `artifacts/visual/retro-*.png` pending Simon's manual review.
+- [x] Tower employee animation enrichment (2026-12-12): shared
+  `EmployeeSprite` component, CSS walk cycle on the walkIn/walkOut phases,
+  idle eye blink, lobby receptionist NPC colleague; reduced-motion support;
+  new `e2e/tower-animation.spec.ts` (2 tests). Verified: typecheck 0, 206/206
+  unit, build 0, e2e 21/21. **NOT visually accepted** — captures in gitignored
+  `artifacts/visual/tower-npc-lobby.png` / `tower-walk-cycle.png` pending
+  Simon's manual review.
 - [ ] Update PROGRESS.md / TODO.md / TEST_RESULTS.md and commit each verified increment.
 
 ## Later milestones
