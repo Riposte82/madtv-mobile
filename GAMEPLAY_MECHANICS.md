@@ -228,7 +228,7 @@ changes audience, fatigue, popularity, reputation and the ad market:
   determinism test and by the balance harness, which passed all 7 §10 targets with events active —
   no weight tuning was needed).
 
-## 12. Original production (vertical slice, MASTER_SPEC §11)
+## 12. Original production (MASTER_SPEC §11)
 
 Stations can produce their own titles in-house (`src/engine/production.ts`); produced titles are
 permanent assets that never enter the licensing market:
@@ -253,8 +253,9 @@ permanent assets that never enter the licensing market:
   duration; an active job shows the remaining days. de/en strings for everything, including the
   `error.productionInProgress` toast.
 - **Save compatibility:** `productions` and `nextProductionId` persist; `decodeSave` backfills
-  them for pre-production saves (SAVE_VERSION stays 1). 8 tests in `tests/production.test.ts`;
-  the balance policy never issues `startProduction`, so balance targets are unaffected.
+  them for pre-production saves (SAVE_VERSION stays 1), and also backfills `parentId: null` for
+  pre-sequel productions. 8 tests in `tests/production.test.ts`; the balance policy never issues
+  `startProduction`, so balance targets are unaffected.
 - **Rival production** (`rivalProduces` in `src/engine/rivals.ts`): rivals invest spare cash into
   original titles under the same rules as the player. Each rival starts a job only on the 21-day
   cycle (`PRODUCTION_CYCLE_DAYS`, `state.day % 21 === 0`), never while it already has a running
@@ -266,8 +267,31 @@ permanent assets that never enter the licensing market:
   specialists, otherwise the highest-popularity genre (deterministic first-wins). Starting a job
   spends no RNG; only completion draws quality/popularity via the shared `completeProductions`.
   Verified by 8 tests in `tests/rival-production.test.ts` and the untouched balance targets.
-- **Not yet implemented** (full §11 vision): sequels/spin-offs, marketing
-  pushes, production-failure consequences.
+- **Marketing pushes** (`marketingPush` in `src/engine/production.ts`): for 25 000 €
+  (`MARKETING_PUSH_COST`) a station can boost one of its own in-house titles by +8 popularity
+  (`MARKETING_PUSH_POPULARITY_DELTA`, clamped 0–100). Only `heldBy === station.id && inHouse === true`
+  titles qualify (`notInHouse` otherwise); an `insufficientFunds` guard applies. The engine emits a
+  `marketingPush` bus event that becomes a `production`-topic news item, and the cost lands in the
+  ledger. Building screen shows a per-title Marketing button with the cost.
+- **Sequels** (`startSequel`): for 100 000 € (`SEQUEL_COST`) a hit title can get a follow-up.
+  Guards: `notInHouse` (own in-house productions only), `notHit` (quality ≥ 80 required), the usual
+  `productionInProgress` and `insufficientFunds` checks. The job always runs as the mid tier, the
+  genre is inherited from the parent, and `parentId` records the lineage. At completion the quality
+  mean is the parent's quality + 6 (`SEQUEL_QUALITY_BONUS`) and the popularity floor is the parent's
+  popularity, so a sequel of a strong hit trends strong. Titles continue the parent's numbered
+  chain (`Kette` → `Kette 2` → `Kette 3`, never `Kette 2 2`), and sequels are themselves `inHouse`.
+- **Failure consequences:** a completed production with quality ≤ 25 (`PRODUCTION_FLOP_QUALITY`)
+  is a flop: the station loses 2 reputation and the feed gets a `productionFlop` news item
+  (hit/flop thresholds live in `src/engine/events.ts` next to the +3 hit reputation).
+- **UI:** building screen "Eigene Eigenproduktionen" card lists the player's in-house titles with
+  genre/quality/popularity and per-title Marketing and Sequel buttons (disabled with hint text when
+  unaffordable, not a hit, or already running). Static de/en strings incl. `error.notInHouse` and
+  `error.notHit` (no placeholders — command toasts render without params).
+- **Tests:** 11 tests in `tests/production-depth.test.ts` — marketing push (cost/ledger/popularity/
+  news, notInHouse + insufficientFunds guards at command level), sequels (guard matrix, cost,
+  tier/genre/parentId inheritance, busy guard, numbered completion, chain continuation), flop
+  consequences (quality 25 vs 26 boundary), parentId save round-trip incl. legacy backfill, and
+  same-seed determinism.
 
 ## 13. News feed (typed topics, deadline warnings, rival headlines)
 

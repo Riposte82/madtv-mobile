@@ -560,3 +560,48 @@ commit 4069d02. No test expectations were changed.
 - `npm run test` → 22 files, 161 tests passed, ≈ 18.0 s, exit 0 (incl. 7/7 balance in-suite)
 - `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 22.2 s, exit 0
 - iPhone device tests remain pending (no device evidence yet).
+
+## 2026-12-09 (later): §11 production depth (marketing pushes, sequels, flop consequences)
+- Engine (`src/engine/production.ts`, `sim.ts`, `events.ts`, `catalog.ts`), player-side only:
+  - **Marketing pushes:** `marketingPush` command — 25 000 € (`MARKETING_PUSH_COST`), +8
+    popularity (`MARKETING_PUSH_POPULARITY_DELTA`, clamped 0–100) on one own in-house title
+    (`heldBy === station.id && inHouse === true`); `notInHouse`/`insufficientFunds` guards;
+    `marketingPush` bus event → `production`-topic news; ledger entry.
+  - **Sequels:** `startSequel` — 100 000 € (`SEQUEL_COST`), requires own in-house hit
+    (quality ≥ 80; `notHit`), mid tier, genre inherited from parent, `parentId` lineage; at
+    completion quality mean = parent quality + 6 (`SEQUEL_QUALITY_BONUS`) and popularity floor =
+    parent popularity; the new title is `inHouse` and continues the parent's numbered chain.
+  - **Flop consequences:** completed production with quality ≤ 25 (`PRODUCTION_FLOP_QUALITY`)
+    costs the station 2 reputation and emits a `productionFlop` news item; hit path unchanged
+    (≥ 80 → +3 reputation).
+- Engine bug fix: `sequelTitle` in `src/engine/catalog.ts` used to stack suffixes on numbered
+  parents (`Kette 2` → `Kette 2 2`); it now parses the trailing number and continues the chain
+  (`Kette 2` → `Kette 3`). Found by the new chain-continuation test, fixed in the engine rather
+  than weakening the expectation.
+- Save: `decodeSave` backfills `parentId: null` for pre-sequel productions (SAVE_VERSION stays 1).
+- Types/config: `Programme.inHouse?`, `ActiveProduction.parentId?`, `marketingPush` event,
+  `startSequel`/`marketingPush` commands, `notInHouse`/`notHit` errors, four new config
+  constants; `news.ts` topic mapping for `marketingPush`/`productionFlop`.
+- UI: building screen "Eigene Eigenproduktionen" card — per-title genre/quality/popularity plus
+  Marketing and Sequel buttons with disabled-state hints; new de/en strings incl. static
+  `error.notInHouse`/`error.notHit` (App.tsx renders command-error toasts without params).
+- New `tests/production-depth.test.ts` — 11 tests: marketing push cost/ledger/popularity/news,
+  guard matrix at both helper and command level; sequel guards, cost, tier/genre/parentId
+  inheritance, busy guard, numbered completion (`Grosser Wurf 2`), chain continuation
+  (`Kette` → `Kette 2` → `Kette 3`, seed-robust via forced quality); flop 25 vs 26 boundary with
+  reputation and news; parentId save round-trip incl. legacy backfill; same-seed snapshot
+  determinism.
+- Two test-side iterations (no engine impact): TS18046 on `legacy.state.productions` (unknown
+  type — fixed with an explicit cast) and a chain test that first failed because the seeded sequel
+  roll missed the 80 hit threshold (fixed by forcing `sequel.quality = PRODUCTION_HIT_QUALITY`);
+  the chain failure then exposed the genuine sequelTitle engine bug above.
+- Balance harness passed all 7 §10 targets unmodified (in-suite balance run 18867 ms).
+  Documented in GAMEPLAY_MECHANICS.md §12; PROGRESS.md and TODO.md updated.
+
+### Commands and results
+- `npm run typecheck` → first run exit 1 (test-file TS18046 above); after fix exit 0
+- `npm run test` → 23 files, 172 tests passed, ≈ 20.0 s, exit 0 (incl. 7/7 balance in-suite;
+  production-depth 11/11)
+- `npm run build` → exit 0 (65 modules, 229.07 kB JS, 71.83 kB gzip)
+- `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 22.1 s, exit 0
+- iPhone device tests remain pending (no device evidence yet).

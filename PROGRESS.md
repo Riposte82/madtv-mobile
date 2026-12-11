@@ -388,9 +388,40 @@
   balance run 17158 ms)
 - `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 22.2 s, exit 0
 
+## Production depth (implemented, verified)
+- MASTER_SPEC §11 depth for in-house productions (`src/engine/production.ts`), player-side only:
+  - **Marketing pushes:** 25 000 € (`MARKETING_PUSH_COST`) boosts one own in-house title by
+    +8 popularity (`MARKETING_PUSH_POPULARITY_DELTA`); `marketingPush` bus event → `production`-topic
+    news; `notInHouse` and `insufficientFunds` guards.
+  - **Sequels:** `startSequel` for 100 000 € (`SEQUEL_COST`), requires an own in-house hit
+    (quality ≥ 80, `notHit` guard), runs as the mid tier, inherits genre, records `parentId`.
+    Completion quality mean = parent quality + 6 (`SEQUEL_QUALITY_BONUS`), popularity floor =
+    parent popularity; numbered chain titles continue instead of stacking (`Kette 2` → `Kette 3`;
+    fixed a sequelTitle bug that produced `Kette 2 2`).
+  - **Flop consequences:** quality ≤ 25 (`PRODUCTION_FLOP_QUALITY`) costs the station 2 reputation
+    and emits a `productionFlop` news item; hit threshold stays at 80 with +3 reputation.
+- Types/config: `Programme.inHouse?`, `ActiveProduction.parentId?`, `marketingPush` event,
+  `startSequel`/`marketingPush` commands, `notInHouse`/`notHit` errors. In-house detection is
+  `heldBy === station.id && inHouse === true` (set only by `produceProgramme`).
+- Save: `decodeSave` backfills `parentId: null` for pre-sequel productions (SAVE_VERSION stays 1).
+- UI: building screen "Eigene Eigenproduktionen" card — per-title genre/quality/popularity plus
+  Marketing and Sequel buttons with disabled-state hints; new de/en strings incl. static
+  `error.notInHouse`/`error.notHit` (command toasts render without params).
+- New `tests/production-depth.test.ts` — 11 tests: marketing push (incl. command-level guards),
+  sequel guard matrix + completion + chain continuation, flop 25/26 boundary, parentId round-trip
+  with legacy backfill, same-seed determinism. Balance harness passed all 7 §10 targets unmodified.
+- Documented in GAMEPLAY_MECHANICS.md §12.
+
+## Verified commands (this increment)
+- `npm run typecheck` → exit 0
+- `npm run test` → 23 files, 172 tests passed, ≈ 20.0 s, exit 0 (incl. 7/7 balance in-suite,
+  balance run 18867 ms; production-depth 11/11)
+- `npm run build` → exit 0 (65 modules, 229.07 kB JS, 71.83 kB gzip)
+- `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 22.1 s, exit 0
+
 ## Known gaps
-- Production is a vertical slice only: no sequels/spin-offs, no marketing
-  push, no production-failure consequences (full MASTER_SPEC §11 vision open).
+- Production depth is player-side only: rivals get no sequels or marketing pushes yet, and
+  MASTER_SPEC §11's spin-off variety remains open.
 - Specialists/builders still run operationally cash-negative and survive on
   starting-cash drawdown; `AD_BASE_CPM` / staff cost remain global economy levers for a future
   package (the airtime lever was measured and rejected 2026-12-09).
@@ -402,10 +433,9 @@
 - No pixel art/animation yet; DOM UI only.
 
 ## Next
-1. §11 production depth: sequels/spin-offs, marketing pushes, failure consequences (rival
-   production landed 2026-12-09).
-2. Historical progression (year-by-year genre/meta shifts); further world-event defs toward
+1. Historical progression (year-by-year genre/meta shifts); further world-event defs toward
    MASTER_SPEC §16's 100+ (news feed depth landed 2026-12-09; first eight-def expansion 2026-12-09).
+2. Rival-side production depth (sequels/marketing pushes for AI stations) per MASTER_SPEC §11.
 3. Further expansion levers (multi-station, satellite) per MASTER_SPEC §14.
 4. Pixel-art building view and animations (Phaser or DOM).
 5. Real-device iPhone PWA testing (offline add-to-home-screen flow).

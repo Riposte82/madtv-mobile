@@ -81,6 +81,9 @@ export interface Programme {
   broadcastCount: number;
   fatigue: number;
   heldBy: number | null;
+  // Marks titles made in an own studio (MASTER_SPEC §11). Optional so saves
+  // and market programmes from before the flag stay decodable unchanged.
+  inHouse?: boolean;
 }
 
 export interface Contract {
@@ -169,6 +172,9 @@ export interface ActiveProduction {
   startedDay: number;
   // Inclusive: the title is produced during the resolution of this day.
   endsDay: number;
+  // Set for sequels (MASTER_SPEC §11): id of the hit parent title whose
+  // audience and setup the production reuses. Optional for pre-sequel saves.
+  parentId?: number | null;
 }
 
 export type Effect =
@@ -189,7 +195,8 @@ export type GameEvent =
   | { type: 'dayResolved'; day: number }
   | { type: 'stationBankrupt'; stationId: number; day: number }
   | { type: 'worldEvent'; defId: string; day: number; params: Record<string, string | number> }
-  | { type: 'productionCompleted'; stationId: number; programmeId: number; day: number };
+  | { type: 'productionCompleted'; stationId: number; programmeId: number; day: number }
+  | { type: 'marketingPush'; stationId: number; programmeId: number; day: number };
 
 export interface BusEvent {
   event: GameEvent;
@@ -272,7 +279,9 @@ export type Command =
   | { type: 'takeLoan'; amount: number }
   | { type: 'buyChannel' }
   | { type: 'upgradeTransmission' }
-  | { type: 'startProduction'; tier: ProductionTier; genre: Genre };
+  | { type: 'startProduction'; tier: ProductionTier; genre: Genre }
+  | { type: 'startSequel'; programmeId: number }
+  | { type: 'marketingPush'; programmeId: number };
 
 export type CommandError =
   | 'gameOver'
@@ -289,7 +298,9 @@ export type CommandError =
   | 'loanLimitReached'
   | 'channelLimitReached'
   | 'towerLimitReached'
-  | 'productionInProgress';
+  | 'productionInProgress'
+  | 'notInHouse'
+  | 'notHit';
 
 export type CommandResult =
   | { ok: true; events: BusEvent[] }

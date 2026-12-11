@@ -72,6 +72,11 @@ export function decodeSave(doc: SaveDocument): GameState {
   if (typeof state.nextProductionId !== 'number') {
     state.nextProductionId = state.productions.reduce((max, entry) => Math.max(max, entry.id), 0) + 1;
   }
+  // Saves from before the sequel feature lack parentId; treat legacy
+  // productions as non-sequels.
+  for (const entry of state.productions) {
+    if (entry.parentId === undefined) entry.parentId = null;
+  }
   // Saves from before the news-topic feature lack item.topic; derive it so the
   // UI never has to handle missing topics for migrated saves.
   if (!Array.isArray(state.news)) state.news = [];

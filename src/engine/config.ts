@@ -67,6 +67,14 @@ export const PRODUCTION_TIERS: Record<ProductionTier, ProductionTierConfig> = {
 
 export const PRODUCTION_TIER_IDS: readonly ProductionTier[] = ['low', 'mid', 'high'];
 
+// Production depth (MASTER_SPEC §11): marketing pushes boost the popularity of
+// an in-house title for cash; a hit (quality >= PRODUCTION_HIT_QUALITY) unlocks
+// a discounted sequel that reuses the parent's audience and studio setup.
+export const MARKETING_PUSH_COST = 25_000;
+export const MARKETING_PUSH_POPULARITY_DELTA = 8;
+export const SEQUEL_COST = 100_000;
+export const SEQUEL_QUALITY_BONUS = 6;
+
 export const CONTRACT_OFFER_MIN_DAY = 3;
 export const CONTRACT_OFFER_INTERVAL_DAYS = 4;
 // 4 slots: rival diagnostics showed pool-thin days (fewer offers than the

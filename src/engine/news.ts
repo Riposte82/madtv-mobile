@@ -24,6 +24,8 @@ const NEWS_TOPIC_BY_KEY: Record<string, NewsTopic> = {
   regulationFine: 'finance',
   taxRebate: 'finance',
   productionBlunder: 'production',
+  marketingPush: 'production',
+  productionFlop: 'production',
   stationBankrupt: 'rivals',
   rivalLicence: 'rivals',
   rivalContract: 'rivals',

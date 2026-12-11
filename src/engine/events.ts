@@ -1,3 +1,4 @@
+import { MARKETING_PUSH_POPULARITY_DELTA } from './config';
 import { topicForKey } from './news';
 import type { BusEvent, Effect, GameEvent, GameState } from './types';
 
@@ -16,9 +17,13 @@ const COVERAGE_MIN = 0.25;
 const COVERAGE_MAX = 10;
 // Popular genres get slightly less popular when overexposed; kept declarative via effects.
 const GENRE_POP_OVERUSE_DELTA = -0.4;
-// A hit in-house production (MASTER_SPEC §11) lifts the station's reputation.
-const PRODUCTION_HIT_QUALITY = 80;
+// A hit in-house production (MASTER_SPEC §11) lifts the station's reputation and
+// unlocks a sequel; a flop costs reputation, which feeds directly back into
+// audience reference values, ad-offer thresholds and bankruptcy valuation.
+export const PRODUCTION_HIT_QUALITY = 80;
 const PRODUCTION_HIT_REPUTATION = 3;
+export const PRODUCTION_FLOP_QUALITY = 25;
+const PRODUCTION_FLOP_REPUTATION = -2;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
@@ -89,7 +94,41 @@ export function deriveEffects(state: GameState, event: GameEvent): Effect[] {
         });
         if (programme.quality >= PRODUCTION_HIT_QUALITY) {
           effects.push({ kind: 'adjustReputation', stationId: event.stationId, delta: PRODUCTION_HIT_REPUTATION });
+        } else if (programme.quality <= PRODUCTION_FLOP_QUALITY) {
+          effects.push({
+            kind: 'emitNews',
+            key: 'productionFlop',
+            params: {
+              title: programme.title,
+              quality: programme.quality,
+              station: station?.name ?? `#${event.stationId}`,
+              day: event.day,
+            },
+          });
+          effects.push({ kind: 'adjustReputation', stationId: event.stationId, delta: PRODUCTION_FLOP_REPUTATION });
         }
+      }
+      break;
+    }
+    case 'marketingPush': {
+      const programme = state.catalogue[event.programmeId];
+      const station = state.stations[event.stationId];
+      if (programme) {
+        effects.push({
+          kind: 'emitNews',
+          key: 'marketingPush',
+          params: {
+            title: programme.title,
+            station: station?.name ?? `#${event.stationId}`,
+            delta: MARKETING_PUSH_POPULARITY_DELTA,
+            day: event.day,
+          },
+        });
+        effects.push({
+          kind: 'adjustProgrammePopularity',
+          programmeId: event.programmeId,
+          delta: MARKETING_PUSH_POPULARITY_DELTA,
+        });
       }
       break;
     }

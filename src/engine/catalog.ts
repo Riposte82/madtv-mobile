@@ -159,9 +159,27 @@ export function generateProgramme(box: RngBox, id: number, currentYear: number, 
   };
 }
 
+// Sequels (MASTER_SPEC §11) number off the parent title: "Titel 2", "Titel 3", …
+// A parent that is itself a numbered sequel continues the chain ("Kette 2" ->
+// "Kette 3") instead of stacking suffixes.
+function sequelTitle(baseTitle: string, used: Set<string>): string | null {
+  const numbered = /^(.+?) (\d+)$/.exec(baseTitle);
+  const stem = numbered?.[1] ?? baseTitle;
+  const start = numbered ? Number(numbered[2]) + 1 : 2;
+  for (let suffix = start; suffix < 100; suffix += 1) {
+    const candidate = `${stem} ${suffix}`;
+    if (!used.has(candidate)) {
+      used.add(candidate);
+      return candidate;
+    }
+  }
+  return null;
+}
+
 // In-house productions (MASTER_SPEC §11): the studio controls genre and budget,
 // so the outcome is driven by the tier's quality/popularity distribution plus the
-// genre's structural bias — no market licence roll.
+// genre's structural bias — no market licence roll. When baseTitle is set the job
+// is a sequel of a hit title and takes the next free numbered suffix of it.
 export function produceProgramme(
   box: RngBox,
   genre: Genre,
@@ -172,14 +190,16 @@ export function produceProgramme(
   qualityMean: number,
   qualitySigma: number,
   popularityMean: number,
+  baseTitle: string | null = null,
 ): Programme {
   const profile = GENRE_PROFILE[genre];
   const quality = clampInt(gaussian(box, qualityMean + profile.qualityBias, qualitySigma), 5, 98);
   const popularity = clampInt(gaussian(box, popularityMean, 18), 0, 100);
   const durationMin = Math.max(10, profile.durationMin + nextRange(box, -5, 5));
+  const sequel = baseTitle !== null ? sequelTitle(baseTitle, used) : null;
   return {
     id,
-    title: uniqueTitle(box, used, true),
+    title: sequel ?? uniqueTitle(box, used, true),
     genre,
     productionYear: currentYear,
     country: 'DE',
@@ -196,6 +216,7 @@ export function produceProgramme(
     broadcastCount: 0,
     fatigue: 0,
     heldBy,
+    inHouse: true,
   };
 }
 

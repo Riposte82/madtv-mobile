@@ -31,7 +31,7 @@ import {
 } from './finance';
 import { RIVAL_NAMES, STATION_NAMES } from './names';
 import { acquireLicence, acquisitionCost, canBroadcastLicence, checkExpiries, isMarketOffer, perBroadcastFee } from './licensing';
-import { completeProductions, startProduction } from './production';
+import { completeProductions, marketingPush, startProduction, startSequel } from './production';
 import { runRivalTurn } from './rivals';
 import { rollWorldEvents, WORLD_EVENT_FIRST_DAY } from './worldEvents';
 import { blockAt, blocksInSchedule, canPlaceAt, cellsForDuration, clearProgramme, clearRange, liveCellsPerDay, placeProgramme, resizeSchedule } from './schedule';
@@ -411,6 +411,22 @@ export function applyCommand(state: GameState, command: Command): CommandResult 
     }
     case 'startProduction': {
       const result = startProduction(state, player, command.tier, command.genre);
+      if (!result.ok) return fail(result.reason);
+      logCommand(state, command);
+      return { ok: true, events: [] };
+    }
+    case 'startSequel': {
+      const programme = state.catalogue[command.programmeId];
+      if (!programme) return fail('unknownProgramme');
+      const result = startSequel(state, player, programme);
+      if (!result.ok) return fail(result.reason);
+      logCommand(state, command);
+      return { ok: true, events: [] };
+    }
+    case 'marketingPush': {
+      const programme = state.catalogue[command.programmeId];
+      if (!programme) return fail('unknownProgramme');
+      const result = marketingPush(state, player, programme);
       if (!result.ok) return fail(result.reason);
       logCommand(state, command);
       return { ok: true, events: [] };

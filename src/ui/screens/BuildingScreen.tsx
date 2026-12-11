@@ -5,12 +5,16 @@ import {
   BUILDING_UPGRADE_BASE_COST,
   COVERAGE_PER_TOWER_LEVEL,
   GENRES,
+  MARKETING_PUSH_COST,
+  MARKETING_PUSH_POPULARITY_DELTA,
   MAX_CHANNELS,
   MAX_TOWER_LEVEL,
   PRODUCTION_TIERS,
   PRODUCTION_TIER_IDS,
+  SEQUEL_COST,
   TRANSMITTER_COST_PER_LEVEL,
 } from '../../engine/config';
+import { PRODUCTION_HIT_QUALITY } from '../../engine/events';
 import { dailyCostsFor, transmissionUpgradeCostFor } from '../../engine/finance';
 import { liveCellsPerDay } from '../../engine/schedule';
 import type { Genre } from '../../engine/types';
@@ -147,6 +151,60 @@ export function BuildingScreen() {
                   );
                 })}
               </div>
+            </>
+          );
+        })()}
+      </div>
+
+      <h2 className="section-title">{t('building.ownedProductions')}</h2>
+      <div className="card">
+        {(() => {
+          const owned = state.catalogue.filter(
+            (programme) => programme.heldBy === player.id && programme.inHouse === true,
+          );
+          if (owned.length === 0) {
+            return (
+              <p className="empty" style={{ margin: 0 }}>
+                {t('building.none')}
+              </p>
+            );
+          }
+          return (
+            <>
+              {owned.map((programme) => {
+                const isHit = programme.quality >= PRODUCTION_HIT_QUALITY;
+                return (
+                  <div key={programme.id} style={{ marginBottom: 12 }}>
+                    <div className="kv">
+                      <span>{programme.title}</span>
+                      <span className="muted">
+                        {genreLabel(t, programme.genre)} · {t('building.quality')} {programme.quality} ·{' '}
+                        {t('building.popularity')} {programme.popularity}
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
+                      <button
+                        type="button"
+                        className="btn"
+                        disabled={player.cash < MARKETING_PUSH_COST}
+                        title={t('building.marketingHint', { delta: MARKETING_PUSH_POPULARITY_DELTA })}
+                        onClick={() => store.dispatch({ type: 'marketingPush', programmeId: programme.id })}
+                      >
+                        {t('building.marketing', { cost: formatMoney(MARKETING_PUSH_COST) })}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn"
+                        disabled={!isHit || player.cash < SEQUEL_COST}
+                        title={t('building.sequelHint', { quality: PRODUCTION_HIT_QUALITY })}
+                        onClick={() => store.dispatch({ type: 'startSequel', programmeId: programme.id })}
+                      >
+                        {t('building.sequel', { cost: formatMoney(SEQUEL_COST) })}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </>
           );
         })()}
