@@ -456,3 +456,33 @@ commit 4069d02. No test expectations were changed.
 - `npm run build` → exit 0 (64 modules, 217.61 kB JS, 68.95 kB gzip)
 - `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 21.9 s, exit 0
 - iPhone device tests remain pending (no device evidence yet).
+
+## 2026-12-09 (later): rival original production (MASTER_SPEC §11/§12)
+- `src/engine/rivals.ts`: new `rivalProduces` policy step in `runRivalTurn`, inserted between
+  `rivalBuilds` and `rivalTakesLoan` (builder channel/tower expansion keeps priority). Rivals
+  start in-house productions on a 21-day cycle (`PRODUCTION_CYCLE_DAYS`, `state.day % 21 === 0`),
+  one job per station, and never while owning `MAX_LICENSES_OWNED` (6) flat titles — produced
+  flat titles count toward the cap, bounding permanent asset growth. Tier = highest passing both
+  style gates: cash ≥ cost × reserve factor AND cash − cost ≥ working floor (aggressor 1.2×/70k,
+  specialist 1.5×/60k, builder 2.0×/50k), so production can never push a rival into loan
+  territory. Genre = specialist niche for specialists, else highest-popularity genre
+  (deterministic first-wins). Starting spends no RNG; completion draws via the shared
+  `completeProductions`, so produced titles are the same permanent in-house flat/open assets as
+  the player's (§12 same-rules). Day-1 rival turns in existing tests never hit the cycle gate.
+- New `tests/rival-production.test.ts` — 8 tests: cycle-day production (tier mid at 250k cash,
+  endsDay, cash deduction, "Eigenproduktion" ledger entry), specialist niche genre, trend genre
+  (`serie` on fresh game), off-cycle skip, working-floor skip without loan at 100k cash,
+  single-job invariant on repeated turns, ownership cap, and completion into a permanent
+  in-house title (flat/open, null expiry, not a market offer, broadcastable by the rival but
+  not the player). All passed on the first run; no engine or constant tuning needed.
+- Balance verified unmodified: all 7 §10 targets pass on all 5 seeds — rivals stay solvent,
+  ≥60% debt-free, positive final cash, loan-days under half the run.
+- Documented in GAMEPLAY_MECHANICS.md §8/§12; PROGRESS.md and TODO.md updated.
+
+### Commands and results
+- `npm run typecheck` → exit 0
+- `npm run test` → 20 files, 134 tests passed, ≈ 20.0 s, exit 0
+- `npm run test:balance` → 7/7 passed, ≈ 20.0 s, exit 0
+- `npm run build` → exit 0 (64 modules, 218.09 kB JS, 69.11 kB gzip)
+- `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 23.4 s, exit 0
+- iPhone device tests remain pending (no device evidence yet).

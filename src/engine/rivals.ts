@@ -9,10 +9,13 @@ import {
   LOAN_MIN,
   MAX_CHANNELS,
   MAX_TOWER_LEVEL,
+  PRODUCTION_TIER_IDS,
+  PRODUCTION_TIERS,
   START_DAY,
 } from './config';
 import { loanCapacity, takeLoan, transmissionUpgradeCostFor } from './finance';
 import { acquireLicence, canBroadcastLicence, isMarketOffer } from './licensing';
+import { startProduction } from './production';
 import {
   blocksInSchedule,
   canPlaceAt,
@@ -28,6 +31,7 @@ import type {
   GameState,
   Genre,
   Programme,
+  ProductionTier,
   RivalStyle,
   Station,
 } from './types';
@@ -67,6 +71,12 @@ const SIGN_POOL_BUFFER = 2;
 const SCHEDULE_ROTATION_DAYS = 12;
 const LOAN_CASH_TRIGGER = 40_000;
 const LOAN_TARGET = 120_000;
+// In-house productions (MASTER_SPEC §11/§12): rivals invest spare cash into
+// original titles on a fixed cycle. The cycle gate, style reserve factor and
+// cash floor keep production a deliberate long-term bet; spending every spare
+// euro on studios would slide rivals into the loan spiral the balance harness
+// (tests/balance) forbids.
+const PRODUCTION_CYCLE_DAYS = 21;
 
 // Fill high-audience dayparts first; late night is only a fallback to reach
 // the minimum airtime requirement.
@@ -294,6 +304,52 @@ function rivalSignsContracts(state: GameState, station: Station): void {
   signBestOffer(state, station, fallback, SIGN_MARGIN);
 }
 
+// Specialists anchor productions on their niche genre; everyone else follows
+// the current market trend (genre popularity). Both are deterministic, so no
+// RNG is spent at start time — the completion draw stays the only roll.
+function productionGenreFor(state: GameState, station: Station): Genre {
+  const niche = nicheGenreFor(station);
+  if (niche) return niche;
+  let best: Genre = GENRES[0] ?? 'serie';
+  let bestPopularity = -1;
+  for (const genre of GENRES) {
+    const popularity = state.genrePopularity[genre] ?? 50;
+    if (popularity > bestPopularity) {
+      bestPopularity = popularity;
+      best = genre;
+    }
+  }
+  return best;
+}
+
+// Highest tier the station can afford while keeping its style reserve and
+// working floor intact; null when even the low tier is out of reach.
+function productionTierFor(station: Station): ProductionTier | null {
+  for (const tier of [...PRODUCTION_TIER_IDS].reverse()) {
+    const config = PRODUCTION_TIERS[tier];
+    if (station.cash < config.cost * reserveFactorFor(station)) continue;
+    if (station.cash - config.cost < cashFloorFor(station)) continue;
+    return tier;
+  }
+  return null;
+}
+
+// Rivals produce original titles like the player (MASTER_SPEC §12: same rules,
+// no cheating). Completed titles become permanent in-house assets via the
+// shared completeProductions path and count toward the ownership cap exactly
+// like acquired flat licences.
+function rivalProduces(state: GameState, station: Station): void {
+  if (state.day % PRODUCTION_CYCLE_DAYS !== 0) return;
+  if (state.productions.some((entry) => entry.stationId === station.id)) return;
+  const owned = state.catalogue.filter(
+    (programme) => programme.heldBy === station.id && programme.licenceType === 'flat',
+  ).length;
+  if (owned >= MAX_LICENSES_OWNED) return;
+  const tier = productionTierFor(station);
+  if (!tier) return;
+  startProduction(state, station, tier, productionGenreFor(state, station));
+}
+
 function rivalBuilds(state: GameState, station: Station): void {
   if (station.style !== 'builder') return;
   if (station.channels < MAX_CHANNELS) {
@@ -369,5 +425,6 @@ export function runRivalTurn(state: GameState, station: Station): void {
   rivalFillsSchedule(state, station);
   rivalSignsContracts(state, station);
   rivalBuilds(state, station);
+  rivalProduces(state, station);
   rivalTakesLoan(state, station);
 }

@@ -137,7 +137,9 @@ and are logged, so balance runs are reproducible. On top of the shared rules, ri
 conservatively (one buy per turn, an ownership cap and per-style cash floors), rotate their whole
 schedule every 12 days so fatigue does not collapse contract forecasts, sign contracts only when
 the engine's own forecast clears a thin margin (`SIGN_MARGIN` 1.05) over an offer's minimum
-viewers, and take small working-capital loans when cash dips below the loan trigger.
+viewers, take small working-capital loans when cash dips below the loan trigger, and invest spare
+cash in original in-house production on a 21-day cycle under the same tier/reserve/floor rules as
+the player (§12).
 
 ## 9. Progression
 
@@ -237,5 +239,16 @@ permanent assets that never enter the licensing market:
 - **Save compatibility:** `productions` and `nextProductionId` persist; `decodeSave` backfills
   them for pre-production saves (SAVE_VERSION stays 1). 8 tests in `tests/production.test.ts`;
   the balance policy never issues `startProduction`, so balance targets are unaffected.
-- **Not yet implemented** (full §11 vision): rival production, sequels/spin-offs, marketing
+- **Rival production** (`rivalProduces` in `src/engine/rivals.ts`): rivals invest spare cash into
+  original titles under the same rules as the player. Each rival starts a job only on the 21-day
+  cycle (`PRODUCTION_CYCLE_DAYS`, `state.day % 21 === 0`), never while it already has a running
+  job, and never once it owns `MAX_LICENSES_OWNED` (6) flat titles — produced flat titles count
+  toward that cap, so production cannot grow permanent assets without bound. The tier is the
+  highest one passing both style gates: cash ≥ cost × the style's reserve factor and cash − cost ≥
+  the style's working floor (aggressor 1.2× / 70k, specialist 1.5× / 60k, builder 2.0× / 50k), so
+  production never pushes a rival into loan territory. Genre is the specialist's niche for
+  specialists, otherwise the highest-popularity genre (deterministic first-wins). Starting a job
+  spends no RNG; only completion draws quality/popularity via the shared `completeProductions`.
+  Verified by 8 tests in `tests/rival-production.test.ts` and the untouched balance targets.
+- **Not yet implemented** (full §11 vision): sequels/spin-offs, marketing
   pushes, production-failure consequences.

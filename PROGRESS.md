@@ -289,19 +289,41 @@
   round trip + legacy backfill, hit news/reputation, determinism, no-op completion). The first
   run caught two test-file bugs (raw-document legacy mutation; high-tier cost vs 250k start
   cash) fixed in the test file only — no engine changes.
-- Rivals do not produce in this package and the balance policy never issues
-  `startProduction`, so all 7 §10 balance targets pass unchanged. System documented in
-  GAMEPLAY_MECHANICS.md §12.
+- The balance policy never issues `startProduction`, so all 7 §10 balance targets pass
+  unchanged. System documented in GAMEPLAY_MECHANICS.md §12.
+
+## Rival original production (MASTER_SPEC §11/§12 — implemented, verified)
+- `src/engine/rivals.ts` — new `rivalProduces` policy step in `runRivalTurn`, placed after
+  `rivalSignsContracts`/`rivalBuilds` (keeps builder expansion priority) and before
+  `rivalTakesLoan`. Deterministic, no RNG spent at start: completion draws via the shared
+  `completeProductions` as before.
+- Policy: starts only on the 21-day cycle (`PRODUCTION_CYCLE_DAYS`, `state.day % 21 === 0`);
+  one job per station; never while owning `MAX_LICENSES_OWNED` (6) flat titles (produced flat
+  titles count toward the cap, bounding permanent asset growth).
+- Tier choice: highest tier passing both style gates — cash ≥ cost × reserve factor and
+  cash − cost ≥ working floor (aggressor 1.2×/70k, specialist 1.5×/60k, builder 2.0×/50k) — so
+  production never pushes a rival into loan territory. Genre: specialist niche for specialists,
+  otherwise the highest-popularity genre (deterministic first-wins; `serie` on a fresh game).
+- Produced titles are the same permanent in-house flat/open assets as the player's (MASTER_SPEC
+  §12: rivals play by the same rules); they become automatic broadcast candidates for their
+  station and carry an "Eigenproduktion" ledger entry.
+- New `tests/rival-production.test.ts` — 8 tests (cycle-day production with tier/cash/ledger
+  checks, specialist niche genre, trend genre, off-cycle skip, working-floor skip without loan,
+  single-job invariant, ownership cap, completion into permanent in-house title with player
+  exclusion). Existing rival tests unaffected (day-1 turns never hit the cycle gate).
+- Balance verified without tuning: all 7 §10 targets pass unmodified (rivals solvent, debt-free
+  and positive final cash) — the reserve/floor gates keep production out of loan territory.
+  Documented in GAMEPLAY_MECHANICS.md §8/§12.
 
 ## Verified commands (this increment)
 - `npm run typecheck` → exit 0
-- `npm run test` → 19 files, 126 tests passed, ≈ 20.7 s, exit 0
-- `npm run test:balance` → 7/7 passed, ≈ 18.6 s, exit 0
-- `npm run build` → exit 0 (64 modules, 217.61 kB JS, 68.95 kB gzip)
-- `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 21.9 s, exit 0
+- `npm run test` → 20 files, 134 tests passed, ≈ 20.0 s, exit 0
+- `npm run test:balance` → 7/7 passed, ≈ 20.0 s, exit 0
+- `npm run build` → exit 0 (64 modules, 218.09 kB JS, 69.11 kB gzip)
+- `npm run test:e2e -- --workers=1` → 4/4 passed, ≈ 23.4 s, exit 0
 
 ## Known gaps
-- Production is a vertical slice only: no rival production, no sequels/spin-offs, no marketing
+- Production is a vertical slice only: no sequels/spin-offs, no marketing
   push, no production-failure consequences (full MASTER_SPEC §11 vision open).
 - Specialists/builders still run operationally cash-negative and survive on
   starting-cash drawdown; `AD_BASE_CPM` / staff cost remain global economy levers for a future
@@ -313,7 +335,8 @@
 - No pixel art/animation yet; DOM UI only.
 
 ## Next
-1. Rival production and §11 depth (sequels/spin-offs, marketing, failure consequences).
+1. §11 production depth: sequels/spin-offs, marketing pushes, failure consequences (rival
+   production landed 2026-12-09).
 2. News feed depth and historical progression; further world-event defs (MASTER_SPEC §16 100+).
 3. Further expansion levers (multi-station, satellite) per MASTER_SPEC §14.
 4. Pixel-art building view and animations (Phaser or DOM).
