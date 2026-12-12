@@ -1129,6 +1129,54 @@ block fulfils, so contract obligations are visible while planning.
 - `npm run build` → exit 0 (74 modules, CSS 16.66 kB, JS 275.65 kB, gzip 84.98 kB)
 - `npm run test:e2e -- --workers=1` → 41/41 passed, 2.3 m, exit 0
 
+## 2026-12-14 increment: world-event expansion batch 6 (MASTER_SPEC §16)
+- `src/engine/worldEvents.ts` — 8 new weighted defs on top of batch 5 (48 → 56
+  of §16's 100+), reusing only existing effect kinds (no engine API or save
+  changes; SAVE_VERSION stays 1):
+  - `royalWedding`: genre `news` gains `ROYAL_WEDDING_DELTA` +8 popularity —
+    a fixed-genre craze alongside genreBoom/comedyWave.
+  - `musicVideoBoom`: genre `music` gains `MUSIC_VIDEO_DELTA` +8 popularity.
+  - `videoRentalFees` (day 45+, needs an aired title with `heldBy` set): every
+    aired licensed hit earns its holder `VIDEO_RENTAL_FEE` 600 €
+    (`adjustCash`), aggregated per station so multi-hit holders receive the
+    total in one effect.
+  - `charityTelethon` (day 50+, needs an alive station with ≥ 50 000 €): each
+    such donor pays `CHARITY_COST` 800 € and gains `CHARITY_REPUTATION` +1 —
+    cash-for-prestige, the positive twin of the fee events.
+  - `taxAudit` (day 60+, needs an alive station below 25 000 €): each strained
+    station pays `TAX_AUDIT_COST` 600 € — pressure on cash-poor stations,
+    opposite gate to charityTelethon.
+  - `sleeperHit`: the least popular aired title gains
+    `SLEEPER_HIT_POPULARITY` +14 popularity — a catch-up mechanic distinct
+    from the random `unexpectedHit`.
+  - `rainFade` (day 50+, needs an alive satellite station): every alive
+    satellite station loses `RAIN_FADE_COVERAGE` 0.08 coverage — deterministic
+    counterpart to the random `uplinkGlitch`.
+  - `holidayAdRush` (day 35+): 4-day modifier `adFactor` × 1.08
+    (`HOLIDAY_RUSH_FACTOR` / `HOLIDAY_RUSH_DAYS`) — a positive ad-market
+    modifier besides the `adWarmUp` precedent.
+- `src/engine/news.ts` — 8 new topic mappings (royalWedding/charityTelethon/
+  rainFade → world, musicVideoBoom/holidayAdRush → market, videoRentalFees/
+  taxAudit → finance, sleeperHit → production).
+- `src/ui/i18n/de.ts` / `en.ts` — 8 new `news.*` strings each, parameter
+  format matching the emitted params (`{amount}`, `{count}`, `{title}`);
+  de/en parity holds.
+- New `tests/world-events-expansion-6.test.ts` — 10 tests: royalWedding
+  news-only lift, musicVideoBoom music-only lift, videoRentalFees heldBy gate
+  + per-holder aggregation (multi-hit holder gets 2 × fee) + unheld exclusion,
+  charityTelethon cash-floor gate (both branches, dead-station exemption,
+  cash + reputation deltas), taxAudit cash-ceiling gate (both branches,
+  alive-only), sleeperHit least-popular targeting, rainFade satellite-only +
+  alive gating (both branches), holidayAdRush modifier/duration/minDay,
+  topic mapping for all 8 new keys.
+
+## Verified commands (this increment)
+- `npm run typecheck` → exit 0
+- `npm run test` → 37 files, 325 tests passed (balance suite 7/7), ≈ 22 s, exit 0
+- `npm run test:balance` → 7/7 passed, ≈ 21 s, exit 0
+- `npm run build` → exit 0 (74 modules, CSS 16.66 kB, JS 279.34 kB, gzip 85.90 kB)
+- `npm run test:e2e -- --workers=1` → 41/41 passed, 2.3 m, exit 0
+
 ## Known gaps
 - Production depth is now player- and rival-side; MASTER_SPEC §11's spin-off variety and
   other sequel styles (spin-offs, remakes) remain open.
@@ -1136,8 +1184,8 @@ block fulfils, so contract obligations are visible while planning.
   starting-cash drawdown; `AD_BASE_CPM` / staff cost remain global economy levers for a future
   package (the airtime lever was measured and rejected 2026-12-09).
 - Historical progression is complete per MASTER_SPEC §15 (era timeline 2026-12-09,
-  era display + classic mode 2026-12-13); world events cover 40 of §16's 100+ event
-  defs (batch 4 landed 2026-12-14). Expansion covers channels, transmitter mast
+  era display + classic mode 2026-12-13); world events cover 56 of §16's 100+ event
+  defs (batch 6 landed 2026-12-14). Expansion covers channels, transmitter mast
   and satellite uplink (2026-12-13); multi-station buys (station takeover) landed
   2026-12-14, closing §14's expansion levers. Ad offers remain bound to the main
   station only.
@@ -1158,8 +1206,8 @@ block fulfils, so contract obligations are visible while planning.
   until Simon's review.
 
 ## Next
-1. Further world-event defs toward MASTER_SPEC §16's 100+ (40 landed: batch 1
-   2026-12-09, batches 2–3 2026-12-13, batch 4 2026-12-14; historical progression
+1. Further world-event defs toward MASTER_SPEC §16's 100+ (56 landed: batch 1
+   2026-12-09, batches 2–3 2026-12-13, batches 4–6 2026-12-14; historical progression
    2026-12-09; era display + classic mode 2026-12-13; news feed depth 2026-12-09).
 2. Visual polish pass after Simon's review of the pending captures (tower v2
    2026-12-09, schedule restyle 2026-12-11, remaining screens + app shell

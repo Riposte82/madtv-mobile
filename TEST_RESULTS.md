@@ -1569,3 +1569,67 @@ engine API expansion, no save migration (SAVE_VERSION stays 1).
   or captures (only engine defs and news-feed strings), and no visual package
   is marked accepted. Real iPhone device testing remains pending hardware
   evidence.
+
+## 2026-12-14 increment: world-event expansion batch 6 (MASTER_SPEC §16)
+
+Eight further world-event defs (48 → 56 of §16's 100+): royalWedding (genre
+news gains 8 popularity), musicVideoBoom (genre music gains 8), videoRentalFees
+(day 45+, every aired licensed hit earns its holder 600 €, aggregated per
+station), charityTelethon (day 50+, each alive station with ≥ 50 000 € pays
+800 € and gains 1 reputation), taxAudit (day 60+, each alive station below
+25 000 € pays 600 €), sleeperHit (the least popular aired title gains 14
+popularity), rainFade (day 50+, every alive satellite station loses 0.08
+coverage) and holidayAdRush (day 35+, 4-day adFactor × 1.08). All reuse the
+existing effect kinds and the `adFactor` market modifier — no engine API
+expansion, no save migration (SAVE_VERSION stays 1).
+
+### Changes
+- `src/engine/worldEvents.ts` — 17 new balance constants and 8 new
+  `WorldEventDef` entries after `comedyWave`. Design notes: charityTelethon and
+  taxAudit are opposite-gated cash events (≥ 50 000 € donor pool vs < 25 000 €
+  strain pool); videoRentalFees aggregates multiple hits per holder into one
+  `adjustCash` effect via a Map; sleeperHit mirrors formatRefresh's
+  lowest-scan targeting but on popularity, giving a deterministic catch-up
+  mechanic distinct from the random unexpectedHit; rainFade is the
+  deterministic satellite counterpart to uplinkGlitch; holidayAdRush follows
+  the adWarmUp precedent as a positive market modifier. No source behaviour
+  changes beyond the new defs.
+- `src/engine/news.ts` — `NEWS_TOPIC_BY_KEY` entries for the 8 new keys
+  (royalWedding, charityTelethon, rainFade → world; musicVideoBoom,
+  holidayAdRush → market; videoRentalFees, taxAudit → finance; sleeperHit →
+  production).
+- `src/ui/i18n/de.ts` / `src/ui/i18n/en.ts` — 8 `news.*` strings each,
+  parameter format matching the emitted params (`{amount}`, `{count}`,
+  `{title}`); de/en parity test green.
+- `tests/world-events-expansion-6.test.ts` (new, 10 tests) — royalWedding
+  news-only lift; musicVideoBoom music-only lift; videoRentalFees heldBy gate +
+  per-holder aggregation (a two-hit holder receives 2 × 600 € in one effect) +
+  unheld exclusion; charityTelethon cash-floor gate (both branches,
+  dead-station exemption, cash + reputation deltas); taxAudit cash-ceiling gate
+  (both branches, alive-only); sleeperHit least-popular targeting with
+  normalised popularity across all aired titles; rainFade satellite-only +
+  alive gating (both branches); holidayAdRush modifier/duration/minDay;
+  `topicForKey` mapping for all 8 new keys. One test-setup bug was caught by
+  the first suite run (unrelated aired free programmes kept default popularity
+  below the targeted value, so sleeperHit correctly picked another title); the
+  test was fixed by normalising popularity — no source or expectation was
+  loosened.
+- No existing test pins `WORLD_EVENT_DEFS.length`, so no prior expectations
+  were touched; balance targets passed unmodified — the new event weights (4–6)
+  and conservative fees stay far below the daily cost base.
+
+### Commands and results
+- `npm run typecheck` → exit 0.
+- `npm run test` → **37 files, 325 tests passed** (balance suite 7/7
+  unmodified), ≈ 22 s, exit 0.
+- `npm run test:balance` → **7/7 passed**, ≈ 21 s, exit 0.
+- `npm run build` → exit 0 (vite 5.4.21, 74 modules, JS 279.34 kB / 85.90 kB
+  gzip).
+- `npm run test:e2e -- --workers=1` → **41/41 passed** (no new e2e tests; the
+  full existing suite re-verified against the changed bundle), 2.3 m, exit 0.
+
+### Visual acceptance: NOT granted
+- Vision is unavailable in this environment; this package adds no new screens
+  or captures (only engine defs and news-feed strings), and no visual package
+  is marked accepted. Real iPhone device testing remains pending hardware
+  evidence.

@@ -96,6 +96,23 @@ export const MARKET_CONFUSION_MIN_DAY = 45;
 export const SYMPATHY_REPUTATION = 1;
 export const SYMPATHY_MIN_DAY = 55;
 export const COMEDY_WAVE_DELTA = 7;
+export const ROYAL_WEDDING_DELTA = 8;
+export const MUSIC_VIDEO_DELTA = 8;
+export const VIDEO_RENTAL_FEE = 600;
+export const VIDEO_RENTAL_MIN_DAY = 45;
+export const CHARITY_COST = 800;
+export const CHARITY_REPUTATION = 1;
+export const CHARITY_CASH_FLOOR = 50_000;
+export const CHARITY_MIN_DAY = 50;
+export const TAX_AUDIT_COST = 600;
+export const TAX_AUDIT_MIN_DAY = 60;
+export const TAX_AUDIT_CASH_CEILING = 25_000;
+export const SLEEPER_HIT_POPULARITY = 14;
+export const RAIN_FADE_COVERAGE = -0.08;
+export const RAIN_FADE_MIN_DAY = 50;
+export const HOLIDAY_RUSH_FACTOR = 1.08;
+export const HOLIDAY_RUSH_DAYS = 4;
+export const HOLIDAY_RUSH_MIN_DAY = 35;
 
 interface WorldEventBuild {
   effects: Effect[];
@@ -940,6 +957,134 @@ export const WORLD_EVENT_DEFS: readonly WorldEventDef[] = [
     build: () => ({
       effects: [{ kind: 'modifyGenrePopularity', genre: 'comedy', delta: COMEDY_WAVE_DELTA }],
       params: { genre: 'comedy' },
+    }),
+  },
+  {
+    id: 'royalWedding',
+    weight: 6,
+    durationDays: 0,
+    build: () => ({
+      effects: [{ kind: 'modifyGenrePopularity', genre: 'news', delta: ROYAL_WEDDING_DELTA }],
+      params: { genre: 'news' },
+    }),
+  },
+  {
+    id: 'musicVideoBoom',
+    weight: 6,
+    durationDays: 0,
+    build: () => ({
+      effects: [{ kind: 'modifyGenrePopularity', genre: 'music', delta: MUSIC_VIDEO_DELTA }],
+      params: { genre: 'music' },
+    }),
+  },
+  {
+    id: 'videoRentalFees',
+    weight: 5,
+    durationDays: 0,
+    minDay: VIDEO_RENTAL_MIN_DAY,
+    condition: (state) =>
+      broadcastProgrammes(state).some((id) => state.catalogue[id]!.heldBy !== null),
+    build: (state) => {
+      // One fee per aired licensed hit, aggregated per holder station.
+      const fees = new Map<number, number>();
+      for (const id of broadcastProgrammes(state)) {
+        const holder = state.catalogue[id]!.heldBy;
+        if (holder === null) continue;
+        fees.set(holder, (fees.get(holder) ?? 0) + VIDEO_RENTAL_FEE);
+      }
+      const effects: Effect[] = [];
+      for (const [stationId, delta] of fees) {
+        effects.push({ kind: 'adjustCash', stationId, delta });
+      }
+      return { effects, params: { amount: VIDEO_RENTAL_FEE, count: fees.size } };
+    },
+  },
+  {
+    id: 'charityTelethon',
+    weight: 5,
+    durationDays: 0,
+    minDay: CHARITY_MIN_DAY,
+    condition: (state) =>
+      aliveStations(state).some((station) => station.cash >= CHARITY_CASH_FLOOR),
+    build: (state) => {
+      const donors = aliveStations(state).filter((station) => station.cash >= CHARITY_CASH_FLOOR);
+      const effects: Effect[] = [];
+      for (const station of donors) {
+        effects.push({ kind: 'adjustCash', stationId: station.id, delta: -CHARITY_COST });
+        effects.push({ kind: 'adjustReputation', stationId: station.id, delta: CHARITY_REPUTATION });
+      }
+      return { effects, params: { amount: CHARITY_COST, count: donors.length } };
+    },
+  },
+  {
+    id: 'taxAudit',
+    weight: 4,
+    durationDays: 0,
+    minDay: TAX_AUDIT_MIN_DAY,
+    condition: (state) =>
+      aliveStations(state).some((station) => station.cash < TAX_AUDIT_CASH_CEILING),
+    build: (state) => {
+      const strained = aliveStations(state).filter((station) => station.cash < TAX_AUDIT_CASH_CEILING);
+      return {
+        effects: strained.map((station) => ({
+          kind: 'adjustCash',
+          stationId: station.id,
+          delta: -TAX_AUDIT_COST,
+        })),
+        params: { amount: TAX_AUDIT_COST, count: strained.length },
+      };
+    },
+  },
+  {
+    id: 'sleeperHit',
+    weight: 5,
+    durationDays: 0,
+    condition: (state) => broadcastProgrammes(state).length > 0,
+    build: (state) => {
+      let programmeId = broadcastProgrammes(state)[0]!;
+      let lowest = state.catalogue[programmeId]!.popularity;
+      for (const id of broadcastProgrammes(state)) {
+        const popularity = state.catalogue[id]!.popularity;
+        if (popularity < lowest) {
+          programmeId = id;
+          lowest = popularity;
+        }
+      }
+      return {
+        effects: [
+          { kind: 'adjustProgrammePopularity', programmeId, delta: SLEEPER_HIT_POPULARITY },
+        ],
+        params: { programmeId, title: state.catalogue[programmeId]!.title },
+      };
+    },
+  },
+  {
+    id: 'rainFade',
+    weight: 5,
+    durationDays: 0,
+    minDay: RAIN_FADE_MIN_DAY,
+    condition: (state) => aliveStations(state).some((station) => station.satellite),
+    build: (state) => {
+      const satellite = aliveStations(state).filter((station) => station.satellite);
+      return {
+        effects: satellite.map((station) => ({
+          kind: 'adjustCoverage',
+          stationId: station.id,
+          delta: RAIN_FADE_COVERAGE,
+        })),
+        params: { count: satellite.length },
+      };
+    },
+  },
+  {
+    id: 'holidayAdRush',
+    weight: 5,
+    durationDays: HOLIDAY_RUSH_DAYS,
+    minDay: HOLIDAY_RUSH_MIN_DAY,
+    build: () => ({
+      effects: [],
+      modifier: { kind: 'adFactor', factor: HOLIDAY_RUSH_FACTOR },
+      params: {},
     }),
   },
 ];

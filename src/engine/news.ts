@@ -72,6 +72,14 @@ const NEWS_TOPIC_BY_KEY: Record<string, NewsTopic> = {
   marketConfusion: 'market',
   sympathyVotes: 'rivals',
   comedyWave: 'market',
+  royalWedding: 'world',
+  musicVideoBoom: 'market',
+  videoRentalFees: 'finance',
+  charityTelethon: 'world',
+  taxAudit: 'finance',
+  sleeperHit: 'production',
+  rainFade: 'world',
+  holidayAdRush: 'market',
 };
 
 export function topicForKey(key: string): NewsTopic {
