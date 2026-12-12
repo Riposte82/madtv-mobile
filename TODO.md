@@ -99,6 +99,14 @@
   238 unit, build 0, e2e 35/35 (see PROGRESS.md / TEST_RESULTS.md).
   **NOT visually accepted** — vision unavailable;
   `artifacts/visual/schedule-ads.png` pending Simon's manual review.
+- [x] Mobile usability pass (2026-12-12): 44 px touch-target audit e2e across
+  all six screens + save menu with documented allowlist (`.cell`/`.block`/
+  `.room-hotspot`); CSS fixes raising sub-44px controls and wrapping the
+  header; landscape media query + manifest `orientation: "any"` with 844×390
+  e2e; 320 px no-overflow/no-clipping audit; haptics skipped (unverifiable in
+  Chromium). Verified: typecheck 0, 29 files / 238 unit, build 0, e2e 38/38
+  (see PROGRESS.md / TEST_RESULTS.md). Captures unreviewed; iPhone device
+  testing still pending hardware evidence.
 - [ ] Update PROGRESS.md / TODO.md / TEST_RESULTS.md and commit each verified increment.
 
 ## Later milestones

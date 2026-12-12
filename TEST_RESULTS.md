@@ -1123,3 +1123,58 @@ No mid-run failures this session — all four gates passed on the first run.
   screenshots. The capture exists in gitignored `artifacts/visual/`
   (schedule-ads.png) and remains pending Simon's manual review — this
   package must not be marked visually accepted until then.
+
+## 2026-12-12 increment: mobile usability pass (MASTER_SPEC §19, browser-verifiable subset)
+Every rendered control on all six screens plus the save-menu overlay is now
+audited in e2e against the 44×44 px touch minimum and horizontal clipping,
+with a documented allowlist for the dense schedule-board cells/blocks and the
+decorative room hotspots. The CSS was fixed to raise sub-44px controls
+(header speed/lang buttons, `.btn`/`.btn.small`, placing banner, filter
+chips, slot actions, save-menu actions), the header now wraps instead of
+clipping, landscape got a compact media query + manifest `orientation:
+"any"`, and a 320 px audit guards against overflow/clipping on narrow
+phones. Haptics were skipped (not verifiable in Chromium e2e). No
+GameState/save changes (SAVE_VERSION stays 1); simulation untouched.
+
+### Changes
+- `e2e/mobile-usability.spec.ts` (new, 3 tests) — `auditTouchTargets` helper
+  (size + clipping, allowlist `.cell, .block, .room-hotspot`, scrollable-
+  ancestor clipping exemption), all-screen audit at 390×844 incl. save menu,
+  320×568 no-overflow/no-clipping audit, 844×390 landscape audit.
+- `src/ui/styles.css` — 44 px minimums on `.speed-btn`, `.lang-btn`, `.btn`
+  (min-width), `.btn.small`, `.placing-banner button`, `.filter-chip`,
+  `.slot-actions button`, `.save-menu-actions button`; `flex-wrap` on
+  `.header-row`/`.header-controls`; `touch-action: manipulation` on
+  `button`; `overscroll-behavior` containment on `.app-main`/`.grid-wrap`;
+  classic-toggle checkbox 18→24 px; landscape media query
+  (`orientation: landscape and max-height: 500px`).
+- `public/manifest.webmanifest` — `orientation: "portrait"` → `"any"`
+  (§19 landscape support).
+
+### Commands and results
+- `npm run typecheck` → exit 0.
+- `npm run build` → exit 0 (vite 5.4.21, 72 modules, CSS 16.13 kB /
+  3.95 kB gzip, JS 249.24 kB / 78.21 kB gzip, font 118.20 kB, 1.70 s).
+  First targeted e2e run failed against a stale dist (old 32 px controls
+  still served); resolved by the documented build-before-e2e lifecycle.
+- `npm run test:e2e -- --workers=1 mobile-usability.spec.ts` → **3/3
+  passed** (7.5 s), exit 0 (after two source-side refinements: the
+  scrollable-ancestor clipping exemption, see below).
+- `npm run test` → 29 files, 238 tests passed, 22.20 s, exit 0.
+- `npm run test:e2e -- --workers=1` → **38/38 passed** (35 existing + 3 new:
+  touch audit 1.6 s, 320 px 1.5 s, landscape 1.6 s), 1.9 m, exit 0.
+
+Mid-run issues (all resolved in source, no test expectations loosened):
+- Stale `dist` served by `vite preview` made the first targeted run fail on
+  pre-fix control sizes; fixed by running `npm run build` first.
+- False-positive clipping on the loan-amount filter-chip row and the genre
+  `<select>` inside horizontally scrollable containers; fixed by exempting
+  controls with an `overflow-x: auto/scroll` ancestor up to `body` (they are
+  reachable by scrolling).
+
+### Visual acceptance: NOT granted
+- Vision is unavailable in this environment; the three new captures in
+  gitignored `artifacts/visual/` (mobile-touch-audit-390.png,
+  mobile-usability-320.png, mobile-landscape-844x390.png) are unreviewed and
+  this package must not be marked visually accepted until Simon's manual
+  review. Real iPhone device testing remains pending hardware evidence.

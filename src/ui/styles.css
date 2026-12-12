@@ -51,6 +51,7 @@ button {
   background: none;
   border: none;
   cursor: pointer;
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -75,6 +76,9 @@ button {
   justify-content: space-between;
   gap: 8px;
   min-height: 34px;
+  /* Controls grow to the 44 px touch minimum; wrap instead of clipping on
+     narrow screens (the app shell clips horizontal overflow). */
+  flex-wrap: wrap;
 }
 
 .header-title {
@@ -144,6 +148,7 @@ button {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: wrap;
 }
 
 .speed-group {
@@ -152,8 +157,8 @@ button {
 }
 
 .speed-btn {
-  min-width: 40px;
-  min-height: 32px;
+  min-width: 44px;
+  min-height: 44px;
   border-radius: 8px;
   background: var(--panel-2);
   color: var(--muted);
@@ -167,8 +172,8 @@ button {
 }
 
 .lang-btn {
-  min-width: 40px;
-  min-height: 32px;
+  min-width: 44px;
+  min-height: 44px;
   border-radius: 8px;
   border: 1px solid var(--line);
   color: var(--muted);
@@ -180,6 +185,7 @@ button {
   flex: 1;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
   padding-bottom: 12px;
 }
 
@@ -237,6 +243,7 @@ button {
 }
 
 .btn {
+  min-width: 44px;
   min-height: 44px;
   border-radius: 6px;
   padding: 0 14px;
@@ -257,9 +264,9 @@ button {
 }
 
 .btn.small {
-  min-height: 36px;
+  min-height: 44px;
   font-size: 12px;
-  padding: 0 10px;
+  padding: 0 12px;
 }
 
 .row {
@@ -339,6 +346,7 @@ button {
 
 .grid-wrap {
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   margin: 10px 12px;
   padding: 8px;
   background: #14100c;
@@ -546,7 +554,8 @@ button {
 }
 
 .placing-banner button {
-  min-height: 36px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0 12px;
   border-radius: 8px;
   background: rgba(0, 0, 0, 0.15);
@@ -613,7 +622,8 @@ button {
 
 .filter-chip {
   flex: none;
-  min-height: 32px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0 12px;
   border-radius: 999px;
   border: 1px solid var(--line);
@@ -792,8 +802,9 @@ button {
 }
 
 .slot-actions button {
-  min-height: 32px;
-  padding: 0 10px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
 }
 
 .classic-toggle {
@@ -807,8 +818,8 @@ button {
 }
 
 .classic-toggle input {
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
   flex: none;
 }
 
@@ -819,7 +830,8 @@ button {
 }
 
 .save-menu-actions button {
-  min-height: 40px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0 14px;
 }
 
@@ -1267,5 +1279,26 @@ button {
   .tower-lift,
   .tower-char {
     transition: none;
+  }
+}
+
+/* Landscape phones: compact the fixed chrome so the scrolling main area and
+   bottom nav stay usable on short viewports. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .app-header {
+    padding: calc(env(safe-area-inset-top) + 4px) 12px 4px;
+  }
+
+  .header-row {
+    min-height: 30px;
+  }
+
+  .app-main {
+    padding-bottom: 8px;
+  }
+
+  .placing-banner,
+  .sheet {
+    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
   }
 }

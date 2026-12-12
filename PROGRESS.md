@@ -793,6 +793,40 @@ block fulfils, so contract obligations are visible while planning.
   gitignored `artifacts/visual/` (schedule-ads.png) awaits Simon's manual
   review.
 
+## 2026-12-12 increment: mobile usability pass (MASTER_SPEC §19, browser-verifiable subset)
+- Touch-target audit e2e (`e2e/mobile-usability.spec.ts`, 3 new tests):
+  a reusable `auditTouchTargets` helper checks every rendered button/select
+  on all six screens plus the save-menu overlay for the 44×44 px minimum and
+  for horizontal clipping. Documented allowlist: `.cell`/`.block` (dense
+  48-slot schedule board of 26×32 px cells inside a horizontally scrolling
+  container — enlarging them would destroy the time-axis layout) and
+  `.room-hotspot` (decorative gag props, never required for progression).
+  The clipping check exempts controls inside horizontally scrollable
+  ancestors (filter-chip rows), since those are reachable by scrolling.
+- CSS fixes in `src/ui/styles.css` raising sub-44px controls to the 44 px
+  minimum: speed and lang header buttons, `.btn`/`.btn.small`, placing-banner
+  buttons, filter chips, slot-action buttons, save-menu actions; header rows
+  gained `flex-wrap` so the taller controls wrap instead of clipping on narrow
+  screens; `touch-action: manipulation` on all buttons; `overscroll-behavior`
+  containment on `.app-main` and the schedule `.grid-wrap`; classic-mode
+  checkbox enlarged to 24 px.
+- Landscape support: new `@media (orientation: landscape) and (max-height:
+  500px)` compact header/banner/sheet offsets in `src/ui/styles.css` and
+  `public/manifest.webmanifest` `orientation: "portrait"` → `"any"`; covered
+  by a new e2e test at 844×390 (header + nav visible, no overflow, no clipped
+  controls on any screen).
+- Multi-viewport coverage: 320×568 test verifies every screen is free of page
+  overflow and clipped/undersized controls (the app shell's
+  `overflow: hidden` hides clipping from scrollWidth checks, so the audit's
+  per-control clipping check is the real guard).
+- Haptics skipped: not verifiable in Chromium e2e — documented limitation.
+- Verified: typecheck 0; build 0; 29 files / 238 unit tests; e2e 38/38 (see
+  TEST_RESULTS.md). No GameState/save changes (SAVE_VERSION stays 1);
+  simulation untouched.
+- Captures in gitignored `artifacts/visual/` (mobile-touch-audit-390.png,
+  mobile-usability-320.png, mobile-landscape-844x390.png) are **unreviewed**;
+  real iPhone device testing remains pending hardware evidence.
+
 ## Known gaps
 - Production depth is now player- and rival-side; MASTER_SPEC §11's spin-off variety and
   other sequel styles (spin-offs, remakes) remain open.
