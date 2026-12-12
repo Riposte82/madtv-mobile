@@ -120,6 +120,7 @@ export interface Station {
   style: RivalStyle | null;
   channels: number;
   towerLevel: number;
+  satellite: boolean;
   coverage: number;
   schedule: number[][];
   cash: number;
@@ -286,6 +287,7 @@ export type Command =
   | { type: 'takeLoan'; amount: number }
   | { type: 'buyChannel' }
   | { type: 'upgradeTransmission' }
+  | { type: 'buySatellite' }
   | { type: 'startProduction'; tier: ProductionTier; genre: Genre }
   | { type: 'startSequel'; programmeId: number }
   | { type: 'marketingPush'; programmeId: number };
@@ -305,6 +307,7 @@ export type CommandError =
   | 'loanLimitReached'
   | 'channelLimitReached'
   | 'towerLimitReached'
+  | 'alreadyHasSatellite'
   | 'productionInProgress'
   | 'notInHouse'
   | 'notHit';

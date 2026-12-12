@@ -27,6 +27,7 @@ function makeStation(channels: number): Station {
     style: null,
     channels,
     towerLevel: 2,
+    satellite: false,
     coverage: 0.2,
     schedule: createEmptySchedule(Math.max(channels, 1)),
     cash: 0,

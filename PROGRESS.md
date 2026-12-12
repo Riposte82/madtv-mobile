@@ -897,6 +897,49 @@ block fulfils, so contract obligations are visible while planning.
 - `npm run build` → exit 0 (74 modules, CSS 16.66 kB, JS 259.77 kB)
 - `npm run test:e2e -- --workers=1` → 41/41 passed, 2.3 m, exit 0
 
+## 2026-12-13 increment: satellite coverage expansion (MASTER_SPEC §14)
+- Third expansion lever next to channels and the transmitter mast: a one-time
+  satellite uplink for a big national reach jump plus a permanent operating cost.
+- `src/engine/types.ts` — `Station.satellite` (start false), `Command` variant
+  `buySatellite`, `CommandError` reason `alreadyHasSatellite`.
+- `src/engine/config.ts` — `SATELLITE_COST` 500 000, `SATELLITE_COVERAGE` 0.75,
+  `SATELLITE_DAILY_COST` 350. No era gating (available in classic mode too).
+  Per-coverage economics: satellite ≈ 667k/0.1 vs channels 1M/0.18 vs mast
+  ≈ 1.1M cumulative — priciest one-shot outlay, best reach-per-cash.
+- `src/engine/sim.ts` — `applyCommand` handles `buySatellite`
+  (`alreadyHasSatellite` / `insufficientFunds`), deducts cash, adds coverage
+  without clamp (flows into reach, rival competition and valuation → loan
+  capacity), logs a `Satelliten-Ausrüstung` ledger entry.
+- `src/engine/finance.ts` — `dailyCostsFor` folds the uplink premium into the
+  transmitter line (bills under the existing `Senderbetrieb` label; no
+  DailyCosts shape change).
+- `src/engine/serialize.ts` — SAVE_VERSION stays 1; `decodeSave` backfills
+  `satellite ?? false` next to the `towerLevel` backfill.
+- `src/engine/news.ts` — `rivalSatellite` key mapped to the `rivals` topic.
+- `src/engine/rivals.ts` — builder AI: after channels and mast are maxed, buys
+  the uplink once cash ≥ SATELLITE_COST × BUILDER_RESERVE (2.0 → 1M), announced
+  as `rivalSatellite`; strict gate keeps rivals out of loan territory.
+- `src/ui/screens/BuildingScreen.tsx` — satellite row in the mast card
+  (status, buy button with price and reach/cost effect hint, running hint).
+  i18n `de.ts`/`en.ts`: 6 `building.satellite*` keys, `news.rivalSatellite`,
+  `error.alreadyHasSatellite` (parity test green).
+- New `tests/satellite.test.ts` — 9 tests: purchase effects (coverage, cash,
+  ledger, command log), duplicate/funds guards, daily-cost premium, save
+  round-trip + backfill, builder purchase at maxed channels/mast, reserve-gate
+  hold and never-twice. First run caught one test-fixture bug (start cash
+  250k can't afford 500k — the test now funds the player explicitly); no
+  engine changes. `tests/room-art.test.ts` / `tests/tower-model.test.ts`
+  Station fixtures gained `satellite: false`.
+- Balance verified without tuning: all 7 §10 targets pass unmodified — rival
+  satellite purchases don't break rival viability, debt-free ≥ 60% or the
+  positive-final-cash target.
+
+## Verified commands (this increment)
+- `npm run typecheck` → exit 0
+- `npm run test` → 32 files, 266 tests passed (balance suite 7/7), ≈ 21.7 s, exit 0
+- `npm run build` → exit 0 (74 modules, CSS 16.66 kB, JS 261.87 kB)
+- `npm run test:e2e -- --workers=1` → 41/41 passed, 2.3 m, exit 0
+
 ## Known gaps
 - Production depth is now player- and rival-side; MASTER_SPEC §11's spin-off variety and
   other sequel styles (spin-offs, remakes) remain open.
@@ -905,8 +948,8 @@ block fulfils, so contract obligations are visible while planning.
   package (the airtime lever was measured and rejected 2026-12-09).
 - Historical progression is complete per MASTER_SPEC §15 (era timeline 2026-12-09,
   era display + classic mode 2026-12-13); world events cover 24 of §16's 100+ event
-  defs (batch 2 landed 2026-12-13). Expansion covers channels + transmitter mast, but
-  not multi-station buys or satellite coverage.
+  defs (batch 2 landed 2026-12-13). Expansion covers channels, transmitter mast
+  and satellite uplink (2026-12-13); only multi-station buys remain open in §14.
 - e2e runs on desktop Chromium with a mobile viewport; real iOS Safari/WebKit device testing
   still outstanding.
 - The building screen now uses the five supplied generated webp scenes directly
@@ -927,7 +970,7 @@ block fulfils, so contract obligations are visible while planning.
 1. Further world-event defs toward MASTER_SPEC §16's 100+ (24 landed: batch 1
    2026-12-09, batch 2 2026-12-13; historical progression 2026-12-09; era display +
    classic mode 2026-12-13; news feed depth 2026-12-09).
-2. Further expansion levers (multi-station, satellite) per MASTER_SPEC §14.
+2. Multi-station buys per MASTER_SPEC §14 (channels, mast and satellite landed).
 3. Visual polish pass after Simon's review of the pending captures (tower v2
    2026-12-09, schedule restyle 2026-12-11, remaining screens + app shell
    2026-12-12, tower animation + pixel font 2026-12-12, era badge + classic

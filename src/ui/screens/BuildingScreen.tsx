@@ -11,6 +11,9 @@ import {
   MAX_TOWER_LEVEL,
   PRODUCTION_TIERS,
   PRODUCTION_TIER_IDS,
+  SATELLITE_COST,
+  SATELLITE_COVERAGE,
+  SATELLITE_DAILY_COST,
   SEQUEL_COST,
   TRANSMITTER_COST_PER_LEVEL,
 } from '../../engine/config';
@@ -67,6 +70,7 @@ export function BuildingScreen() {
   const towerAtMax = player.towerLevel >= MAX_TOWER_LEVEL;
   const upgradeCost = transmissionUpgradeCostFor(player);
   const canAffordUpgrade = player.cash >= upgradeCost;
+  const canAffordSatellite = player.cash >= SATELLITE_COST;
 
   return (
     <div data-testid="building-screen">
@@ -203,6 +207,34 @@ export function BuildingScreen() {
                 </p>
               )}
             </div>
+            <div className="kv" style={{ marginTop: 12 }}>
+              <span className="muted">{t('building.satellite')}</span>
+              <span>
+                {player.satellite ? t('building.satelliteActive') : t('building.satelliteMissing')}
+              </span>
+            </div>
+            {player.satellite ? (
+              <p className="muted" style={{ margin: '8px 0 0' }}>
+                {t('building.satelliteRunning', { cost: formatMoney(SATELLITE_DAILY_COST) })}
+              </p>
+            ) : (
+              <div style={{ marginTop: 8 }}>
+                <button
+                  type="button"
+                  className="btn primary"
+                  disabled={!canAffordSatellite}
+                  onClick={() => store.dispatch({ type: 'buySatellite' })}
+                >
+                  {t('building.buySatellite')} · {formatMoney(SATELLITE_COST)}
+                </button>
+                <p className="muted" style={{ margin: '8px 0 0' }}>
+                  {t('building.satelliteEffect', {
+                    reach: formatPercent(SATELLITE_COVERAGE),
+                    cost: formatMoney(SATELLITE_DAILY_COST),
+                  })}
+                </p>
+              </div>
+            )}
           </div>
         )}
 

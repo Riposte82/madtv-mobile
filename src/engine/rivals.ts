@@ -12,6 +12,8 @@ import {
   MAX_TOWER_LEVEL,
   PRODUCTION_TIER_IDS,
   PRODUCTION_TIERS,
+  SATELLITE_COST,
+  SATELLITE_COVERAGE,
   SEQUEL_COST,
   START_DAY,
 } from './config';
@@ -444,13 +446,23 @@ function rivalBuilds(state: GameState, station: Station): void {
     return;
   }
   // Channels maxed out: builders keep expanding via the transmitter mast.
-  if (station.towerLevel >= MAX_TOWER_LEVEL) return;
-  const towerCost = transmissionUpgradeCostFor(station);
-  if (station.cash < towerCost * BUILDER_RESERVE) return;
-  station.cash -= towerCost;
-  station.towerLevel += 1;
-  station.coverage += COVERAGE_PER_TOWER_LEVEL;
-  announce(state, 'rivalTower', { station: station.name });
+  if (station.towerLevel < MAX_TOWER_LEVEL) {
+    const towerCost = transmissionUpgradeCostFor(station);
+    if (station.cash < towerCost * BUILDER_RESERVE) return;
+    station.cash -= towerCost;
+    station.towerLevel += 1;
+    station.coverage += COVERAGE_PER_TOWER_LEVEL;
+    announce(state, 'rivalTower', { station: station.name });
+    return;
+  }
+  // Mast maxed out: well-funded builders go nationwide with a satellite
+  // uplink — the priciest lever, so the reserve gate stays strict.
+  if (station.satellite) return;
+  if (station.cash < SATELLITE_COST * BUILDER_RESERVE) return;
+  station.cash -= SATELLITE_COST;
+  station.satellite = true;
+  station.coverage += SATELLITE_COVERAGE;
+  announce(state, 'rivalSatellite', { station: station.name });
 }
 
 function rivalTakesLoan(state: GameState, station: Station): void {

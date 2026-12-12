@@ -48,6 +48,12 @@ export const MAX_TOWER_LEVEL = 4;
 export const BUILDING_UPGRADE_BASE_COST = 180_000;
 export const COVERAGE_PER_CHANNEL = 0.18;
 export const MAX_CHANNELS = 3;
+// Satellite uplink (MASTER_SPEC §14): one large upfront outlay for a big
+// national reach jump plus a permanent operating cost — the strategic
+// "go nationwide" expansion next to incremental channels and mast levels.
+export const SATELLITE_COST = 500_000;
+export const SATELLITE_DAILY_COST = 350;
+export const SATELLITE_COVERAGE = 0.75;
 
 // In-house productions (MASTER_SPEC §11 vertical slice): each tier fixes the
 // price, build time and the quality/popularity distribution of the result.

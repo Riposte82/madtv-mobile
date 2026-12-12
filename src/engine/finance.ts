@@ -5,6 +5,7 @@ import {
   LOAN_FEE_RATE,
   LOAN_MAX,
   LOAN_WEEKS,
+  SATELLITE_DAILY_COST,
   STAFF_COST_PER_CELL,
   TRANSMITTER_COST_PER_DAY,
   TRANSMITTER_COST_PER_LEVEL,
@@ -36,8 +37,12 @@ export interface DailyCosts {
 
 export function dailyCostsFor(state: GameState, station: Station, liveCells: number): DailyCosts {
   const staff = liveCells * STAFF_COST_PER_CELL;
+  // The satellite uplink bills through the transmitter line: it is part of
+  // keeping the signal on air, so it shares the "Senderbetrieb" ledger label.
   const transmitter =
-    TRANSMITTER_COST_PER_DAY + TRANSMITTER_COST_PER_LEVEL * Math.max(0, station.towerLevel - 1);
+    TRANSMITTER_COST_PER_DAY +
+    TRANSMITTER_COST_PER_LEVEL * Math.max(0, station.towerLevel - 1) +
+    (station.satellite ? SATELLITE_DAILY_COST : 0);
   const deadAir = remainingRequiredCells(station.schedule) * DEAD_AIR_PENALTY_PER_CELL;
   return { staff, transmitter, deadAir, total: staff + transmitter + deadAir };
 }

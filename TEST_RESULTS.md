@@ -1284,3 +1284,59 @@ RivalsScreen genre-param translation generalized to `genre`/`genreUp`/
   or captures (only news-feed strings and a generalized genre-label
   translation); no visual acceptance is claimed. Real iPhone device testing
   remains pending hardware evidence.
+
+## 2026-12-13 increment: satellite coverage expansion (MASTER_SPEC §14)
+Third expansion lever next to channels and the transmitter mast: a one-time
+satellite uplink. `buySatellite` costs 500 000 €, adds +0.75 coverage and a
+permanent +350/day premium folded into the transmitter line (bills under the
+existing `Senderbetrieb` ledger label); coverage feeds reach, rival
+competition and valuation, so the lever also raises loan capacity. No era
+gating. SAVE_VERSION stays 1 (`decodeSave` backfills `satellite ?? false`).
+Builder rivals buy the uplink once channels and mast are maxed and cash ≥
+1M (SATELLITE_COST × BUILDER_RESERVE 2.0), announced as `rivalSatellite`.
+
+### Changes
+- `src/engine/types.ts` — `Station.satellite`, `Command` variant
+  `buySatellite`, `CommandError` reason `alreadyHasSatellite`.
+- `src/engine/config.ts` — `SATELLITE_COST` 500 000, `SATELLITE_COVERAGE`
+  0.75, `SATELLITE_DAILY_COST` 350.
+- `src/engine/sim.ts` — `applyCommand` case with `alreadyHasSatellite` /
+  `insufficientFunds` guards, `Satelliten-Ausrüstung` ledger entry.
+- `src/engine/finance.ts` — `dailyCostsFor` transmitter carries the uplink
+  premium when owned.
+- `src/engine/serialize.ts` — satellite backfill next to `towerLevel`.
+- `src/engine/news.ts` — `rivalSatellite` → `rivals` topic.
+- `src/engine/rivals.ts` — builder satellite branch after the tower branch.
+- `src/ui/screens/BuildingScreen.tsx` — satellite row in the mast card
+  (status, buy button with price + reach/operating-cost hint, running hint).
+- `src/ui/i18n/de.ts` / `en.ts` — 6 `building.satellite*` keys,
+  `news.rivalSatellite`, `error.alreadyHasSatellite` (parity test green).
+- `tests/satellite.test.ts` (new, 9 tests) — purchase effects (coverage,
+  cash, ledger, command log), duplicate/funds guards, daily-cost premium,
+  save round-trip + backfill, builder purchase/gate/never-twice.
+- `tests/room-art.test.ts` / `tests/tower-model.test.ts` — Station fixtures
+  gained `satellite: false` (typecheck fix only, no test logic changes).
+
+### Commands and results
+- `npm run typecheck` → first run **exit 1**: two TS2741 errors — the two
+  test-file `makeStation` fixtures lacked the new required `satellite` field.
+  Fixed by adding `satellite: false`; second run → exit 0.
+- `npm run test` → first run **1 failed / 265 passed**, exit 1:
+  `tests/satellite.test.ts` purchase test assumed start cash affords the
+  uplink, but `START_CASH` is 250 000 < 500 000 (`insufficientFunds`, as
+  designed). Fixed in the test file only — the test now funds the player
+  explicitly and asserts `cash === START_CASH` after the purchase; engine and
+  expectations otherwise untouched. Second run → **32 files, 266 tests
+  passed** (balance suite 7/7 in-suite), 21.74 s, exit 0 — rival satellite
+  purchases do not break rival viability, the debt-free ≥ 60% target or the
+  positive-final-cash target.
+- `npm run build` → exit 0 (vite 5.4.21, 74 modules, CSS 16.66 kB / 4.05 kB
+  gzip, JS 261.87 kB / 81.42 kB gzip, 1.81 s).
+- `npm run test:e2e -- --workers=1` → **41/41 passed**, 2.3 m, exit 0 (no
+  new e2e tests; full existing suite re-verified against the changed bundle).
+
+### Visual acceptance: NOT granted
+- Vision is unavailable in this environment; the satellite row rides the
+  existing building-screen mast card with no new layout, and the 320 px
+  usability audit e2e passes. No visual acceptance is claimed. Real iPhone
+  device testing remains pending hardware evidence.

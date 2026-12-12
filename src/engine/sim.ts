@@ -13,6 +13,8 @@ import {
   MAX_CHANNELS,
   MAX_TOWER_LEVEL,
   RIVAL_STYLES,
+  SATELLITE_COST,
+  SATELLITE_COVERAGE,
   SAVE_VERSION,
   START_CASH,
   START_DAY,
@@ -65,6 +67,7 @@ function makeStation(id: number, name: string, isPlayer: boolean, style: Station
     style,
     channels: START_CHANNELS,
     towerLevel: 1,
+    satellite: false,
     coverage: START_COVERAGE,
     schedule: resizeSchedule([], START_CHANNELS),
     cash: START_CASH,
@@ -412,6 +415,16 @@ export function applyCommand(state: GameState, command: Command): CommandResult 
       player.towerLevel += 1;
       player.coverage += COVERAGE_PER_TOWER_LEVEL;
       addLedgerEntry(state, player.id, state.day, 'Sendemast-Ausbau', -cost);
+      logCommand(state, command);
+      return { ok: true, events: [] };
+    }
+    case 'buySatellite': {
+      if (player.satellite) return fail('alreadyHasSatellite');
+      if (player.cash < SATELLITE_COST) return fail('insufficientFunds');
+      player.cash -= SATELLITE_COST;
+      player.satellite = true;
+      player.coverage += SATELLITE_COVERAGE;
+      addLedgerEntry(state, player.id, state.day, 'Satelliten-Ausrüstung', -SATELLITE_COST);
       logCommand(state, command);
       return { ok: true, events: [] };
     }

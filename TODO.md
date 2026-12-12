@@ -116,6 +116,14 @@
   Verified: typecheck 0, 30 files / 245 unit, build 0, e2e 41/41 (see
   PROGRESS.md / TEST_RESULTS.md). **NOT visually accepted** — captures in
   gitignored `artifacts/visual/` pending Simon's manual review.
+- [x] Satellite coverage expansion (MASTER_SPEC §14, third lever, 2026-12-13):
+  `buySatellite` command (500k €, +0.75 coverage, +350/day folded into the
+  transmitter line), `Station.satellite` with save backfill (SAVE_VERSION
+  stays 1), `alreadyHasSatellite` error + toast string, building-screen mast
+  card row, `rivalSatellite` news topic, builder-rival purchase behind the
+  2× reserve gate after channels/mast are maxed; 9 tests
+  (`tests/satellite.test.ts`), all suites green incl. 7/7 balance unmodified
+  (see PROGRESS.md / TEST_RESULTS.md). Remaining §14 lever: multi-station buys.
 - [ ] Update PROGRESS.md / TODO.md / TEST_RESULTS.md and commit each verified increment.
 
 ## Later milestones
