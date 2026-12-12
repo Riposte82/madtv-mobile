@@ -36,6 +36,19 @@ export const PRODUCTION_BLUNDER_COST = 1200;
 export const SPORTS_CRAZE_DELTA = 10;
 export const REGULATION_FINE_MIN_DAY = 20;
 export const TAX_REBATE_MIN_DAY = 30;
+export const WRITERS_STRIKE_SETTLEMENT = 1800;
+export const WRITERS_STRIKE_MIN_DAY = 25;
+export const PIRACY_POPULARITY_DELTA = -10;
+export const ELECTION_FACTOR = 0.9;
+export const ELECTION_DAYS = 6;
+export const ELECTION_MIN_DAY = 40;
+export const RERUN_FATIGUE_RELIEF = 12;
+export const RERUN_COUNT = 3;
+export const TASTE_UP_DELTA = 6;
+export const TASTE_DOWN_DELTA = -6;
+export const BACKLASH_REPUTATION = -2;
+export const DISH_COVERAGE = 0.06;
+export const SUMMER_POPULARITY_DELTA = -4;
 
 interface WorldEventBuild {
   effects: Effect[];
@@ -283,6 +296,142 @@ export const WORLD_EVENT_DEFS: readonly WorldEventDef[] = [
       effects: [{ kind: 'modifyGenrePopularity', genre: 'sports', delta: SPORTS_CRAZE_DELTA }],
       params: { genre: 'sports' },
     }),
+  },
+  {
+    id: 'writersStrike',
+    weight: 6,
+    durationDays: 0,
+    minDay: WRITERS_STRIKE_MIN_DAY,
+    condition: (state) => state.productions.length > 0,
+    build: (state) => {
+      // Each station with at least one running production pays the settlement
+      // once, no matter how many shows it has in the making.
+      const stationIds = [...new Set(state.productions.map((production) => production.stationId))];
+      return {
+        effects: stationIds.map((stationId) => ({
+          kind: 'adjustCash' as const,
+          stationId,
+          delta: -WRITERS_STRIKE_SETTLEMENT,
+        })),
+        params: { amount: WRITERS_STRIKE_SETTLEMENT, count: stationIds.length },
+      };
+    },
+  },
+  {
+    id: 'piracyWave',
+    weight: 7,
+    durationDays: 0,
+    condition: (state) => broadcastProgrammes(state).length > 0,
+    build: (state) => {
+      // Pirate feeds hurt the biggest ratings grabber the most.
+      const pool = broadcastProgrammes(state);
+      let targetId = pool[0]!;
+      for (const id of pool) {
+        if (state.catalogue[id]!.popularity > state.catalogue[targetId]!.popularity) targetId = id;
+      }
+      return {
+        effects: [
+          { kind: 'adjustProgrammePopularity', programmeId: targetId, delta: PIRACY_POPULARITY_DELTA },
+        ],
+        params: { programmeId: targetId, title: state.catalogue[targetId]!.title },
+      };
+    },
+  },
+  {
+    id: 'electionUncertainty',
+    weight: 5,
+    durationDays: ELECTION_DAYS,
+    minDay: ELECTION_MIN_DAY,
+    build: () => ({
+      effects: [],
+      modifier: { kind: 'adFactor', factor: ELECTION_FACTOR },
+      params: {},
+    }),
+  },
+  {
+    id: 'rerunMarathon',
+    weight: 7,
+    durationDays: 0,
+    condition: (state) => broadcastProgrammes(state).length > 0,
+    build: (state) => {
+      // Familiar repeats let audiences catch their breath: fatigue relief is
+      // applied without clamping, and every fatigue consumer guards against
+      // negative values (audience factor, daily decay).
+      const pool = shuffle(state.rng, broadcastProgrammes(state));
+      const targets = pool.slice(0, Math.min(RERUN_COUNT, pool.length));
+      return {
+        effects: targets.map((programmeId) => ({
+          kind: 'applyFatigue' as const,
+          programmeId,
+          delta: -RERUN_FATIGUE_RELIEF,
+        })),
+        params: { count: targets.length },
+      };
+    },
+  },
+  {
+    id: 'tasteShift',
+    weight: 8,
+    durationDays: 0,
+    build: (state) => {
+      const picked = shuffle(state.rng, [...GENRES]);
+      const genreUp = picked[0]!;
+      const genreDown = picked[1]!;
+      return {
+        effects: [
+          { kind: 'modifyGenrePopularity', genre: genreUp, delta: TASTE_UP_DELTA },
+          { kind: 'modifyGenrePopularity', genre: genreDown, delta: TASTE_DOWN_DELTA },
+        ],
+        params: { genreUp, genreDown },
+      };
+    },
+  },
+  {
+    id: 'publicBacklash',
+    weight: 6,
+    durationDays: 0,
+    build: (state) => {
+      // Outrage travels fastest where the station sits highest.
+      let target = aliveStations(state)[0]!;
+      for (const station of aliveStations(state)) {
+        if (station.reputation > target.reputation) target = station;
+      }
+      return {
+        effects: [{ kind: 'adjustReputation', stationId: target.id, delta: BACKLASH_REPUTATION }],
+        params: { stationId: target.id, station: target.name },
+      };
+    },
+  },
+  {
+    id: 'satelliteDishCraze',
+    weight: 5,
+    durationDays: 0,
+    build: (state) => ({
+      effects: aliveStations(state).map((station) => ({
+        kind: 'adjustCoverage' as const,
+        stationId: station.id,
+        delta: DISH_COVERAGE,
+      })),
+      params: {},
+    }),
+  },
+  {
+    id: 'summerSlump',
+    weight: 5,
+    durationDays: 0,
+    condition: (state) => broadcastProgrammes(state).length > 0,
+    build: (state) => {
+      // Holiday crowds drift to the beach: every running show loses pull.
+      const ids = broadcastProgrammes(state);
+      return {
+        effects: ids.map((programmeId) => ({
+          kind: 'adjustProgrammePopularity' as const,
+          programmeId,
+          delta: SUMMER_POPULARITY_DELTA,
+        })),
+        params: { count: ids.length },
+      };
+    },
   },
 ];
 

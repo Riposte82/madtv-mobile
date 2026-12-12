@@ -1235,3 +1235,52 @@ simulation untouched.
   `artifacts/visual/` (stats-320.png) is unreviewed and this package must not
   be marked visually accepted until Simon's manual review. Real iPhone device
   testing remains pending hardware evidence.
+
+## 2026-12-13 increment: world-event expansion batch 2 (MASTER_SPEC §16)
+Eight additional simulation-affecting world-event defs (16 → 24 of §16's 100+):
+writersStrike (day 25+, −1800 € per distinct producing station), piracyWave
+(−10 popularity on the top-audience show), electionUncertainty (day 40+, 6-day
+adFactor × 0.9), rerunMarathon (−12 fatigue relief on up to 3 aired titles,
+safe under the existing Math.max(0, …) guards), tasteShift (+6/−6 on two
+shuffled genres), publicBacklash (−2 reputation on the top station),
+satelliteDishCraze (+0.06 coverage for all alive stations) and summerSlump
+(−4 popularity on every aired show). All eight reuse the existing seven effect
+kinds and the seeded RNG helpers only — no engine API expansion, no save
+migration (active events persist defId/params/modifier inline; SAVE_VERSION
+stays 1). News topics mapped for all 8 new keys and de/en strings added;
+RivalsScreen genre-param translation generalized to `genre`/`genreUp`/
+`genreDown`.
+
+### Changes
+- `src/engine/worldEvents.ts` — 14 new balance constants and 8 new
+  `WorldEventDef` entries after `sportsCraze`. One source-side typing fix
+  during implementation: `tasteShift` array destructuring produced
+  `Genre | undefined` under `noUncheckedIndexedAccess`; replaced with indexed
+  access + non-null assertion (test expectations untouched).
+- `src/engine/news.ts` — `NEWS_TOPIC_BY_KEY` entries for the 8 new keys
+  (writersStrike → finance; electionUncertainty, tasteShift → market;
+  piracyWave, rerunMarathon, publicBacklash, satelliteDishCraze, summerSlump →
+  world).
+- `src/ui/i18n/de.ts` / `src/ui/i18n/en.ts` — 8 `news.*` strings each in the
+  established humorous-1990s tone (parity + non-empty tests green).
+- `src/ui/screens/RivalsScreen.tsx` — news feed translates `genreUp`/
+  `genreDown` params via `genreLabel` alongside the existing `genre` key.
+- `tests/world-events-expansion-2.test.ts` (new, 12 tests) — exact delta
+  assertions per def, condition gating before/after state setup, minDay
+  behavior, params shape, same-seed determinism for tasteShift and
+  rerunMarathon, and `topicForKey` mappings.
+
+### Commands and results
+- `npm run typecheck` → exit 0.
+- `npm run test` → 31 files, 257 tests passed, exit 0 (30/245 baseline + 1
+  file / 12 new tests; balance suite unmodified and green in-suite).
+- `npm run build` → exit 0 (vite 5.4.21, 74 modules, CSS 16.66 kB, JS
+  259.77 kB).
+- `npm run test:e2e -- --workers=1` → **41/41 passed** (no new e2e tests; the
+  full existing suite re-verified against the changed bundle), 2.3 m, exit 0.
+
+### Visual acceptance: NOT granted
+- Vision is unavailable in this environment. This package adds no new screens
+  or captures (only news-feed strings and a generalized genre-label
+  translation); no visual acceptance is claimed. Real iPhone device testing
+  remains pending hardware evidence.

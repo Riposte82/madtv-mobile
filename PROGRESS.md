@@ -862,6 +862,41 @@ block fulfils, so contract obligations are visible while planning.
 - **NOT visually accepted** — vision is unavailable here; the capture in
   gitignored `artifacts/visual/` (stats-320.png) awaits Simon's manual review.
 
+## 2026-12-13 increment: world-event expansion batch 2 (MASTER_SPEC §16)
+- `src/engine/worldEvents.ts` — 8 new weighted defs on top of batch 1 (16 → 24
+  of §16's 100+), reusing only the existing seven effect kinds and the seeded
+  RNG helpers (engine-hygiene scan clean):
+  - `writersStrike` (day 25+, needs running productions): each distinct
+    producing station pays −1800 € once.
+  - `piracyWave` (needs aired titles): −10 popularity on the highest-popularity
+    show.
+  - `electionUncertainty` (day 40+): 6-day `adFactor` × 0.9 modifier.
+  - `rerunMarathon` (needs aired titles): −12 fatigue (relief) on up to 3
+    random aired titles — safe because every fatigue consumer clamps at 0.
+  - `tasteShift`: +6/−6 popularity on two shuffled genres.
+  - `publicBacklash`: −2 reputation on the highest-reputation alive station.
+  - `satelliteDishCraze`: +0.06 coverage for every alive station (0.25–10
+    clamp).
+  - `summerSlump` (needs aired titles): −4 popularity on every aired show.
+- `src/engine/news.ts` — topic mapping for the 8 new keys (writersStrike →
+  finance, electionUncertainty/tasteShift → market, the rest → world).
+- `src/ui/i18n/de.ts`/`en.ts` — 8 humorous-1990s `news.*` strings each
+  (parity test green).
+- `src/ui/screens/RivalsScreen.tsx` — news genre-param translation generalized
+  from the single `genre` key to `genre`/`genreUp`/`genreDown` so tasteShift
+  renders translated genre labels.
+- New `tests/world-events-expansion-2.test.ts` — 12 tests: exact delta
+  assertions, condition gating before/after setup, minDay checks, params shape,
+  same-seed determinism for tasteShift/rerunMarathon and topic mappings.
+- No engine API or save changes (active events persist defId/params/modifier
+  inline; SAVE_VERSION stays 1).
+
+## Verified commands (this increment)
+- `npm run typecheck` → exit 0
+- `npm run test` → 31 files, 257 tests passed, exit 0
+- `npm run build` → exit 0 (74 modules, CSS 16.66 kB, JS 259.77 kB)
+- `npm run test:e2e -- --workers=1` → 41/41 passed, 2.3 m, exit 0
+
 ## Known gaps
 - Production depth is now player- and rival-side; MASTER_SPEC §11's spin-off variety and
   other sequel styles (spin-offs, remakes) remain open.
@@ -869,9 +904,9 @@ block fulfils, so contract obligations are visible while planning.
   starting-cash drawdown; `AD_BASE_CPM` / staff cost remain global economy levers for a future
   package (the airtime lever was measured and rejected 2026-12-09).
 - Historical progression is complete per MASTER_SPEC §15 (era timeline 2026-12-09,
-  era display + classic mode 2026-12-13); world events cover 16 of §16's 100+ event
-  defs. Expansion covers channels + transmitter mast, but not multi-station buys or
-  satellite coverage.
+  era display + classic mode 2026-12-13); world events cover 24 of §16's 100+ event
+  defs (batch 2 landed 2026-12-13). Expansion covers channels + transmitter mast, but
+  not multi-station buys or satellite coverage.
 - e2e runs on desktop Chromium with a mobile viewport; real iOS Safari/WebKit device testing
   still outstanding.
 - The building screen now uses the five supplied generated webp scenes directly
@@ -889,9 +924,9 @@ block fulfils, so contract obligations are visible while planning.
   until Simon's review.
 
 ## Next
-1. Further world-event defs toward MASTER_SPEC §16's 100+ (historical progression landed
-   2026-12-09; era display + classic mode 2026-12-13; news feed depth 2026-12-09;
-   first eight-def expansion 2026-12-09).
+1. Further world-event defs toward MASTER_SPEC §16's 100+ (24 landed: batch 1
+   2026-12-09, batch 2 2026-12-13; historical progression 2026-12-09; era display +
+   classic mode 2026-12-13; news feed depth 2026-12-09).
 2. Further expansion levers (multi-station, satellite) per MASTER_SPEC §14.
 3. Visual polish pass after Simon's review of the pending captures (tower v2
    2026-12-09, schedule restyle 2026-12-11, remaining screens + app shell

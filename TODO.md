@@ -151,7 +151,10 @@
   incl. 7/7 balance (see PROGRESS.md / TEST_RESULTS.md 2026-12-13 increment,
   GAMEPLAY_MECHANICS.md §14). **NOT visually accepted** — era-badge captures in gitignored
   `artifacts/visual/era-*.png` pending Simon's manual review.
-- [ ] Further world-event defs toward MASTER_SPEC §16's 100+ (16/100+ landed 2026-12-09).
+- [ ] Further world-event defs toward MASTER_SPEC §16's 100+ (24/100+ landed:
+  batch 1 2026-12-09, batch 2 — writersStrike/piracyWave/electionUncertainty/
+  rerunMarathon/tasteShift/publicBacklash/satelliteDishCraze/summerSlump —
+  2026-12-13, see PROGRESS.md / TEST_RESULTS.md).
 - [ ] Original pixel art assets and animation (Phaser only if clearly useful).
 - [x] Localization plumbing (German default, English secondary), runtime language switch (done in Milestone 5; i18n date bugs fixed in Milestone 7).
 - [ ] Mobile/offline device testing pass; performance tuning for low-end iPhones.

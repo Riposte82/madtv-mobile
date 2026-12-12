@@ -38,6 +38,14 @@ const NEWS_TOPIC_BY_KEY: Record<string, NewsTopic> = {
   eraStreaming: 'world',
   eraFragmented: 'world',
   eraSpeculative: 'world',
+  writersStrike: 'finance',
+  electionUncertainty: 'market',
+  tasteShift: 'market',
+  piracyWave: 'world',
+  rerunMarathon: 'world',
+  publicBacklash: 'world',
+  satelliteDishCraze: 'world',
+  summerSlump: 'world',
 };
 
 export function topicForKey(key: string): NewsTopic {

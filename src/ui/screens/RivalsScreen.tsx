@@ -42,12 +42,15 @@ export function RivalsScreen() {
       <h2 className="section-title">{t('rivals.news')}</h2>
       {news.length === 0 && <p className="empty">{t('rivals.none.news')}</p>}
       {news.map((item, index) => {
-        // World events carry genre ids in params; translate them at render
-        // time so the engine stays i18n-free and saves stay locale-neutral.
-        const params =
-          typeof item.params.genre === 'string'
-            ? { ...item.params, genre: genreLabel(t, item.params.genre as Genre) }
-            : item.params;
+        // World events carry genre ids in params (genre, genreUp, genreDown);
+        // translate them at render time so the engine stays i18n-free and
+        // saves stay locale-neutral.
+        const params = { ...item.params };
+        for (const key of ['genre', 'genreUp', 'genreDown'] as const) {
+          if (typeof params[key] === 'string') {
+            params[key] = genreLabel(t, params[key] as Genre);
+          }
+        }
         // Migrated saves may lack the topic field; derive it like decodeSave.
         const topic = item.topic ?? topicForKey(item.key);
         return (
