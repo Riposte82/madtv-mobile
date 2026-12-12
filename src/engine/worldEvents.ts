@@ -80,6 +80,22 @@ export const TALENT_AUCTION_CASH_FLOOR = 100_000;
 export const CRITIC_DISCOVERY_POPULARITY = 8;
 export const FEUD_LEADER_DELTA = -1;
 export const FEUD_UNDERDOG_DELTA = 1;
+export const MAST_SABOTAGE_COVERAGE = -0.15;
+export const MAST_SABOTAGE_MIN_DAY = 45;
+export const CABLE_EXPANSION_COVERAGE = 0.05;
+export const CABLE_EXPANSION_MIN_DAY = 50;
+export const FORMAT_REFRESH_RELIEF = 15;
+export const HIT_MERCH_ROYALTY = 1500;
+export const HIT_MERCH_MIN_DAY = 50;
+export const EMERGENCY_REPAIRS_COST = 1400;
+export const EMERGENCY_REPAIRS_MIN_DAY = 60;
+export const EMERGENCY_REPAIRS_COVERAGE = 0.75;
+export const MARKET_CONFUSION_FACTOR = 0.9;
+export const MARKET_CONFUSION_DAYS = 5;
+export const MARKET_CONFUSION_MIN_DAY = 45;
+export const SYMPATHY_REPUTATION = 1;
+export const SYMPATHY_MIN_DAY = 55;
+export const COMEDY_WAVE_DELTA = 7;
 
 interface WorldEventBuild {
   effects: Effect[];
@@ -768,6 +784,163 @@ export const WORLD_EVENT_DEFS: readonly WorldEventDef[] = [
         },
       };
     },
+  },
+  {
+    id: 'mastSabotage',
+    weight: 5,
+    durationDays: 0,
+    minDay: MAST_SABOTAGE_MIN_DAY,
+    condition: (state) =>
+      aliveStations(state).some((station) => station.towerLevel >= MAST_MAINTENANCE_LEVEL),
+    build: (state) => {
+      const masted = aliveStations(state).filter(
+        (station) => station.towerLevel >= MAST_MAINTENANCE_LEVEL,
+      );
+      const station = pick(state.rng, masted);
+      return {
+        effects: [{ kind: 'adjustCoverage', stationId: station.id, delta: MAST_SABOTAGE_COVERAGE }],
+        params: { stationId: station.id, station: station.name },
+      };
+    },
+  },
+  {
+    id: 'cableExpansion',
+    weight: 6,
+    durationDays: 0,
+    minDay: CABLE_EXPANSION_MIN_DAY,
+    condition: (state) => aliveStations(state).some((station) => !station.satellite),
+    build: (state) => {
+      const cable = aliveStations(state).filter((station) => !station.satellite);
+      return {
+        effects: cable.map((station) => ({
+          kind: 'adjustCoverage',
+          stationId: station.id,
+          delta: CABLE_EXPANSION_COVERAGE,
+        })),
+        params: { delta: CABLE_EXPANSION_COVERAGE, count: cable.length },
+      };
+    },
+  },
+  {
+    id: 'formatRefresh',
+    weight: 6,
+    durationDays: 0,
+    condition: (state) => broadcastProgrammes(state).length > 0,
+    build: (state) => {
+      let programmeId = broadcastProgrammes(state)[0]!;
+      let highest = state.catalogue[programmeId]!.fatigue;
+      for (const id of broadcastProgrammes(state)) {
+        const fatigue = state.catalogue[id]!.fatigue;
+        if (fatigue > highest) {
+          programmeId = id;
+          highest = fatigue;
+        }
+      }
+      return {
+        effects: [
+          { kind: 'applyFatigue', programmeId, delta: -FORMAT_REFRESH_RELIEF },
+        ],
+        params: {
+          programmeId,
+          title: state.catalogue[programmeId]!.title,
+          relief: FORMAT_REFRESH_RELIEF,
+        },
+      };
+    },
+  },
+  {
+    id: 'hitMerchandise',
+    weight: 5,
+    durationDays: 0,
+    minDay: HIT_MERCH_MIN_DAY,
+    condition: (state) =>
+      broadcastProgrammes(state).some((id) => state.catalogue[id]!.heldBy !== null),
+    build: (state) => {
+      let programmeId = -1;
+      let highest = -1;
+      for (const id of broadcastProgrammes(state)) {
+        const programme = state.catalogue[id]!;
+        if (programme.heldBy === null) continue;
+        if (programme.popularity > highest) {
+          programmeId = id;
+          highest = programme.popularity;
+        }
+      }
+      const programme = state.catalogue[programmeId]!;
+      const holder = state.stations[programme.heldBy!]!;
+      return {
+        effects: [
+          { kind: 'adjustCash', stationId: holder.id, delta: HIT_MERCH_ROYALTY },
+        ],
+        params: {
+          programmeId,
+          title: programme.title,
+          stationId: holder.id,
+          station: holder.name,
+          amount: HIT_MERCH_ROYALTY,
+        },
+      };
+    },
+  },
+  {
+    id: 'emergencyRepairs',
+    weight: 5,
+    durationDays: 0,
+    minDay: EMERGENCY_REPAIRS_MIN_DAY,
+    condition: (state) =>
+      aliveStations(state).some((station) => station.coverage < EMERGENCY_REPAIRS_COVERAGE),
+    build: (state) => {
+      const damaged = aliveStations(state).filter(
+        (station) => station.coverage < EMERGENCY_REPAIRS_COVERAGE,
+      );
+      return {
+        effects: damaged.map((station) => ({
+          kind: 'adjustCash',
+          stationId: station.id,
+          delta: -EMERGENCY_REPAIRS_COST,
+        })),
+        params: { amount: EMERGENCY_REPAIRS_COST, count: damaged.length },
+      };
+    },
+  },
+  {
+    id: 'marketConfusion',
+    weight: 5,
+    durationDays: MARKET_CONFUSION_DAYS,
+    minDay: MARKET_CONFUSION_MIN_DAY,
+    build: () => ({
+      effects: [],
+      modifier: { kind: 'adFactor', factor: MARKET_CONFUSION_FACTOR },
+      params: {},
+    }),
+  },
+  {
+    id: 'sympathyVotes',
+    weight: 5,
+    durationDays: 0,
+    minDay: SYMPATHY_MIN_DAY,
+    condition: (state) =>
+      aliveStations(state).some((station) => station.towerLevel === 1),
+    build: (state) => {
+      const small = aliveStations(state).filter((station) => station.towerLevel === 1);
+      return {
+        effects: small.map((station) => ({
+          kind: 'adjustReputation',
+          stationId: station.id,
+          delta: SYMPATHY_REPUTATION,
+        })),
+        params: { delta: SYMPATHY_REPUTATION, count: small.length },
+      };
+    },
+  },
+  {
+    id: 'comedyWave',
+    weight: 6,
+    durationDays: 0,
+    build: () => ({
+      effects: [{ kind: 'modifyGenrePopularity', genre: 'comedy', delta: COMEDY_WAVE_DELTA }],
+      params: { genre: 'comedy' },
+    }),
   },
 ];
 

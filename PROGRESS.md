@@ -1079,6 +1079,56 @@ block fulfils, so contract obligations are visible while planning.
 - `npm run build` → exit 0 (74 modules, CSS 16.66 kB, JS 271.89 kB, gzip 84.09 kB)
 - `npm run test:e2e -- --workers=1` → 41/41 passed, 2.3 m, exit 0
 
+## 2026-12-14 increment: world-event expansion batch 5 (MASTER_SPEC §16)
+- `src/engine/worldEvents.ts` — 8 new weighted defs on top of batch 4 (40 → 48
+  of §16's 100+), reusing only existing effect kinds and seeded RNG helpers
+  (no engine API or save changes; SAVE_VERSION stays 1):
+  - `mastSabotage` (day 45+, needs a station with towerLevel ≥ 2): one random
+    masted alive station loses `MAST_SABOTAGE_COVERAGE` 0.15 coverage
+    (`adjustCoverage`) — sabotage rewards keeping masts maintained elsewhere.
+  - `cableExpansion` (day 50+, needs a non-satellite station): every alive
+    non-satellite station gains `CABLE_EXPANSION_COVERAGE` +0.05 coverage —
+    the analog catch-up lever for stations that never went satellite.
+  - `formatRefresh`: the most exhausted aired title (`fatigue` max) gets
+    `applyFatigue` `−FORMAT_REFRESH_RELIEF` 15 — re-cutting relieves fatigue
+    (same negative-delta pattern as rerunMarathon).
+  - `hitMerchandise` (day 50+, needs an aired title with `heldBy` set): the
+    holder of the most popular licensed aired title receives
+    `HIT_MERCH_ROYALTY` 1 500 € (`adjustCash`).
+  - `emergencyRepairs` (day 60+, needs an alive station below 0.75 coverage —
+    never true at start since START_COVERAGE is 1.0): every damaged alive
+    station pays `EMERGENCY_REPAIRS_COST` 1 400 €.
+  - `marketConfusion` (day 45+): 5-day modifier `adFactor` × 0.9
+    (`MARKET_CONFUSION_FACTOR` / `MARKET_CONFUSION_DAYS`).
+  - `sympathyVotes` (day 55+): every alive single-mast station gains
+    `SYMPATHY_REPUTATION` +1 reputation — viewers rally behind small stations.
+  - `comedyWave`: genre `comedy` gains `COMEDY_WAVE_DELTA` +7 popularity
+    (fixed-genre craze, distinct from the random `genreBoom` and weakest-genre
+    `retroRevival`).
+- `src/engine/news.ts` — 8 new topic mappings (mastSabotage/cableExpansion →
+  world, formatRefresh → production, hitMerchandise/emergencyRepairs →
+  finance, marketConfusion/comedyWave → market, sympathyVotes → rivals).
+- `src/ui/i18n/de.ts` / `en.ts` — 8 new `news.*` strings each, parameter
+  format matching the emitted params (`{station}`, `{count}`, `{amount}`,
+  `{title}`, `{genre}`, `{delta}`); de/en parity holds.
+- New `tests/world-events-expansion-5.test.ts` — 11 tests: mastSabotage
+  level gate + alive-only selection + same-seed determinism, cableExpansion
+  non-satellite-only payout + all-satellite false branch, emergencyRepairs
+  coverage gate (both branches, dead-station exemption, coverage-1.0 start),
+  formatRefresh most-exhausted targeting, hitMerchandise heldBy-required +
+  most-popular-held targeting, marketConfusion modifier/duration/minDay,
+  sympathyVotes single-mast + alive gating, comedyWave comedy-only lift,
+  topic mapping for all 8 new keys.
+- Balance verified without tuning: all 7 §10 targets pass unmodified — the new
+  event weights (5–6) and conservative fees stay far below the daily cost base.
+
+## Verified commands (this increment)
+- `npm run typecheck` → exit 0
+- `npm run test` → 36 files, 315 tests passed (balance suite 7/7), ≈ 23 s, exit 0
+- `npm run test:balance` → 7/7 passed, ≈ 20 s, exit 0
+- `npm run build` → exit 0 (74 modules, CSS 16.66 kB, JS 275.65 kB, gzip 84.98 kB)
+- `npm run test:e2e -- --workers=1` → 41/41 passed, 2.3 m, exit 0
+
 ## Known gaps
 - Production depth is now player- and rival-side; MASTER_SPEC §11's spin-off variety and
   other sequel styles (spin-offs, remakes) remain open.

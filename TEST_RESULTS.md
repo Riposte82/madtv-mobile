@@ -1509,3 +1509,63 @@ helpers only — no engine API expansion, no save migration (SAVE_VERSION stays
   or captures (only engine defs and news-feed strings), and no visual package
   is marked accepted. Real iPhone device testing remains pending hardware
   evidence.
+
+## 2026-12-14 increment: world-event expansion batch 5 (MASTER_SPEC §16)
+
+Eight further simulation-affecting world-event defs (40 → 48 of §16's 100+):
+mastSabotage (day 45+, one random alive station with towerLevel ≥ 2 loses 0.15
+coverage), cableExpansion (day 50+, every alive non-satellite station gains
+0.05 coverage), formatRefresh (the most exhausted aired title gets 15 fatigue
+relief), hitMerchandise (day 50+, the holder of the most popular licensed aired
+title receives 1 500 €), emergencyRepairs (day 60+, every alive station below
+0.75 coverage pays 1 400 €), marketConfusion (day 45+, 5-day adFactor × 0.9),
+sympathyVotes (day 55+, every alive single-mast station gains 1 reputation)
+and comedyWave (genre comedy gains 7 popularity). All eight reuse the existing
+effect kinds, the `adFactor` market modifier and seeded RNG helpers only — no
+engine API expansion, no save migration (SAVE_VERSION stays 1).
+
+### Changes
+- `src/engine/worldEvents.ts` — 18 new balance constants and 8 new
+  `WorldEventDef` entries after `feudOfWeek`. Design notes: mastSabotage reuses
+  the mast-level gate thematically; emergencyRepairs' coverage < 0.75 gate is
+  naturally false at game start (START_COVERAGE 1.0), giving a clean both-branch
+  test; formatRefresh uses a negative `applyFatigue` delta following the
+  rerunMarathon precedent; hitMerchandise filters `heldBy !== null` and targets
+  the most popular among those; comedyWave is a fixed-genre craze, distinct from
+  random genreBoom and weakest-genre retroRevival. Two i18n issues fixed before
+  any gate ran: a stray English fragment in the German sympathyVotes string and
+  a `news.sympathyyVotes` typo in en.ts (would have failed the i18n parity
+  test). No source behaviour changes beyond the new defs.
+- `src/engine/news.ts` — `NEWS_TOPIC_BY_KEY` entries for the 8 new keys
+  (mastSabotage, cableExpansion → world; formatRefresh → production;
+  hitMerchandise, emergencyRepairs → finance; marketConfusion, comedyWave →
+  market; sympathyVotes → rivals).
+- `src/ui/i18n/de.ts` / `src/ui/i18n/en.ts` — 8 `news.*` strings each,
+  parameter format matching the emitted params; de/en parity test green.
+- `tests/world-events-expansion-5.test.ts` (new, 11 tests) — mastSabotage level
+  gate + alive-only selection + same-seed determinism; cableExpansion
+  non-satellite-only payout + all-satellite false branch; emergencyRepairs
+  coverage gate (both branches, dead-station exemption, coverage-1.0 start);
+  formatRefresh most-exhausted targeting; hitMerchandise heldBy-required +
+  most-popular-held targeting; marketConfusion modifier/duration/minDay;
+  sympathyVotes single-mast + alive gating; comedyWave comedy-only lift;
+  `topicForKey` mapping for all 8 new keys.
+- No existing test pins `WORLD_EVENT_DEFS.length`, so no prior expectations
+  were touched; balance targets passed unmodified — the new event weights (5–6)
+  and conservative fees stay far below the daily cost base.
+
+### Commands and results
+- `npm run typecheck` → exit 0.
+- `npm run test` → **36 files, 315 tests passed** (balance suite 7/7
+  unmodified), ≈ 23 s, exit 0.
+- `npm run test:balance` → **7/7 passed**, ≈ 20 s, exit 0.
+- `npm run build` → exit 0 (vite 5.4.21, 74 modules, JS 275.65 kB / 84.98 kB
+  gzip).
+- `npm run test:e2e -- --workers=1` → **41/41 passed** (no new e2e tests; the
+  full existing suite re-verified against the changed bundle), 2.3 m, exit 0.
+
+### Visual acceptance: NOT granted
+- Vision is unavailable in this environment; this package adds no new screens
+  or captures (only engine defs and news-feed strings), and no visual package
+  is marked accepted. Real iPhone device testing remains pending hardware
+  evidence.
