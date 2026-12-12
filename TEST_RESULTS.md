@@ -1633,3 +1633,67 @@ expansion, no save migration (SAVE_VERSION stays 1).
   or captures (only engine defs and news-feed strings), and no visual package
   is marked accepted. Real iPhone device testing remains pending hardware
   evidence.
+
+## 2026-12-14 increment: world-event expansion batch 7 (MASTER_SPEC §16)
+
+Eight further world-event defs (56 → 64 of §16's 100+): seriesCraze (genre
+serie gains 6 popularity), horrorWave (genre horror gains 6), sleeperGenreRise
+(the least popular genre gains 5), overplayBacklash (the most fatigued aired
+title loses 8 popularity), cableTheft (a random alive station pays 450 €),
+industrySolidarityFund (day 55+, each alive station below 20 000 € receives
+1 000 €), towerHeightPermit (a random alive station gains 0.06 coverage) and
+springAdSurge (day 40+, 3-day adFactor × 1.06). All reuse the existing effect
+kinds and the `adFactor` market modifier — no engine API expansion, no save
+migration (SAVE_VERSION stays 1).
+
+### Changes
+- `src/engine/worldEvents.ts` — 12 new balance constants and 8 new
+  `WorldEventDef` entries after `holidayAdRush`. Design notes: sleeperGenreRise
+  mirrors sleeperHit's lowest-scan targeting at genre level instead of title
+  level; overplayBacklash adds a fatigue-to-popularity consequence (max-fatigue
+  scan → `adjustProgrammePopularity`), a new mechanic shape distinct from the
+  applyFatigue-only events; cableTheft and towerHeightPermit use the
+  random-alive-station pick shared with stormDamage/uplinkGlitch, but
+  towerHeightPermit is a positive single-station coverage event beside the
+  negative stormDamage; industrySolidarityFund is the bailout counterpart to
+  taxAudit's strain pool (opposite cash gate, opposite cash direction);
+  springAdSurge follows the adWarmUp/holidayAdRush precedent. A non-satellite
+  coverage event and a further applyFatigue event were considered and dropped
+  as duplicates of cableExpansion and the existing fatigue events. No source
+  behaviour changes beyond the new defs.
+- `src/engine/news.ts` — `NEWS_TOPIC_BY_KEY` entries for the 8 new keys
+  (seriesCraze, horrorWave, sleeperGenreRise, springAdSurge → market;
+  overplayBacklash, towerHeightPermit → world; cableTheft,
+  industrySolidarityFund → finance).
+- `src/ui/i18n/de.ts` / `src/ui/i18n/en.ts` — 8 `news.*` strings each,
+  parameter format matching the emitted params (`{genre}`, `{title}`,
+  `{station}`, `{amount}`, `{count}`); de/en parity test green.
+- `tests/world-events-expansion-7.test.ts` (new, 9 tests) — seriesCraze
+  serie-only lift; horrorWave horror-only lift; sleeperGenreRise least-popular
+  genre targeting on normalised genre popularity (only the min genre moves);
+  overplayBacklash aired gate (condition false with nothing aired) +
+  max-fatigue targeting; cableTheft all-dead gate + random-station cash delta
+  + params; industrySolidarityFund minDay gate, all-above-ceiling branch,
+  dead-station exemption and per-strained-station grant; towerHeightPermit
+  all-dead branch + random-station coverage delta + params; springAdSurge
+  minDay/duration/modifier/empty-effects; `topicForKey` mapping for all 8 new
+  keys.
+- No existing test pins `WORLD_EVENT_DEFS.length`, so no prior expectations
+  were touched; balance targets passed unmodified — the new event weights (5–6)
+  and conservative amounts stay far below the daily cost base.
+
+### Commands and results
+- `npm run typecheck` → exit 0.
+- `npm run test` → **38 files, 334 tests passed** (balance suite 7/7
+  unmodified), ≈ 24 s, exit 0.
+- `npm run test:balance` → **7/7 passed**, ≈ 21 s, exit 0.
+- `npm run build` → exit 0 (vite 5.4.21, 74 modules, JS 282.76 kB / 86.75 kB
+  gzip).
+- `npm run test:e2e -- --workers=1` → **41/41 passed** (no new e2e tests; the
+  full existing suite re-verified against the changed bundle), 2.3 m, exit 0.
+
+### Visual acceptance: NOT granted
+- Vision is unavailable in this environment; this package adds no new screens
+  or captures (only engine defs and news-feed strings), and no visual package
+  is marked accepted. Real iPhone device testing remains pending hardware
+  evidence.

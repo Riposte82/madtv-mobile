@@ -1177,6 +1177,52 @@ block fulfils, so contract obligations are visible while planning.
 - `npm run build` → exit 0 (74 modules, CSS 16.66 kB, JS 279.34 kB, gzip 85.90 kB)
 - `npm run test:e2e -- --workers=1` → 41/41 passed, 2.3 m, exit 0
 
+## 2026-12-14 increment: world-event expansion batch 7 (MASTER_SPEC §16)
+- `src/engine/worldEvents.ts` — 8 new weighted defs on top of batch 6 (56 → 64
+  of §16's 100+), reusing only existing effect kinds (no engine API or save
+  changes; SAVE_VERSION stays 1):
+  - `seriesCraze`: genre `serie` gains `SERIES_CRAZE_DELTA` +6 popularity —
+    a fixed-genre craze alongside royalWedding/musicVideoBoom.
+  - `horrorWave`: genre `horror` gains `HORROR_WAVE_DELTA` +6 popularity.
+  - `sleeperGenreRise`: the least popular genre gains `SLEEPER_GENRE_DELTA`
+    +5 popularity — a genre-level catch-up mechanic distinct from
+    sleeperHit's title-level targeting.
+  - `overplayBacklash` (needs an aired title): the most fatigued aired title
+    loses `OVERPLAY_BACKLASH_POPULARITY` −8 popularity — a fatigue-to-
+    popularity consequence, the downside of endless rotation.
+  - `cableTheft` (needs an alive station): a random alive station pays
+    `CABLE_THEFT_LOSS` 450 € (`adjustCash`) — a random-station cash hit.
+  - `industrySolidarityFund` (day 55+, needs an alive station below
+    20 000 €): each such strained station receives `SOLIDARITY_GRANT`
+    1 000 € (`adjustCash`) — a bailout counterpart to taxAudit.
+  - `towerHeightPermit` (needs an alive station): a random alive station gains
+    `TOWER_PERMIT_COVERAGE` +0.06 coverage (`adjustCoverage`) — a positive
+    single-station coverage event beside the negative stormDamage.
+  - `springAdSurge` (day 40+): 3-day modifier `adFactor` × 1.06
+    (`SPRING_AD_SURGE_FACTOR` / `SPRING_AD_SURGE_DAYS`) — a positive ad-market
+    modifier beside adWarmUp/holidayAdRush.
+- `src/engine/news.ts` — 8 new topic mappings (seriesCraze/horrorWave/
+  sleeperGenreRise/springAdSurge → market, overplayBacklash/towerHeightPermit
+  → world, cableTheft/industrySolidarityFund → finance).
+- `src/ui/i18n/de.ts` / `en.ts` — 8 new `news.*` strings each, parameter
+  format matching the emitted params (`{genre}`, `{title}`, `{station}`,
+  `{amount}`, `{count}`); de/en parity holds.
+- New `tests/world-events-expansion-7.test.ts` — 9 tests: seriesCraze serie-
+  only lift, horrorWave horror-only lift, sleeperGenreRise least-popular
+  genre targeting, overplayBacklash aired gate + max-fatigue targeting,
+  cableTheft alive gating + random-station cash delta + params,
+  industrySolidarityFund minDay/cash-ceiling gates (dead-station exemption,
+  per-strained-station grant), towerHeightPermit alive gating + coverage
+  delta + params, springAdSurge minDay/duration/modifier, topic mapping for
+  all 8 new keys.
+
+## Verified commands (this increment)
+- `npm run typecheck` → exit 0
+- `npm run test` → 38 files, 334 tests passed (balance suite 7/7), ≈ 24 s, exit 0
+- `npm run test:balance` → 7/7 passed, ≈ 21 s, exit 0
+- `npm run build` → exit 0 (74 modules, CSS 16.66 kB, JS 282.76 kB, gzip 86.75 kB)
+- `npm run test:e2e -- --workers=1` → 41/41 passed, 2.3 m, exit 0
+
 ## Known gaps
 - Production depth is now player- and rival-side; MASTER_SPEC §11's spin-off variety and
   other sequel styles (spin-offs, remakes) remain open.
@@ -1184,8 +1230,8 @@ block fulfils, so contract obligations are visible while planning.
   starting-cash drawdown; `AD_BASE_CPM` / staff cost remain global economy levers for a future
   package (the airtime lever was measured and rejected 2026-12-09).
 - Historical progression is complete per MASTER_SPEC §15 (era timeline 2026-12-09,
-  era display + classic mode 2026-12-13); world events cover 56 of §16's 100+ event
-  defs (batch 6 landed 2026-12-14). Expansion covers channels, transmitter mast
+  era display + classic mode 2026-12-13); world events cover 64 of §16's 100+ event
+  defs (batch 7 landed 2026-12-14). Expansion covers channels, transmitter mast
   and satellite uplink (2026-12-13); multi-station buys (station takeover) landed
   2026-12-14, closing §14's expansion levers. Ad offers remain bound to the main
   station only.
@@ -1206,8 +1252,8 @@ block fulfils, so contract obligations are visible while planning.
   until Simon's review.
 
 ## Next
-1. Further world-event defs toward MASTER_SPEC §16's 100+ (56 landed: batch 1
-   2026-12-09, batches 2–3 2026-12-13, batches 4–6 2026-12-14; historical progression
+1. Further world-event defs toward MASTER_SPEC §16's 100+ (64 landed: batch 1
+   2026-12-09, batches 2–3 2026-12-13, batches 4–7 2026-12-14; historical progression
    2026-12-09; era display + classic mode 2026-12-13; news feed depth 2026-12-09).
 2. Visual polish pass after Simon's review of the pending captures (tower v2
    2026-12-09, schedule restyle 2026-12-11, remaining screens + app shell

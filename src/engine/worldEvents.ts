@@ -113,6 +113,18 @@ export const RAIN_FADE_MIN_DAY = 50;
 export const HOLIDAY_RUSH_FACTOR = 1.08;
 export const HOLIDAY_RUSH_DAYS = 4;
 export const HOLIDAY_RUSH_MIN_DAY = 35;
+export const SERIES_CRAZE_DELTA = 6;
+export const HORROR_WAVE_DELTA = 6;
+export const SLEEPER_GENRE_DELTA = 5;
+export const OVERPLAY_BACKLASH_POPULARITY = -8;
+export const CABLE_THEFT_LOSS = 450;
+export const SOLIDARITY_GRANT = 1_000;
+export const SOLIDARITY_CASH_CEILING = 20_000;
+export const SOLIDARITY_MIN_DAY = 55;
+export const TOWER_PERMIT_COVERAGE = 0.06;
+export const SPRING_AD_SURGE_FACTOR = 1.06;
+export const SPRING_AD_SURGE_DAYS = 3;
+export const SPRING_AD_SURGE_MIN_DAY = 40;
 
 interface WorldEventBuild {
   effects: Effect[];
@@ -1084,6 +1096,125 @@ export const WORLD_EVENT_DEFS: readonly WorldEventDef[] = [
     build: () => ({
       effects: [],
       modifier: { kind: 'adFactor', factor: HOLIDAY_RUSH_FACTOR },
+      params: {},
+    }),
+  },
+  {
+    id: 'seriesCraze',
+    weight: 6,
+    durationDays: 0,
+    build: () => ({
+      effects: [{ kind: 'modifyGenrePopularity', genre: 'serie', delta: SERIES_CRAZE_DELTA }],
+      params: { genre: 'serie' },
+    }),
+  },
+  {
+    id: 'horrorWave',
+    weight: 5,
+    durationDays: 0,
+    build: () => ({
+      effects: [{ kind: 'modifyGenrePopularity', genre: 'horror', delta: HORROR_WAVE_DELTA }],
+      params: { genre: 'horror' },
+    }),
+  },
+  {
+    id: 'sleeperGenreRise',
+    weight: 5,
+    durationDays: 0,
+    build: (state) => {
+      let genre = GENRES[0]!;
+      let lowest = state.genrePopularity[genre];
+      for (const candidate of GENRES) {
+        const popularity = state.genrePopularity[candidate];
+        if (popularity < lowest) {
+          genre = candidate;
+          lowest = popularity;
+        }
+      }
+      return {
+        effects: [{ kind: 'modifyGenrePopularity', genre, delta: SLEEPER_GENRE_DELTA }],
+        params: { genre },
+      };
+    },
+  },
+  {
+    id: 'overplayBacklash',
+    weight: 5,
+    durationDays: 0,
+    condition: (state) => broadcastProgrammes(state).length > 0,
+    build: (state) => {
+      let programmeId = broadcastProgrammes(state)[0]!;
+      let highest = state.catalogue[programmeId]!.fatigue;
+      for (const id of broadcastProgrammes(state)) {
+        const fatigue = state.catalogue[id]!.fatigue;
+        if (fatigue > highest) {
+          programmeId = id;
+          highest = fatigue;
+        }
+      }
+      return {
+        effects: [
+          { kind: 'adjustProgrammePopularity', programmeId, delta: OVERPLAY_BACKLASH_POPULARITY },
+        ],
+        params: { programmeId, title: state.catalogue[programmeId]!.title },
+      };
+    },
+  },
+  {
+    id: 'cableTheft',
+    weight: 5,
+    durationDays: 0,
+    condition: (state) => aliveStations(state).length > 0,
+    build: (state) => {
+      const station = pick(state.rng, aliveStations(state));
+      return {
+        effects: [{ kind: 'adjustCash', stationId: station.id, delta: -CABLE_THEFT_LOSS }],
+        params: { stationId: station.id, station: station.name, amount: CABLE_THEFT_LOSS },
+      };
+    },
+  },
+  {
+    id: 'industrySolidarityFund',
+    weight: 5,
+    durationDays: 0,
+    minDay: SOLIDARITY_MIN_DAY,
+    condition: (state) =>
+      aliveStations(state).some((station) => station.cash < SOLIDARITY_CASH_CEILING),
+    build: (state) => {
+      const strained = aliveStations(state).filter(
+        (station) => station.cash < SOLIDARITY_CASH_CEILING,
+      );
+      return {
+        effects: strained.map((station) => ({
+          kind: 'adjustCash',
+          stationId: station.id,
+          delta: SOLIDARITY_GRANT,
+        })),
+        params: { amount: SOLIDARITY_GRANT, count: strained.length },
+      };
+    },
+  },
+  {
+    id: 'towerHeightPermit',
+    weight: 5,
+    durationDays: 0,
+    condition: (state) => aliveStations(state).length > 0,
+    build: (state) => {
+      const station = pick(state.rng, aliveStations(state));
+      return {
+        effects: [{ kind: 'adjustCoverage', stationId: station.id, delta: TOWER_PERMIT_COVERAGE }],
+        params: { stationId: station.id, station: station.name },
+      };
+    },
+  },
+  {
+    id: 'springAdSurge',
+    weight: 5,
+    durationDays: SPRING_AD_SURGE_DAYS,
+    minDay: SPRING_AD_SURGE_MIN_DAY,
+    build: () => ({
+      effects: [],
+      modifier: { kind: 'adFactor', factor: SPRING_AD_SURGE_FACTOR },
       params: {},
     }),
   },
