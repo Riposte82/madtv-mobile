@@ -3,6 +3,7 @@ import { useGame } from '../app/GameProvider';
 import { playerStation, randomSeedText } from '../app/gameStore';
 import type { Speed } from '../app/gameStore';
 import { cellLabel } from '../engine/clock';
+import { eraForState } from '../engine/history';
 import type { CommandError } from '../engine/types';
 import { formatDate } from './i18n';
 import { formatMoney } from './format';
@@ -60,6 +61,9 @@ export default function App() {
           <div className="header-title">
             <span className="app-name">{t('app.name')}</span>
             <span className="header-date">{formatDate(state.day, lang)}</span>
+            <span className="header-era" data-testid="era-badge">
+              {t(state.classic ? 'era.classic' : `era.${eraForState(state).id}`)}
+            </span>
           </div>
           <div className="header-clock">{cellLabel(state.cell)}</div>
         </div>
@@ -156,7 +160,7 @@ export default function App() {
               type="button"
               className="btn primary"
               onClick={() => {
-                store.newGame(randomSeedText());
+                store.newGame(randomSeedText(), state.classic);
                 setPlacing(null);
                 setScreen('schedule');
               }}

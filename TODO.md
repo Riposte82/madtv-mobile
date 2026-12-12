@@ -102,7 +102,14 @@
   `currentEraId` (SAVE_VERSION stays 1); de/en era strings; 12 tests
   (`tests/history.test.ts`), all suites green incl. 7/7 balance unmodified (see
   PROGRESS.md / TEST_RESULTS.md 2026-12-09 history increment, GAMEPLAY_MECHANICS.md §14).
-- [ ] §15 follow-ups: classic mode (permanent 1990s option) and era display in the UI.
+- [x] §15 follow-ups (2026-12-13): classic mode (permanent 1990s option — `GameState.classic`,
+  `eraForState` pins the analog era and ad factor, `advanceHistory` freezes market history while
+  the calendar keeps advancing, save backfill `classic ?? false`) and era display in the UI
+  (header era badge, classic toggle in the save menu, de/en strings); 7 unit tests
+  (`tests/era-classic.test.ts`) + 3 e2e tests (`e2e/era-classic.spec.ts`), all suites green
+  incl. 7/7 balance (see PROGRESS.md / TEST_RESULTS.md 2026-12-13 increment,
+  GAMEPLAY_MECHANICS.md §14). **NOT visually accepted** — era-badge captures in gitignored
+  `artifacts/visual/era-*.png` pending Simon's manual review.
 - [ ] Further world-event defs toward MASTER_SPEC §16's 100+ (16/100+ landed 2026-12-09).
 - [ ] Original pixel art assets and animation (Phaser only if clearly useful).
 - [x] Localization plumbing (German default, English secondary), runtime language switch (done in Milestone 5; i18n date bugs fixed in Milestone 7).

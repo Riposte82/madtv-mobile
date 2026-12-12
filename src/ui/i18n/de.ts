@@ -25,6 +25,14 @@ export const de: Record<string, string> = {
   'menu.empty': 'Keine Spielstände vorhanden.',
   'menu.slotDay': 'Tag {day}',
   'menu.hint': 'Automatik sichert zu Beginn jedes Tages.',
+  'menu.classic': 'Klassikmodus: dauerhaft in den 1990ern bleiben',
+
+  'era.analog1990': 'Analog · 90er',
+  'era.digital2000': 'Digital · 00er',
+  'era.streaming2010': 'Streaming · 10er',
+  'era.fragmented2020': 'Fragmentiert · 20er',
+  'era.speculative2030': 'Spekulation · 30er',
+  'era.classic': 'Klassik · 90er',
 
   'schedule.airtime': 'Sendezeit',
   'schedule.required': 'Pflicht-Sendezeit',

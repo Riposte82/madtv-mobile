@@ -7,6 +7,7 @@ import type { SaveSlotInfo } from '../persist/saveSlots';
 export function SaveMenu({ onClose }: { onClose: () => void }) {
   const { store, lang, t } = useGame();
   const [slots, setSlots] = useState<SaveSlotInfo[] | null>(null);
+  const [classic, setClassic] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -37,7 +38,7 @@ export function SaveMenu({ onClose }: { onClose: () => void }) {
   };
 
   const onNewGame = (): void => {
-    store.newGame(randomSeedText());
+    store.newGame(randomSeedText(), classic);
     onClose();
   };
 
@@ -73,6 +74,15 @@ export function SaveMenu({ onClose }: { onClose: () => void }) {
             ))}
           </ul>
         )}
+        <label className="classic-toggle">
+          <input
+            type="checkbox"
+            data-testid="classic-toggle"
+            checked={classic}
+            onChange={(event) => setClassic(event.target.checked)}
+          />
+          <span>{t('menu.classic')}</span>
+        </label>
         <p className="muted">{t('menu.hint')}</p>
         <div className="save-menu-actions">
           <button type="button" className="btn primary" data-testid="save-slot" onClick={onSave}>

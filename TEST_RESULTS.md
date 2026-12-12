@@ -960,3 +960,58 @@ are untouched — CSS, one font asset, one license file.
   pixel-font-hud-320.png) and remain pending Simon's manual review — together
   with the tower v2, schedule, retro and animation captures. This package must
   not be marked visually accepted until then.
+
+## 2026-12-13 increment: era display + classic mode (MASTER_SPEC §15 follow-up)
+Era badge in the app header (current era label under the date, "Klassik · 90er"
+in classic games) and an opt-in classic mode that keeps a game permanently in
+the 1990s analog era while the calendar keeps advancing. Engine changes are
+additive: `GameState.classic`, `eraForState`, the classic `advanceHistory`
+guard, `createGame(seedText, classic = false)` and a `classic ?? false` save
+backfill (SAVE_VERSION stays 1). The default (non-classic) path is untouched —
+the 7/7 balance suite passes unmodified.
+
+### Changes
+- `src/engine/types.ts` — required `classic: boolean` on `GameState`.
+- `src/engine/history.ts` — `eraForState(state)` (classic → analog 1990 era);
+  `eraAdFactorFor` routes through it so classic games keep the 1.0 analog ad
+  factor past 2000; `advanceHistory` early-returns in classic after updating
+  `lastHistoryYear` (no jitter, no era news, RNG stream untouched, idempotent).
+- `src/engine/sim.ts` — `createGame(seedText, classic = false)`.
+- `src/engine/serialize.ts` — `decodeSave` backfills `classic ?? false`.
+- `src/app/gameStore.ts` — `newGame` pass-through for the classic flag.
+- `src/ui/App.tsx` — era badge (`data-testid="era-badge"`) in the header title
+  column; game-over restart preserves `state.classic`.
+- `src/ui/SaveMenu.tsx` — classic toggle (`data-testid="classic-toggle"`).
+- `src/ui/i18n/de.ts` + `en.ts` — `menu.classic` + six `era.*` labels;
+  `src/ui/styles.css` — `.header-era` pill, `.classic-toggle` row.
+- `tests/era-classic.test.ts` (new, 7 tests): default/opt-in init, era pinning
+  at year 2020, analog ad factor 1.0 past 2000 (regular game 1.05 contrast),
+  `advanceHistory` no-op (RNG state, genre snapshot and news length unchanged,
+  idempotent), catch-up jump to 2035 safety, regular-game contrast, save
+  round-trip + legacy backfill.
+- `e2e/era-classic.spec.ts` (new, 3 tests): era badge shows "Analog · 90er";
+  classic toggle → "Klassik · 90er" badge + "Dienstag, 1. Januar 1991" reset;
+  320 px no-overflow. Captures in gitignored `artifacts/visual/era-*.png`.
+
+### Commands and results
+- `npm run typecheck` → exit 0. Note: the first run failed (exit 1,
+  `src/ui/i18n/de.ts(33,2): TS1136` plus cascading TS1005 errors) because an
+  earlier edit had corrupted de.ts with a literal `<arg_value>` artifact that
+  replaced three era keys; repaired in source, a repo-wide grep confirmed no
+  other file carried the artifact, and the re-run was clean.
+- `npm run test` → 27 files, 213 tests passed, exit 0 (19.35 s) — includes the
+  7 new era-classic tests and the 7/7 balance targets in-suite.
+- `npm run build` → exit 0 (69 modules, 248.48 kB JS / 77.93 kB gzip,
+  13.04 kB CSS / 3.37 kB gzip, plus the 118.20 kB font asset).
+- `npm run test:e2e -- --workers=1` → 26/26 passed (4 app + 5 building +
+  6 retro-screens + 4 schedule + 2 tower-animation + 2 pixel-font + 3
+  era-classic specs), 45.7 s, exit 0 — including the offline
+  service-worker test.
+
+### Visual acceptance: NOT granted
+- Vision is unavailable in this environment, so the era badge could not be
+  compared against the private 1991 DOS reference screenshots. Comparison
+  captures exist in gitignored `artifacts/visual/` (era-*.png) and remain
+  pending Simon's manual review — together with the tower v2, schedule, retro,
+  animation and pixel-font captures. This package must not be marked visually
+  accepted until then.

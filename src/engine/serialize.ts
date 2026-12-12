@@ -87,6 +87,9 @@ export function decodeSave(doc: SaveDocument): GameState {
   if (typeof state.currentEraId !== 'string') {
     state.currentEraId = eraForYear(yearForDay(state.day)).id;
   }
+  // Saves from before the classic-mode feature lack the flag; treat them as
+  // regular era-progression games.
+  if (typeof state.classic !== 'boolean') state.classic = false;
   // Saves from before the news-topic feature lack item.topic; derive it so the
   // UI never has to handle missing topics for migrated saves.
   if (!Array.isArray(state.news)) state.news = [];

@@ -111,6 +111,18 @@ button {
   color: #ffd35e;
 }
 
+.header-era {
+  align-self: flex-start;
+  margin-top: 3px;
+  font-size: 10px;
+  white-space: nowrap;
+  background: #14100c;
+  border: 1px solid #3a2f22;
+  border-radius: 4px;
+  padding: 1px 6px;
+  color: var(--accent);
+}
+
 .header-cash {
   font-family: var(--font-pixel);
   font-size: 9px;
@@ -766,6 +778,22 @@ button {
 .slot-actions button {
   min-height: 32px;
   padding: 0 10px;
+}
+
+.classic-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--muted);
+  text-align: left;
+}
+
+.classic-toggle input {
+  width: 18px;
+  height: 18px;
+  flex: none;
 }
 
 .save-menu-actions {

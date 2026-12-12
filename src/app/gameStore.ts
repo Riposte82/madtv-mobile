@@ -45,8 +45,8 @@ export class GameStore {
     this.lastDay = this.state.day;
   }
 
-  newGame(seedText: string): void {
-    this.state = createGame(seedText);
+  newGame(seedText: string, classic = false): void {
+    this.state = createGame(seedText, classic);
     this.accumulator = 0;
     this.speed = 1;
     this.notice = null;

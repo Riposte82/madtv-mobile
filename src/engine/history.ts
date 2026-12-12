@@ -4,7 +4,7 @@
 // simulation stays deterministic and saves never need era timing bookkeeping
 // beyond the last processed year.
 import { yearForDay } from './clock';
-import { GENRES } from './config';
+import { GENRES, START_YEAR } from './config';
 import { applyEffect } from './events';
 import type { Effect, Genre, GameState } from './types';
 
@@ -72,9 +72,16 @@ export function eraForYear(year: number): EraDef {
   return current;
 }
 
+// The era a game actually lives in: classic mode (MASTER_SPEC §15) permanently
+// stays in the analog 1990s regardless of the in-game year.
+export function eraForState(state: GameState): EraDef {
+  if (state.classic) return eraForYear(START_YEAR);
+  return eraForYear(yearForDay(state.day));
+}
+
 // Derived on demand from the current in-game year; no persistent modifier state.
 export function eraAdFactorFor(state: GameState): number {
-  return eraForYear(yearForDay(state.day)).adFactor;
+  return eraForState(state).adFactor;
 }
 
 // Gentle yearly genre jitter (MASTER_SPEC §15): small year-over-year swings so
@@ -101,6 +108,9 @@ export function advanceHistory(state: GameState): void {
   const year = yearForDay(state.day);
   if (year <= state.lastHistoryYear) return;
   state.lastHistoryYear = year;
+  // Classic mode freezes market history: keep the year marker monotonic, but
+  // apply no genre jitter, era milestones or news.
+  if (state.classic) return;
 
   const effects: Effect[] = [];
   let topGenre: Genre = GENRES[0] ?? 'serie';

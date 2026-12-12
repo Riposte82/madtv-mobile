@@ -26,6 +26,14 @@ export const en: Record<string, string> = {
   'menu.empty': 'No save slots yet.',
   'menu.slotDay': 'Day {day}',
   'menu.hint': 'Autosave runs at the start of each game day.',
+  'menu.classic': 'Classic mode: stay in the 1990s permanently',
+
+  'era.analog1990': 'Analog · 90s',
+  'era.digital2000': 'Digital · 00s',
+  'era.streaming2010': 'Streaming · 10s',
+  'era.fragmented2020': 'Fragmented · 20s',
+  'era.speculative2030': 'Speculative · 30s',
+  'era.classic': 'Classic · 90s',
 
   'schedule.airtime': 'Airtime',
   'schedule.required': 'Required airtime',

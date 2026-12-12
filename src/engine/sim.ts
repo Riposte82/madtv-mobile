@@ -80,7 +80,7 @@ function makeGenrePopularity(): Record<Genre, number> {
   return table;
 }
 
-export function createGame(seedText: string): GameState {
+export function createGame(seedText: string, classic = false): GameState {
   const seed = hashSeed(seedText);
   const { catalogue, rng } = createCatalogue(seed);
   const catalogueByTitleId = new Map<number, number>();
@@ -117,6 +117,7 @@ export function createGame(seedText: string): GameState {
     nextProductionId: 1,
     lastHistoryYear: yearForDay(START_DAY),
     currentEraId: eraForYear(yearForDay(START_DAY)).id,
+    classic,
     commandLog: [],
   };
 }

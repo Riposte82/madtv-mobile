@@ -659,16 +659,60 @@ global chrome. No markup, engine or save-format changes.
   reviewed by Simon together with the tower v2, schedule, retro and animation
   captures.
 
+## 2026-12-13 increment: era display + classic mode (MASTER_SPEC §15 follow-up)
+- **Engine** (`src/engine/`):
+  - `types.ts` — `GameState.classic: boolean` (required field): classic games
+    permanently stay in the 1990s analog era.
+  - `history.ts` — new `eraForState(state)` helper (classic → `eraForYear(START_YEAR)`,
+    otherwise the calendar era); `eraAdFactorFor` now routes through it, so classic
+    games keep the analog 1.0 ad factor even past 2000; `advanceHistory` early-returns
+    in classic mode after updating `lastHistoryYear` (monotonic marker, no genre
+    jitter, no era milestones, no news, RNG stream untouched). The calendar keeps
+    advancing — only market history freezes.
+  - `sim.ts` — `createGame(seedText, classic = false)`.
+  - `serialize.ts` — `decodeSave` backfills `classic ?? false` for legacy saves
+    (SAVE_VERSION stays 1). Default-path determinism unchanged: balance suite
+    passes 7/7 unmodified.
+- **UI**:
+  - `gameStore.ts` — `newGame(seedText, classic = false)` pass-through.
+  - `App.tsx` — era badge in the header title column (`data-testid="era-badge"`,
+    below the date; classic games show "Klassik · 90er"); game-over restart
+    preserves `state.classic` so classic games stay classic.
+  - `SaveMenu.tsx` — classic-mode checkbox (`data-testid="classic-toggle"`) above
+    the menu hint; new games honour it.
+  - `i18n/de.ts` + `en.ts` — `menu.classic` plus six `era.*` labels (five eras +
+    classic). `styles.css` — `.header-era` pill and `.classic-toggle` row.
+- **Tests**: `tests/era-classic.test.ts` (7 unit tests: default/opt-in init,
+  era pinning at any year, analog ad factor past 2000, `advanceHistory` no-op incl.
+  untouched RNG + idempotence, catch-up jump safety, regular-game contrast, save
+  round-trip + legacy backfill) and `e2e/era-classic.spec.ts` (3 tests: era badge
+  with the German label, classic mode via menu toggle → "Klassik · 90er" badge +
+  Jan 1 1991 reset, 320 px no-overflow). Captures in gitignored
+  `artifacts/visual/era-*.png`.
+- One tooling incident: an earlier edit corrupted `src/ui/i18n/de.ts` (a literal
+  `<arg_value>` artifact replaced three era keys); caught by the first typecheck
+  run, repaired in source, and the full suite re-run clean. No other file carried
+  the artifact (repo-wide grep).
+
+## Verified commands (this increment)
+- `npm run typecheck` → exit 0 (first run failed on the de.ts corruption above)
+- `npm run test` → 27 files, 213 tests passed (incl. 7/7 balance in-suite,
+  7/7 new era-classic tests), 19.35 s, exit 0
+- `npm run build` → exit 0 (69 modules, 248.48 kB JS, 77.93 kB gzip, 13.04 kB CSS
+  + 118.20 kB font asset)
+- `npm run test:e2e -- --workers=1` → 26/26 passed (23 existing + 3 era-classic),
+  45.7 s, exit 0
+
 ## Known gaps
 - Production depth is now player- and rival-side; MASTER_SPEC §11's spin-off variety and
   other sequel styles (spin-offs, remakes) remain open.
 - Specialists/builders still run operationally cash-negative and survive on
   starting-cash drawdown; `AD_BASE_CPM` / staff cost remain global economy levers for a future
   package (the airtime lever was measured and rejected 2026-12-09).
-- Historical progression landed for the default timeline, but MASTER_SPEC §15's optional
-  classic mode (permanent 1990s lock) and an era display in the UI are still open; world
-  events cover 16 of MASTER_SPEC §16's 100+ event defs. Expansion covers channels +
-  transmitter mast, but not multi-station buys or satellite coverage.
+- Historical progression is complete per MASTER_SPEC §15 (era timeline 2026-12-09,
+  era display + classic mode 2026-12-13); world events cover 16 of §16's 100+ event
+  defs. Expansion covers channels + transmitter mast, but not multi-station buys or
+  satellite coverage.
 - e2e runs on desktop Chromium with a mobile viewport; real iOS Safari/WebKit device testing
   still outstanding.
 - The building screen uses an illustrated pixel-art tower scene (inline SVG + CSS,
@@ -685,11 +729,12 @@ global chrome. No markup, engine or save-format changes.
 
 ## Next
 1. Further world-event defs toward MASTER_SPEC §16's 100+ (historical progression landed
-   2026-12-09; news feed depth 2026-12-09; first eight-def expansion 2026-12-09).
-2. Classic mode (permanent 1990s option) and era display in the UI per MASTER_SPEC §15.
-3. Further expansion levers (multi-station, satellite) per MASTER_SPEC §14.
-4. Visual polish pass after Simon's review of the pending captures (tower v2
+   2026-12-09; era display + classic mode 2026-12-13; news feed depth 2026-12-09;
+   first eight-def expansion 2026-12-09).
+2. Further expansion levers (multi-station, satellite) per MASTER_SPEC §14.
+3. Visual polish pass after Simon's review of the pending captures (tower v2
    2026-12-09, schedule restyle 2026-12-11, remaining screens + app shell
-   2026-12-12, tower animation + pixel font 2026-12-12): richer tower
-   sprites/animation and any fixes his review requests.
-5. Real-device iPhone PWA testing (offline add-to-home-screen flow).
+   2026-12-12, tower animation + pixel font 2026-12-12, era badge + classic
+   menu 2026-12-13): richer tower sprites/animation and any fixes his review
+   requests.
+4. Real-device iPhone PWA testing (offline add-to-home-screen flow).

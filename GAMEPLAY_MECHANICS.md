@@ -361,5 +361,17 @@ The game runs on a scripted era timeline starting 1991 (`START_YEAR`). `src/engi
   year).
 - **Persistence:** `GameState.lastHistoryYear` and `currentEraId`; `decodeSave`
   backfills both for legacy saves (SAVE_VERSION stays 1).
-- **Deferred:** the optional classic mode (permanent 1990s lock) from MASTER_SPEC
-  §15 and an era display in the UI. 12 tests in `tests/history.test.ts`.
+- **Classic mode (2026-12-13):** opt-in at game creation (`createGame(seedText,
+  classic = true)`; the save menu offers a "Klassikmodus" toggle). `GameState.classic`
+  pins the game to the 1990s analog era forever: `eraForState(state)` returns the
+  analog era for classic games, `eraAdFactorFor` routes through it so the ad
+  factor stays 1.00 even past 2000, and `advanceHistory` early-returns after
+  updating `lastHistoryYear` — no genre jitter, no era milestones, no era news,
+  RNG stream untouched. Only market history freezes: the calendar, audience
+  drift and everything else keep advancing normally. A game-over restart keeps
+  the flag, and `decodeSave` backfills `classic ?? false` for legacy saves
+  (SAVE_VERSION stays 1). Default games are unaffected (7/7 balance unmodified).
+- **Era display (2026-12-13):** the header shows the current era as a badge
+  under the date (`era.*` labels in de/en; classic games show "Klassik · 90er").
+- 12 tests in `tests/history.test.ts` + 7 in `tests/era-classic.test.ts`
+  (+ 3 e2e tests in `e2e/era-classic.spec.ts`).
