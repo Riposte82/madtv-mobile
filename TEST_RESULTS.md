@@ -1451,3 +1451,61 @@ finds the first `isPlayer` station).
   patterns with no new captures. All prior visual packages remain pending
   Simon's manual review. Real iPhone device testing remains pending hardware
   evidence.
+
+## 2026-12-14 increment: world-event expansion batch 4 (MASTER_SPEC §16)
+
+Eight further simulation-affecting world-event defs (32 → 40 of §16's 100+):
+sponsorBoycott (day 35+, 8-day adFactor × 0.85), culturalGrant (day 45+, every
+alive station with reputation ≥ 55 receives 2 500 €), uplinkGlitch (day 40+, a
+random alive satellite station loses 0.1 coverage), retroRevival (the
+least-popular genre gains 6 popularity), mastMaintenanceFee (day 55+, every
+alive station with towerLevel ≥ 2 pays 1 200 €), talentAuction (day 50+, the
+wealthiest alive station with ≥ 100 000 € cash pays 1 800 €), criticDiscovery
+(the least-popular aired show gains 8 popularity) and feudOfWeek (with ≥ 2 alive
+stations, the reputation leader loses 1 and the runner-up gains 1). All eight
+reuse the existing effect kinds, the `adFactor` market modifier and seeded RNG
+helpers only — no engine API expansion, no save migration (SAVE_VERSION stays
+1).
+
+### Changes
+- `src/engine/worldEvents.ts` — 18 new balance constants and 8 new
+  `WorldEventDef` entries after `adWarmUp`. Two issues fixed before any gate
+  went green, both caught by the gates themselves: 7 instant defs initially
+  omitted `durationDays` (the field is required; instant events use
+  `durationDays: 0`) — typecheck TS2741; and the feudOfWeek "alone" test
+  fixture killed only stations 1–2, leaving two alive so the ≥ 2-alive
+  condition was unexpectedly true — the fixture now kills station 3 as well.
+  No source behaviour change beyond the fixture fix.
+- `src/engine/news.ts` — `NEWS_TOPIC_BY_KEY` entries for the 8 new keys
+  (sponsorBoycott, retroRevival → market; culturalGrant, mastMaintenanceFee,
+  talentAuction → finance; uplinkGlitch, criticDiscovery → world;
+  feudOfWeek → rivals).
+- `src/ui/i18n/de.ts` / `src/ui/i18n/en.ts` — 8 `news.*` strings each with the
+  established 1990s tone and correct German („…") / English ("…") quote styles
+  (parity test green).
+- `tests/world-events-expansion-4.test.ts` (new, 10 tests) — sponsorBoycott
+  modifier/duration/minDay and empty effects; culturalGrant reputation gate +
+  alive-only payout; mastMaintenanceFee minDay/level gate and dead-station
+  exemption; talentAuction cash floor (both branches) and wealthiest-alive-only
+  selection; uplinkGlitch satellite-only selection and same-seed determinism;
+  retroRevival and criticDiscovery least-popular targeting; feudOfWeek
+  leader/underdog deltas and the ≥ 2-alive condition; `topicForKey` mapping for
+  all 8 new keys.
+- No existing test pins `WORLD_EVENT_DEFS.length`, so no prior expectations
+  were touched; balance targets passed unmodified.
+
+### Commands and results
+- `npm run typecheck` → exit 0 (second run, after the `durationDays: 0` fix).
+- `npm run test` → **35 files, 304 tests passed** (balance suite 7/7
+  unmodified), ≈ 23 s, exit 0.
+- `npm run test:balance` → **7/7 passed**, ≈ 21 s, exit 0.
+- `npm run build` → exit 0 (vite 5.4.21, 74 modules, JS 271.89 kB / 84.09 kB
+  gzip).
+- `npm run test:e2e -- --workers=1` → **41/41 passed** (no new e2e tests; the
+  full existing suite re-verified against the changed bundle), 2.3 m, exit 0.
+
+### Visual acceptance: NOT granted
+- Vision is unavailable in this environment; this package adds no new screens
+  or captures (only engine defs and news-feed strings), and no visual package
+  is marked accepted. Real iPhone device testing remains pending hardware
+  evidence.

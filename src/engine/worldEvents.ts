@@ -62,6 +62,24 @@ export const SWEEPS_FATIGUE = 18;
 export const AD_WARMUP_FACTOR = 1.15;
 export const AD_WARMUP_DAYS = 6;
 export const AD_WARMUP_MIN_DAY = 30;
+export const SPONSOR_BOYCOTT_FACTOR = 0.85;
+export const SPONSOR_BOYCOTT_DAYS = 8;
+export const SPONSOR_BOYCOTT_MIN_DAY = 35;
+export const CULTURAL_GRANT_AMOUNT = 2500;
+export const CULTURAL_GRANT_REPUTATION = 55;
+export const CULTURAL_GRANT_MIN_DAY = 45;
+export const UPLINK_GLITCH_COVERAGE = -0.1;
+export const UPLINK_GLITCH_MIN_DAY = 40;
+export const RETRO_REVIVAL_DELTA = 6;
+export const MAST_MAINTENANCE_FEE = 1200;
+export const MAST_MAINTENANCE_MIN_DAY = 55;
+export const MAST_MAINTENANCE_LEVEL = 2;
+export const TALENT_AUCTION_COST = 1800;
+export const TALENT_AUCTION_MIN_DAY = 50;
+export const TALENT_AUCTION_CASH_FLOOR = 100_000;
+export const CRITIC_DISCOVERY_POPULARITY = 8;
+export const FEUD_LEADER_DELTA = -1;
+export const FEUD_UNDERDOG_DELTA = 1;
 
 interface WorldEventBuild {
   effects: Effect[];
@@ -590,6 +608,166 @@ export const WORLD_EVENT_DEFS: readonly WorldEventDef[] = [
       modifier: { kind: 'adFactor', factor: AD_WARMUP_FACTOR },
       params: {},
     }),
+  },
+  {
+    id: 'sponsorBoycott',
+    weight: 5,
+    durationDays: SPONSOR_BOYCOTT_DAYS,
+    minDay: SPONSOR_BOYCOTT_MIN_DAY,
+    build: () => ({
+      effects: [],
+      modifier: { kind: 'adFactor', factor: SPONSOR_BOYCOTT_FACTOR },
+      params: {},
+    }),
+  },
+  {
+    id: 'culturalGrant',
+    weight: 5,
+    durationDays: 0,
+    minDay: CULTURAL_GRANT_MIN_DAY,
+    condition: (state) =>
+      aliveStations(state).some((station) => station.reputation >= CULTURAL_GRANT_REPUTATION),
+    build: (state) => {
+      const qualifiers = aliveStations(state).filter(
+        (station) => station.reputation >= CULTURAL_GRANT_REPUTATION,
+      );
+      return {
+        effects: qualifiers.map((station) => ({
+          kind: 'adjustCash',
+          stationId: station.id,
+          delta: CULTURAL_GRANT_AMOUNT,
+        })),
+        params: { amount: CULTURAL_GRANT_AMOUNT, count: qualifiers.length },
+      };
+    },
+  },
+  {
+    id: 'uplinkGlitch',
+    weight: 5,
+    durationDays: 0,
+    minDay: UPLINK_GLITCH_MIN_DAY,
+    condition: (state) => aliveStations(state).some((station) => station.satellite),
+    build: (state) => {
+      const satellites = aliveStations(state).filter((station) => station.satellite);
+      const station = pick(state.rng, satellites);
+      return {
+        effects: [{ kind: 'adjustCoverage', stationId: station.id, delta: UPLINK_GLITCH_COVERAGE }],
+        params: { stationId: station.id, station: station.name },
+      };
+    },
+  },
+  {
+    id: 'retroRevival',
+    weight: 6,
+    durationDays: 0,
+    build: (state) => {
+      let genre = GENRES[0]!;
+      let lowest = state.genrePopularity[genre]!;
+      for (const candidate of GENRES) {
+        const popularity = state.genrePopularity[candidate]!;
+        if (popularity < lowest) {
+          genre = candidate;
+          lowest = popularity;
+        }
+      }
+      return {
+        effects: [{ kind: 'modifyGenrePopularity', genre, delta: RETRO_REVIVAL_DELTA }],
+        params: { genre },
+      };
+    },
+  },
+  {
+    id: 'mastMaintenanceFee',
+    weight: 5,
+    durationDays: 0,
+    minDay: MAST_MAINTENANCE_MIN_DAY,
+    condition: (state) =>
+      aliveStations(state).some((station) => station.towerLevel >= MAST_MAINTENANCE_LEVEL),
+    build: (state) => {
+      const payers = aliveStations(state).filter(
+        (station) => station.towerLevel >= MAST_MAINTENANCE_LEVEL,
+      );
+      return {
+        effects: payers.map((station) => ({
+          kind: 'adjustCash',
+          stationId: station.id,
+          delta: -MAST_MAINTENANCE_FEE,
+        })),
+        params: { amount: MAST_MAINTENANCE_FEE, count: payers.length },
+      };
+    },
+  },
+  {
+    id: 'talentAuction',
+    weight: 5,
+    durationDays: 0,
+    minDay: TALENT_AUCTION_MIN_DAY,
+    condition: (state) =>
+      aliveStations(state).some((station) => station.cash >= TALENT_AUCTION_CASH_FLOOR),
+    build: (state) => {
+      let buyer = aliveStations(state)[0]!;
+      for (const station of aliveStations(state)) {
+        if (station.cash > buyer.cash) buyer = station;
+      }
+      return {
+        effects: [{ kind: 'adjustCash', stationId: buyer.id, delta: -TALENT_AUCTION_COST }],
+        params: { stationId: buyer.id, station: buyer.name, amount: TALENT_AUCTION_COST },
+      };
+    },
+  },
+  {
+    id: 'criticDiscovery',
+    weight: 6,
+    durationDays: 0,
+    condition: (state) => broadcastProgrammes(state).length > 0,
+    build: (state) => {
+      let programmeId = broadcastProgrammes(state)[0]!;
+      let lowest = state.catalogue[programmeId]!.popularity;
+      for (const id of broadcastProgrammes(state)) {
+        const popularity = state.catalogue[id]!.popularity;
+        if (popularity < lowest) {
+          programmeId = id;
+          lowest = popularity;
+        }
+      }
+      return {
+        effects: [
+          { kind: 'adjustProgrammePopularity', programmeId, delta: CRITIC_DISCOVERY_POPULARITY },
+        ],
+        params: { programmeId, title: state.catalogue[programmeId]!.title },
+      };
+    },
+  },
+  {
+    id: 'feudOfWeek',
+    weight: 6,
+    durationDays: 0,
+    condition: (state) => aliveStations(state).length >= 2,
+    build: (state) => {
+      const stations = aliveStations(state);
+      let leader = stations[0]!;
+      let underdog = stations[1]!;
+      for (const station of stations) {
+        if (station.reputation > leader.reputation) {
+          underdog = leader;
+          leader = station;
+        } else if (station.reputation > underdog.reputation) {
+          underdog = station;
+        }
+      }
+      return {
+        effects: [
+          { kind: 'adjustReputation', stationId: leader.id, delta: FEUD_LEADER_DELTA },
+          { kind: 'adjustReputation', stationId: underdog.id, delta: FEUD_UNDERDOG_DELTA },
+        ],
+        params: {
+          leaderId: leader.id,
+          leader: leader.name,
+          underdogId: underdog.id,
+          underdog: underdog.name,
+        },
+      };
+    },
   },
 ];
 

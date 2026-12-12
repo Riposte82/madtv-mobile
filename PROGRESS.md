@@ -1030,6 +1030,55 @@ block fulfils, so contract obligations are visible while planning.
 - `npm run build` → exit 0 (74 modules, CSS 16.66 kB, JS 268.00 kB, gzip 83.10 kB)
 - `npm run test:e2e -- --workers=1` → 41/41 passed, 2.3 m, exit 0
 
+## 2026-12-14 increment: world-event expansion batch 4 (MASTER_SPEC §16)
+- `src/engine/worldEvents.ts` — 8 new weighted defs on top of batch 3 (32 → 40
+  of §16's 100+), reusing only the existing effect kinds and seeded RNG helpers
+  (no engine API or save changes; SAVE_VERSION stays 1):
+  - `sponsorBoycott` (day 35+): 8-day modifier `adFactor` × 0.85
+    (`SPONSOR_BOYCOTT_FACTOR` / `SPONSOR_BOYCOTT_DAYS`) — advertisers hold back.
+  - `culturalGrant` (day 45+): every alive station with reputation ≥ 55 receives
+    `CULTURAL_GRANT_AMOUNT` 2 500 € (`adjustCash`) — prestige pays off.
+  - `uplinkGlitch` (day 40+, needs a satellite owner): one random alive
+    satellite station loses `UPLINK_GLITCH_COVERAGE` 0.1 coverage
+    (`adjustCoverage`).
+  - `retroRevival`: the currently least popular genre gains
+    `RETRO_REVIVAL_DELTA` +6 popularity (`modifyGenrePopularity`) — counter-cyclical
+    trend swing.
+  - `mastMaintenanceFee` (day 55+): every alive station with towerLevel ≥ 2 pays
+    `MAST_MAINTENANCE_FEE` 1 200 € (`adjustCash`) — the mast needs special care.
+  - `talentAuction` (day 50+, needs a rich station): the wealthiest alive station
+    pays `TALENT_AUCTION_COST` 1 800 € (`adjustCash`) for top talent.
+  - `criticDiscovery` (needs aired titles): the least popular aired show gains
+    `CRITIC_DISCOVERY_POPULARITY` +8 popularity (`adjustProgrammePopularity`).
+  - `feudOfWeek` (needs ≥ 2 alive stations): the reputation leader loses 1 point
+    (`FEUD_LEADER_DELTA`) while the challenger gains 1 (`FEUD_UNDERDOG_DELTA`)
+    (`adjustReputation` on both).
+- `src/engine/news.ts` — topic mapping for the 8 new keys (sponsorBoycott /
+  retroRevival → market, culturalGrant / mastMaintenanceFee / talentAuction →
+  finance, uplinkGlitch / criticDiscovery → world, feudOfWeek → rivals).
+- `src/ui/i18n/de.ts`/`en.ts` — 8 `news.*` strings each with the 1990s tone and
+  correct German/English quote styles (parity test green).
+- New `tests/world-events-expansion-4.test.ts` — 10 tests: sponsorBoycott
+  modifier/duration/minDay, retroRevival lowest-genre targeting, culturalGrant
+  reputation gate + alive-only payout, mastMaintenanceFee minDay/level gate +
+  dead-station exemption, talentAuction cash floor (both branches — start cash
+  250 k is above the 100 k floor, so the false branch is set up explicitly) +
+  wealthiest-alive-only, uplinkGlitch satellite-only selection + same-seed
+  determinism, criticDiscovery least-popular targeting, feudOfWeek leader/
+  underdog deltas + ≥ 2-alive condition, topic mapping for all 8 new keys.
+  One first-run failure was a test-fixture bug (only two of three rival stations
+  killed left the ≥ 2 condition true); fixed in the test file only.
+- Balance verified without tuning: all 7 §10 targets pass unmodified — the new
+  event weights (5–6) and conservative fees stay far below the daily cost base.
+
+## Verified commands (this increment)
+- `npm run typecheck` → exit 0 (after adding the required `durationDays: 0` to
+  the seven instant defs — first run flagged it, engine types unchanged)
+- `npm run test` → 35 files, 304 tests passed (balance suite 7/7), ≈ 23 s, exit 0
+- `npm run test:balance` → 7/7 passed, ≈ 21 s, exit 0
+- `npm run build` → exit 0 (74 modules, CSS 16.66 kB, JS 271.89 kB, gzip 84.09 kB)
+- `npm run test:e2e -- --workers=1` → 41/41 passed, 2.3 m, exit 0
+
 ## Known gaps
 - Production depth is now player- and rival-side; MASTER_SPEC §11's spin-off variety and
   other sequel styles (spin-offs, remakes) remain open.
@@ -1037,8 +1086,8 @@ block fulfils, so contract obligations are visible while planning.
   starting-cash drawdown; `AD_BASE_CPM` / staff cost remain global economy levers for a future
   package (the airtime lever was measured and rejected 2026-12-09).
 - Historical progression is complete per MASTER_SPEC §15 (era timeline 2026-12-09,
-  era display + classic mode 2026-12-13); world events cover 32 of §16's 100+ event
-  defs (batch 3 landed 2026-12-13). Expansion covers channels, transmitter mast
+  era display + classic mode 2026-12-13); world events cover 40 of §16's 100+ event
+  defs (batch 4 landed 2026-12-14). Expansion covers channels, transmitter mast
   and satellite uplink (2026-12-13); multi-station buys (station takeover) landed
   2026-12-14, closing §14's expansion levers. Ad offers remain bound to the main
   station only.
@@ -1059,9 +1108,9 @@ block fulfils, so contract obligations are visible while planning.
   until Simon's review.
 
 ## Next
-1. Further world-event defs toward MASTER_SPEC §16's 100+ (32 landed: batch 1
-   2026-12-09, batches 2–3 2026-12-13; historical progression 2026-12-09; era display +
-   classic mode 2026-12-13; news feed depth 2026-12-09).
+1. Further world-event defs toward MASTER_SPEC §16's 100+ (40 landed: batch 1
+   2026-12-09, batches 2–3 2026-12-13, batch 4 2026-12-14; historical progression
+   2026-12-09; era display + classic mode 2026-12-13; news feed depth 2026-12-09).
 2. Visual polish pass after Simon's review of the pending captures (tower v2
    2026-12-09, schedule restyle 2026-12-11, remaining screens + app shell
    2026-12-12, tower animation + pixel font 2026-12-12, era badge + classic
