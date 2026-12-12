@@ -940,6 +940,51 @@ block fulfils, so contract obligations are visible while planning.
 - `npm run build` → exit 0 (74 modules, CSS 16.66 kB, JS 261.87 kB)
 - `npm run test:e2e -- --workers=1` → 41/41 passed, 2.3 m, exit 0
 
+## 2026-12-13 increment: world-event expansion batch 3 (MASTER_SPEC §16)
+- `src/engine/worldEvents.ts` — 8 new weighted defs on top of batch 2 (24 → 32
+  of §16's 100+), reusing only the existing effect kinds and seeded RNG helpers
+  (no engine API or save changes; SAVE_VERSION stays 1):
+  - `syndicationDeal` (needs a held licence in the catalogue): the holder of
+    the most popular licensed show sells it abroad for `SYNDICATION_FEE`
+    3 000 € (`adjustCash` on the holding station).
+  - `broadcastJinx` (needs aired titles): the show with the highest
+    `broadcastCount` gains +15 fatigue (`BROADCAST_JINX_FATIGUE`) —
+    over-airing catches up with the audience.
+  - `viewerPollWin` (needs aired titles): a random aired show gains
+    +12 popularity (`VIEWER_POLL_POPULARITY`); when the show has a holder that
+    station also gains +1 reputation (`VIEWER_POLL_REPUTATION`).
+  - `familyHour`: +6 popularity (`FAMILY_HOUR_DELTA`) on both kids and cartoon
+    genres — family programming takes its prime slot.
+  - `regionalHero`: the lowest-reputation alive station gains
+    +3 reputation (`REGIONAL_HERO_REPUTATION`) — overnight underdog favourite.
+  - `uplinkLicenseFee` (day 40+, needs a satellite owner): every alive
+    satellite-owning station pays `UPLINK_FEE` 1 200 € (`adjustCash`) — the
+    uplink's running cost bites, cable-only and insolvent stations are exempt.
+  - `sweepsSpecial` (needs aired titles): a random aired show gains
+    +15 popularity (`SWEEPS_POPULARITY`) and +18 fatigue (`SWEEPS_FATIGUE`) —
+    ratings gold at the price of burnout.
+  - `adWarmUp` (day 30+): 6-day modifier `adFactor` × 1.15
+    (`AD_WARMUP_FACTOR` / `AD_WARMUP_DAYS`) — a seasonal advertising warm-up.
+- `src/engine/news.ts` — topic mapping for the 8 new keys (syndicationDeal /
+  uplinkLicenseFee → finance, familyHour / adWarmUp → market, the rest → world).
+- `src/ui/i18n/de.ts`/`en.ts` — 8 `news.*` strings each with the 1990s tone and
+  correct German/English quote styles (parity test green).
+- New `tests/world-events-expansion-3.test.ts` — 12 tests: syndication
+  condition + highest-popularity holder payout, uplink fee minDay/condition/
+  alive-satellite-owners-only (dead stations excluded), jinx targeting the
+  max-broadcastCount show, poll-win delta + reputation branch (holder vs
+  unheld) + same-seed determinism, familyHour both genres, adWarmUp
+  modifier/duration/minDay, regionalHero lowest-rep alive station, sweepsSpecial
+  both effects on the same show + determinism, topic mapping for all 8 new keys.
+- Balance verified without tuning: all 7 §10 targets pass unmodified — the new
+  event weights are conservative enough not to disturb the economy.
+
+## Verified commands (this increment)
+- `npm run typecheck` → exit 0
+- `npm run test` → 33 files, 278 tests passed (balance suite 7/7), ≈ 21.9 s, exit 0
+- `npm run build` → exit 0 (74 modules, CSS 16.66 kB, JS 265.69 kB, gzip 82.42 kB)
+- `npm run test:e2e -- --workers=1` → 41/41 passed, 2.3 m, exit 0
+
 ## Known gaps
 - Production depth is now player- and rival-side; MASTER_SPEC §11's spin-off variety and
   other sequel styles (spin-offs, remakes) remain open.
@@ -947,8 +992,8 @@ block fulfils, so contract obligations are visible while planning.
   starting-cash drawdown; `AD_BASE_CPM` / staff cost remain global economy levers for a future
   package (the airtime lever was measured and rejected 2026-12-09).
 - Historical progression is complete per MASTER_SPEC §15 (era timeline 2026-12-09,
-  era display + classic mode 2026-12-13); world events cover 24 of §16's 100+ event
-  defs (batch 2 landed 2026-12-13). Expansion covers channels, transmitter mast
+  era display + classic mode 2026-12-13); world events cover 32 of §16's 100+ event
+  defs (batch 3 landed 2026-12-13). Expansion covers channels, transmitter mast
   and satellite uplink (2026-12-13); only multi-station buys remain open in §14.
 - e2e runs on desktop Chromium with a mobile viewport; real iOS Safari/WebKit device testing
   still outstanding.
@@ -967,8 +1012,8 @@ block fulfils, so contract obligations are visible while planning.
   until Simon's review.
 
 ## Next
-1. Further world-event defs toward MASTER_SPEC §16's 100+ (24 landed: batch 1
-   2026-12-09, batch 2 2026-12-13; historical progression 2026-12-09; era display +
+1. Further world-event defs toward MASTER_SPEC §16's 100+ (32 landed: batch 1
+   2026-12-09, batches 2–3 2026-12-13; historical progression 2026-12-09; era display +
    classic mode 2026-12-13; news feed depth 2026-12-09).
 2. Multi-station buys per MASTER_SPEC §14 (channels, mast and satellite landed).
 3. Visual polish pass after Simon's review of the pending captures (tower v2

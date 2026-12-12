@@ -1340,3 +1340,57 @@ Builder rivals buy the uplink once channels and mast are maxed and cash ≥
   existing building-screen mast card with no new layout, and the 320 px
   usability audit e2e passes. No visual acceptance is claimed. Real iPhone
   device testing remains pending hardware evidence.
+
+## 2026-12-13 increment: world-event expansion batch 3 (MASTER_SPEC §16)
+Eight further simulation-affecting world-event defs (24 → 32 of §16's 100+):
+syndicationDeal (holder of the most popular licensed show sells it abroad for
+3 000 €), broadcastJinx (+15 fatigue on the most-aired show), viewerPollWin
+(+12 popularity on a random aired show, +1 reputation to its holder when one
+exists), familyHour (+6 popularity on kids and cartoon), regionalHero (+3
+reputation on the lowest-rep alive station), uplinkLicenseFee (day 40+, every
+alive satellite-owning station pays 1 200 €; cable-only and insolvent stations
+exempt), sweepsSpecial (+15 popularity and +18 fatigue on one random aired
+show) and adWarmUp (day 30+, 6-day adFactor × 1.15). All eight reuse the
+existing effect kinds and seeded RNG helpers only — no engine API expansion,
+no save migration (SAVE_VERSION stays 1).
+
+### Changes
+- `src/engine/worldEvents.ts` — 13 new balance constants and 8 new
+  `WorldEventDef` entries after `summerSlump`. One source-side fix during
+  implementation before any gate ran: `syndicationDeal` initially looked the
+  show title up by station ID (`state.catalogue[holderId]`); the catalogue is
+  keyed by programme ID, so the build now tracks the full target programme and
+  uses `target!.title` / `target!.heldBy!`.
+- `src/engine/news.ts` — `NEWS_TOPIC_BY_KEY` entries for the 8 new keys
+  (syndicationDeal, uplinkLicenseFee → finance; familyHour, adWarmUp → market;
+  broadcastJinx, viewerPollWin, regionalHero, sweepsSpecial → world).
+- `src/ui/i18n/de.ts` / `src/ui/i18n/en.ts` — 8 `news.*` strings each with the
+  established 1990s tone and correct German („{title}") / English ("{title}")
+  quote styles (parity test green).
+- `tests/world-events-expansion-3.test.ts` (new, 12 tests) — syndication
+  condition gating + highest-popularity holder payout; uplink fee minDay,
+  condition and alive-satellite-owners-only billing (dead stations excluded);
+  jinx targeting the max-`broadcastCount` show; poll-win popularity delta,
+  reputation branch (held vs unheld) and same-seed determinism; familyHour
+  both genres; adWarmUp modifier/duration/minDay; regionalHero lowest-rep
+  alive station; sweepsSpecial both effects landing on the same show +
+  determinism; `topicForKey` mapping for all 8 new keys.
+- No existing test pins `WORLD_EVENT_DEFS.length` (verified by inspection:
+  `WORLD_NEWS_KEYS` in `tests/world-events.test.ts` is derived from the defs
+  array, not a fixed count), so no prior expectations were touched.
+
+### Commands and results
+- `npm run typecheck` → exit 0.
+- `npm run test` → **33 files, 278 tests passed** (balance suite 7/7 unmodified
+  — the new event weights are conservative enough that no §10 target needed
+  retuning), ≈ 21.9 s, exit 0.
+- `npm run build` → exit 0 (vite 5.4.21, 74 modules, CSS 16.66 kB, JS
+  265.69 kB / 82.42 kB gzip).
+- `npm run test:e2e -- --workers=1` → **41/41 passed** (no new e2e tests; the
+  full existing suite re-verified against the changed bundle), 2.3 m, exit 0.
+
+### Visual acceptance: NOT granted
+- Vision is unavailable in this environment; this package adds no new screens
+  or captures (only engine defs and news-feed strings), and no visual package
+  is marked accepted. Real iPhone device testing remains pending hardware
+  evidence.

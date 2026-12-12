@@ -49,6 +49,19 @@ export const TASTE_DOWN_DELTA = -6;
 export const BACKLASH_REPUTATION = -2;
 export const DISH_COVERAGE = 0.06;
 export const SUMMER_POPULARITY_DELTA = -4;
+export const SYNDICATION_FEE = 3000;
+export const BROADCAST_JINX_FATIGUE = 15;
+export const VIEWER_POLL_POPULARITY = 12;
+export const VIEWER_POLL_REPUTATION = 1;
+export const FAMILY_HOUR_DELTA = 6;
+export const REGIONAL_HERO_REPUTATION = 3;
+export const UPLINK_FEE = 1200;
+export const UPLINK_FEE_MIN_DAY = 40;
+export const SWEEPS_POPULARITY = 15;
+export const SWEEPS_FATIGUE = 18;
+export const AD_WARMUP_FACTOR = 1.15;
+export const AD_WARMUP_DAYS = 6;
+export const AD_WARMUP_MIN_DAY = 30;
 
 interface WorldEventBuild {
   effects: Effect[];
@@ -432,6 +445,151 @@ export const WORLD_EVENT_DEFS: readonly WorldEventDef[] = [
         params: { count: ids.length },
       };
     },
+  },
+  {
+    id: 'syndicationDeal',
+    weight: 5,
+    durationDays: 0,
+    condition: (state) => state.catalogue.some((programme) => programme.heldBy !== null),
+    build: (state) => {
+      // The station behind the most popular licensed show sells it abroad.
+      let target = null;
+      let bestPopularity = -1;
+      for (const programme of state.catalogue) {
+        if (programme.heldBy === null) continue;
+        if (programme.popularity > bestPopularity) {
+          bestPopularity = programme.popularity;
+          target = programme;
+        }
+      }
+      const holderId = target!.heldBy!;
+      const station = state.stations[holderId];
+      return {
+        effects: [{ kind: 'adjustCash', stationId: holderId, delta: SYNDICATION_FEE }],
+        params: {
+          stationId: holderId,
+          station: station?.name ?? `#${holderId}`,
+          title: target!.title,
+          amount: SYNDICATION_FEE,
+        },
+      };
+    },
+  },
+  {
+    id: 'broadcastJinx',
+    weight: 6,
+    durationDays: 0,
+    condition: (state) => broadcastProgrammes(state).length > 0,
+    build: (state) => {
+      // The most-aired show burns out its audience first.
+      const pool = broadcastProgrammes(state);
+      let targetId = pool[0]!;
+      for (const id of pool) {
+        if (state.catalogue[id]!.broadcastCount > state.catalogue[targetId]!.broadcastCount) targetId = id;
+      }
+      return {
+        effects: [{ kind: 'applyFatigue', programmeId: targetId, delta: BROADCAST_JINX_FATIGUE }],
+        params: { programmeId: targetId, title: state.catalogue[targetId]!.title },
+      };
+    },
+  },
+  {
+    id: 'viewerPollWin',
+    weight: 7,
+    durationDays: 0,
+    condition: (state) => broadcastProgrammes(state).length > 0,
+    build: (state) => {
+      const programmeId = pick(state.rng, broadcastProgrammes(state));
+      const programme = state.catalogue[programmeId]!;
+      const effects: Effect[] = [
+        { kind: 'adjustProgrammePopularity', programmeId, delta: VIEWER_POLL_POPULARITY },
+      ];
+      // A poll winner also lifts the standing of the station that holds it.
+      if (programme.heldBy !== null) {
+        effects.push({ kind: 'adjustReputation', stationId: programme.heldBy, delta: VIEWER_POLL_REPUTATION });
+      }
+      return {
+        effects,
+        params: { programmeId, title: programme.title },
+      };
+    },
+  },
+  {
+    id: 'familyHour',
+    weight: 7,
+    durationDays: 0,
+    build: () => ({
+      effects: [
+        { kind: 'modifyGenrePopularity', genre: 'kids', delta: FAMILY_HOUR_DELTA },
+        { kind: 'modifyGenrePopularity', genre: 'cartoon', delta: FAMILY_HOUR_DELTA },
+      ],
+      params: { delta: FAMILY_HOUR_DELTA },
+    }),
+  },
+  {
+    id: 'regionalHero',
+    weight: 5,
+    durationDays: 0,
+    build: (state) => {
+      // Underdog boost: the weakest-reputation alive station becomes the
+      // regional favourite overnight.
+      let target = aliveStations(state)[0]!;
+      for (const station of aliveStations(state)) {
+        if (station.reputation < target.reputation) target = station;
+      }
+      return {
+        effects: [{ kind: 'adjustReputation', stationId: target.id, delta: REGIONAL_HERO_REPUTATION }],
+        params: { stationId: target.id, station: target.name, delta: REGIONAL_HERO_REPUTATION },
+      };
+    },
+  },
+  {
+    id: 'uplinkLicenseFee',
+    weight: 5,
+    durationDays: 0,
+    minDay: UPLINK_FEE_MIN_DAY,
+    condition: (state) => aliveStations(state).some((station) => station.satellite),
+    build: (state) => {
+      // Satellite owners pay the uplink licence fee; cable-only stations are
+      // exempt and insolvent stations owe nothing.
+      const payers = aliveStations(state).filter((station) => station.satellite);
+      return {
+        effects: payers.map((station) => ({
+          kind: 'adjustCash' as const,
+          stationId: station.id,
+          delta: -UPLINK_FEE,
+        })),
+        params: { amount: UPLINK_FEE, count: payers.length },
+      };
+    },
+  },
+  {
+    id: 'sweepsSpecial',
+    weight: 6,
+    durationDays: 0,
+    condition: (state) => broadcastProgrammes(state).length > 0,
+    build: (state) => {
+      // A sweeps-week special pulls viewers in — and wears the studio down.
+      const programmeId = pick(state.rng, broadcastProgrammes(state));
+      return {
+        effects: [
+          { kind: 'adjustProgrammePopularity', programmeId, delta: SWEEPS_POPULARITY },
+          { kind: 'applyFatigue', programmeId, delta: SWEEPS_FATIGUE },
+        ],
+        params: { programmeId, title: state.catalogue[programmeId]!.title },
+      };
+    },
+  },
+  {
+    id: 'adWarmUp',
+    weight: 7,
+    durationDays: AD_WARMUP_DAYS,
+    minDay: AD_WARMUP_MIN_DAY,
+    build: () => ({
+      effects: [],
+      modifier: { kind: 'adFactor', factor: AD_WARMUP_FACTOR },
+      params: {},
+    }),
   },
 ];
 
