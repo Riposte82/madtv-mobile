@@ -41,6 +41,44 @@ test('places a free programme from the market and opens its sheet', async ({ pag
   await expect(page.locator('.sheet')).toHaveCount(0);
 });
 
+test('marks scheduled blocks with an ad-slot badge attribute', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Lizenzen' }).click();
+  await page.getByRole('button', { name: 'Gratis' }).click();
+  await page.getByRole('button', { name: 'Planen' }).first().click();
+
+  await page.locator('button.cell').first().click();
+  // The data-ads attribute is always present; which contracts qualify depends
+  // on random offer thresholds and is covered by the unit tests.
+  await expect(page.getByTestId('sched-block')).toHaveAttribute('data-ads', /\d+/);
+});
+
+test('previews signed ad contracts on the schedule screen', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  await page.getByRole('button', { name: '4×' }).click();
+  // First contract offers appear on day 4 (nextContractDay = 3, refreshed at day end).
+  await expect(page.locator('.header-date')).toHaveText('Freitag, 4. Januar 1991', {
+    timeout: 90_000,
+  });
+  await page.getByRole('button', { name: 'Pause' }).click();
+
+  await page.getByRole('button', { name: 'Werbung' }).click();
+  const offerRow = page.locator('.item-row').first();
+  await expect(offerRow).toBeVisible();
+  const advertiser = await offerRow.locator('.item-title').textContent();
+  expect(advertiser).toBeTruthy();
+  await page.getByRole('button', { name: 'Kontrahieren' }).first().click();
+
+  await page.getByRole('button', { name: 'Sendeplan' }).click();
+  const strip = page.getByTestId('sched-ad-plan');
+  await expect(strip).toBeVisible();
+  await expect(strip).toContainText(advertiser ?? '');
+  await expect(strip).toContainText('Frist');
+  await expect(strip).toContainText('0/');
+  await page.screenshot({ path: `${SHOT_DIR}/schedule-ads.png` });
+});
+
 test('captures a desktop-size screenshot of the schedule board', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');

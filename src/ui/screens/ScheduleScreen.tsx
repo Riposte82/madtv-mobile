@@ -4,8 +4,10 @@ import { playerStation } from '../../app/gameStore';
 import { CELLS_PER_DAY, DAYPARTS, REQUIRED_CELLS_PER_DAY } from '../../engine/config';
 import { cellLabel } from '../../engine/clock';
 import { forecast } from '../../engine/audience';
+import { activeContractsFor } from '../../engine/ads';
 import type { ScheduleBlock } from '../../engine/schedule';
 import { blocksInSchedule, liveCellsPerDay, remainingRequiredCells } from '../../engine/schedule';
+import { scheduleAdBlockKey, scheduleAdPlan } from '../../engine/scheduleAds';
 import { formatViewers } from '../format';
 import { genreColor } from '../genreColors';
 import { genreLabel, licenceLabel } from '../labels';
@@ -29,6 +31,8 @@ export function ScheduleScreen({ placing, onPlaced }: Props) {
   const remaining = remainingRequiredCells(player.schedule);
   const blocks = blocksInSchedule(player.schedule);
   const placingProgramme = placing !== null ? state.catalogue[placing] : undefined;
+  const adContracts = activeContractsFor(state, player.id);
+  const adPlan = scheduleAdPlan(state, player.id);
 
   const tapCell = (channel: number, cell: number): void => {
     if (placing === null) return;
@@ -42,6 +46,9 @@ export function ScheduleScreen({ placing, onPlaced }: Props) {
   };
 
   const sheetProgramme = sheet ? state.catalogue[sheet.programmeId] : undefined;
+  const sheetAdMatches = sheet
+    ? adPlan.qualifyingByBlock.get(scheduleAdBlockKey(sheet.channel, sheet.startCell)) ?? []
+    : [];
 
   return (
     <div>
@@ -62,6 +69,37 @@ export function ScheduleScreen({ placing, onPlaced }: Props) {
           />
         </div>
       </div>
+
+      {adContracts.length > 0 && (
+        <div className="card ad-plan" data-testid="sched-ad-plan">
+          <div className="item-title">{t('schedule.ads.title')}</div>
+          {adContracts.map((contract) => {
+            const covered = adPlan.blocksPerContract.get(contract.id) ?? 0;
+            const progress =
+              contract.requiredBroadcasts > 0
+                ? Math.min(100, (contract.broadcastsDone / contract.requiredBroadcasts) * 100)
+                : 0;
+            return (
+              <div className="item-row" key={contract.id} data-testid="sched-ad-row">
+                <div className="item-title">{contract.advertiser}</div>
+                <div className="item-meta">
+                  {t('ads.progress', {
+                    done: contract.broadcastsDone,
+                    need: contract.requiredBroadcasts,
+                  })}{' '}
+                  · {t('schedule.ads.covered', { n: covered })}
+                </div>
+                <div className="item-meta">
+                  {t('ads.deadline')}: {t('common.day')} {contract.deadlineDay}
+                </div>
+                <div className="bar">
+                  <span style={{ width: `${progress}%` }} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {blocks.length === 0 && placing === null && <p className="hint">{t('schedule.hint')}</p>}
 
@@ -120,12 +158,16 @@ export function ScheduleScreen({ placing, onPlaced }: Props) {
                   .map((b) => {
                     const programme = state.catalogue[b.programmeId];
                     const own = programme !== undefined && programme.heldBy === player.id;
+                    const adCount =
+                      adPlan.qualifyingByBlock.get(scheduleAdBlockKey(b.channel, b.startCell))
+                        ?.length ?? 0;
                     return (
                       <button
                         key={`${b.channel}-${b.startCell}`}
                         type="button"
                         data-testid="sched-block"
                         data-owned={own}
+                        data-ads={adCount}
                         className={`block${own ? ' own' : ''}`}
                         style={{
                           left: b.startCell * CELL_W,
@@ -135,6 +177,11 @@ export function ScheduleScreen({ placing, onPlaced }: Props) {
                         onClick={() => setSheet(b)}
                       >
                         {programme?.title ?? `#${b.programmeId}`}
+                        {adCount > 0 && (
+                          <span className="ad-dot" aria-hidden="true">
+                            {adCount}
+                          </span>
+                        )}
                       </button>
                     );
                   })}
@@ -169,6 +216,12 @@ export function ScheduleScreen({ placing, onPlaced }: Props) {
             <span className="muted">{t('schedule.popularity')}</span>
             <span>{sheetProgramme.popularity}</span>
           </div>
+          {sheetAdMatches.length > 0 && (
+            <div className="kv">
+              <span className="muted">{t('schedule.ads.qualifies')}</span>
+              <span>{sheetAdMatches.map((contract) => contract.advertiser).join(', ')}</span>
+            </div>
+          )}
           <div className="sheet-actions">
             <button
               type="button"

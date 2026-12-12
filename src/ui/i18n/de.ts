@@ -48,6 +48,9 @@ export const de: Record<string, string> = {
   'schedule.expected': 'Erwartete Zuschauer',
   'schedule.quality': 'Qualität',
   'schedule.popularity': 'Popularität',
+  'schedule.ads.title': 'Werbeverträge',
+  'schedule.ads.covered': 'im Plan passend: {n}',
+  'schedule.ads.qualifies': 'Erfüllt Werbevertrag',
 
   'genre.serie': 'Serie',
   'genre.comedy': 'Komödie',

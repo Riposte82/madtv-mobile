@@ -1076,3 +1076,50 @@ interactive gimmicks with on/off fx state.
   the private 1991 DOS reference screenshots or the supplied artwork. This
   package must not be marked visually accepted until Simon's manual review;
   real iPhone tests remain pending device evidence.
+
+## 2026-12-12 increment: schedule advertising visualization
+The schedule screen now visualises ad contracts chronologically over the
+programme plan: an ad-plan card above the board lists every signed contract
+with covered/required block counts, deadline day and progress bar; each
+scheduled cell carries a gold `.ad-dot` badge with the number of qualifying
+contracts (`data-ads`), and the block sheet names the advertisers whose
+contracts a block fulfils. A new pure engine helper `src/engine/scheduleAds.ts`
+computes the block→contract mapping from the existing forecast/eligibility
+APIs; no GameState or save changes (SAVE_VERSION stays 1).
+
+### Changes
+- `src/engine/scheduleAds.ts` (new) — `scheduleAdBlockKey`, `scheduleAdPlan`
+  (qualifying contracts per block, covered blocks per contract; open
+  contracts only; deterministic, no mutation; engine-hygiene pass).
+- `src/ui/screens/ScheduleScreen.tsx` — `sched-ad-plan` card with
+  `sched-ad-row` per contract, `data-ads` + `.ad-dot` badge on cells,
+  qualifying-advertisers kv row in the block sheet.
+- `src/ui/i18n/de.ts` + `en.ts` — `schedule.ads.title`,
+  `schedule.ads.covered`, `schedule.ads.qualifies` (de/en parity green).
+- `src/ui/styles.css` — `.ad-dot` badge style.
+- `tests/schedule-ads.test.ts` (new, 6 tests) — coverage computation,
+  exclusions (completed/expired/foreign), multi-contract blocks,
+  determinism with a state JSON snapshot.
+- `e2e/schedule.spec.ts` — 2 new tests: badge-attribute presence on placed
+  blocks (structural, threshold-independent) and the day-4 flow (wait for
+  the first offers at 4× speed, sign a contract, verify advertiser,
+  deadline and 0-progress on the ad-plan card; capture
+  `artifacts/visual/schedule-ads.png`).
+
+### Commands and results
+- `npm run typecheck` → exit 0.
+- `npm run test` → 29 files, 238 tests passed, 22.79 s, exit 0 (incl. the
+  6 new schedule-ads tests).
+- `npm run build` → exit 0 (vite 5.4.21, 72 modules, JS 249.24 kB /
+  78.21 kB gzip, CSS 15.68 kB / 3.88 kB gzip, font asset 118.20 kB, 1.75 s).
+- `npm run test:e2e -- --workers=1` → **35/35 passed** (33 existing + 2 new:
+  badge attribute 1.3 s, day-4 ad-contract preview 37.2 s), 1.8 m, exit 0.
+
+No mid-run failures this session — all four gates passed on the first run.
+
+### Visual acceptance: NOT granted
+- Vision is unavailable in this environment, so the new ad-plan card and
+  badges could not be compared against the private 1991 DOS reference
+  screenshots. The capture exists in gitignored `artifacts/visual/`
+  (schedule-ads.png) and remains pending Simon's manual review — this
+  package must not be marked visually accepted until then.

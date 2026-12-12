@@ -755,6 +755,44 @@ walk → lift → walk-to-door → door crossing, and the illustrated room opens
   await Simon's manual review. Generated art is for local development only;
   no public asset publication before rights/name review.
 
+## 2026-12-12 increment: schedule advertising visualization
+QWEN.md visual-list item "chronological coloured programme/advertising
+schedule": the schedule screen now shows which ad contracts each scheduled
+block fulfils, so contract obligations are visible while planning.
+
+- `src/engine/scheduleAds.ts` (new): pure UI-preview helper —
+  `scheduleAdBlockKey(channel, startCell)` and `scheduleAdPlan(state,
+  stationId)` mapping every scheduled block to the ad contracts currently
+  qualifying for it (open contracts only: broadcasts remaining and deadline
+  not passed) and each contract back to its covered blocks. Built only from
+  existing engine APIs (`activeContractsFor`, `contractQualifies`,
+  `forecast`, `blocksInSchedule`); deterministic, no state mutation, passes
+  the engine-hygiene scan.
+- `src/ui/screens/ScheduleScreen.tsx`: ad-plan card above the board
+  (`sched-ad-plan` testid) — one row per signed contract (`sched-ad-row`)
+  with advertiser, covered/required counts, deadline day and a progress
+  bar; a gold `.ad-dot` badge with the qualifying-contract count and a
+  `data-ads` attribute on each schedule cell; the block sheet lists the
+  matching advertisers under "Erfüllt Werbevertrag".
+- i18n `de.ts`/`en.ts`: `schedule.ads.title`, `schedule.ads.covered`,
+  `schedule.ads.qualifies` (de/en parity tests green); `src/ui/styles.css`:
+  `.ad-dot` badge style.
+- `tests/schedule-ads.test.ts` (new, 6 tests): empty plan without contracts,
+  zero-threshold contract covering all placed blocks, huge threshold →
+  empty, completed/expired/foreign contracts excluded, multiple contracts
+  counted per block, determinism with a state JSON snapshot.
+- `e2e/schedule.spec.ts`: 2 new tests — the `data-ads` badge attribute on
+  placed blocks (structural, threshold-independent) and the day-4 flow:
+  wait for the first contract offers at 4× speed, sign one, and verify the
+  advertiser, deadline and 0-progress on the schedule ad-plan card; capture
+  `artifacts/visual/schedule-ads.png`.
+- No GameState/save changes (SAVE_VERSION stays 1); simulation untouched.
+- Verified: typecheck 0; 29 files / 238 unit tests; build 0; e2e 35/35
+  (see TEST_RESULTS.md).
+- **NOT visually accepted** — vision is unavailable here; the capture in
+  gitignored `artifacts/visual/` (schedule-ads.png) awaits Simon's manual
+  review.
+
 ## Known gaps
 - Production depth is now player- and rival-side; MASTER_SPEC §11's spin-off variety and
   other sequel styles (spin-offs, remakes) remain open.
@@ -789,7 +827,8 @@ walk → lift → walk-to-door → door crossing, and the illustrated room opens
 3. Visual polish pass after Simon's review of the pending captures (tower v2
    2026-12-09, schedule restyle 2026-12-11, remaining screens + app shell
    2026-12-12, tower animation + pixel font 2026-12-12, era badge + classic
-   menu, supplied-artwork tower + room interiors 2026-12-12): finalise the
-   provisional overlay coordinates, remaining illustrated rooms/advertising
-   schedule treatment and any fixes his review requests.
+   menu, supplied-artwork tower + room interiors 2026-12-12, advertising
+   schedule treatment 2026-12-12): finalise the provisional overlay
+   coordinates, remaining illustrated rooms and any fixes his review
+   requests.
 4. Real-device iPhone PWA testing (offline add-to-home-screen flow).

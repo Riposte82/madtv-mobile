@@ -88,6 +88,17 @@
   build 0, e2e 33/33 (see PROGRESS.md / TEST_RESULTS.md). **NOT visually
   accepted** — vision unavailable; overlay coordinates provisional, captures in
   gitignored `artifacts/visual/` pending Simon's manual review.
+- [x] Schedule advertising visualization (2026-12-12): the schedule screen
+  shows which ad contracts each scheduled block fulfils — new pure engine
+  helper `src/engine/scheduleAds.ts` (`scheduleAdPlan`), ad-plan card above
+  the board with per-contract coverage/deadline/progress rows, gold
+  `.ad-dot` badge with `data-ads` count on cells, matching-advertisers row
+  in the block sheet; 3 de/en i18n keys; 6 unit tests
+  (`tests/schedule-ads.test.ts`) + 2 e2e tests (`e2e/schedule.spec.ts`:
+  badge attribute, day-4 contract flow). Verified: typecheck 0, 29 files /
+  238 unit, build 0, e2e 35/35 (see PROGRESS.md / TEST_RESULTS.md).
+  **NOT visually accepted** — vision unavailable;
+  `artifacts/visual/schedule-ads.png` pending Simon's manual review.
 - [ ] Update PROGRESS.md / TODO.md / TEST_RESULTS.md and commit each verified increment.
 
 ## Later milestones
