@@ -193,13 +193,17 @@ button {
 .app-nav {
   flex: none;
   display: flex;
+  /* Seven labels do not fit at 320 px; scroll instead of clipping the last
+     button (min-width:auto would otherwise block flex shrinking). */
+  overflow-x: auto;
   background: var(--panel);
   border-top: 2px solid #4a4034;
   padding-bottom: env(safe-area-inset-bottom);
 }
 
 .nav-btn {
-  flex: 1;
+  flex: 1 0 auto;
+  min-width: 44px;
   min-height: 48px;
   font-size: 10px;
   color: var(--muted);
@@ -1260,6 +1264,48 @@ button {
 
 .tower-detail {
   margin-bottom: 16px;
+}
+
+/* Statistics charts (MASTER_SPEC §21): dependency-free inline SVG on the
+   retro palette; the card keeps the same bevel as .card. */
+.chart-card {
+  background: var(--panel);
+  border: 2px solid;
+  border-color: #4a4034 #171310 #171310 #4a4034;
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin: 10px 12px;
+}
+
+.chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.chart-days {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {

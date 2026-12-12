@@ -4,7 +4,7 @@ import { mkdirSync } from 'node:fs';
 
 const SHOT_DIR = 'artifacts/visual';
 
-const NAV_BUTTONS = ['Sendeplan', 'Lizenzen', 'Werbung', 'Finanzen', 'Ausbau', 'Rivale'];
+const NAV_BUTTONS = ['Sendeplan', 'Lizenzen', 'Werbung', 'Finanzen', 'Ausbau', 'Rivale', 'Statistik'];
 
 /**
  * Touch-target audit (MASTER_SPEC §19): every rendered button/select must be

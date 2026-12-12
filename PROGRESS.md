@@ -827,6 +827,41 @@ block fulfils, so contract obligations are visible while planning.
   mobile-usability-320.png, mobile-landscape-844x390.png) are **unreviewed**;
   real iPhone device testing remains pending hardware evidence.
 
+## 2026-12-13 increment: statistics screen (MASTER_SPEC §21)
+- New `src/engine/stats.ts` (pure, no mutation/RNG/timers): `reportSeries` maps
+  `state.reports` into per-metric arrays (viewers, market share, ad revenue,
+  costs, profit, cash); `stationSnapshots` copies current per-station values
+  with the player flag; `productionRecord` counts the player's in-house titles
+  as hits/flops using the exported `PRODUCTION_HIT_QUALITY`/`PRODUCTION_FLOP_QUALITY`
+  thresholds and finds the best title (engine-hygiene scan clean).
+- New `src/ui/screens/StatsScreen.tsx`: dependency-free inline-SVG line charts
+  (viewers, market share, revenue/costs/result with a dashed zero line, cash)
+  with 30/90/all-day range chips (`aria-pressed`), day labels and legends;
+  dot markers up to 45 points, line from two points on; empty states before
+  the first resolved day and before any production; summary card (valuation,
+  coverage, reported days); production record card; current station-comparison
+  list reusing the rivals card styling (stations have no per-day viewership
+  history, so the comparison is honestly labelled "aktuell").
+- `src/ui/App.tsx`: seventh nav entry `stats`; `src/ui/i18n/de.ts`/`en.ts`:
+  `nav.stats` + 21 `stats.*` keys each (parity test green).
+- `src/ui/styles.css`: `.chart-card`/`.chart-svg`/`.chart-days`/`.chart-legend`/
+  `.legend-dot` in the retro palette; nav fix for the seventh button — at
+  320 px the 7-button row clipped the last button (`min-width: auto` blocked
+  flex shrinking under `.app { overflow: hidden }`), caught by the existing
+  320 px audit e2e; `.app-nav` now scrolls horizontally and `.nav-btn` carries
+  `min-width: 44px` (the audit's scrollable-ancestor exemption applies).
+- `tests/stats.test.ts` (new, 7 tests): series mapping, snapshot coverage and
+  value copy, hit/flop/best counting, exclusion of market/rival/unheld titles,
+  purity + determinism via state JSON snapshots.
+- `e2e/stats.spec.ts` (new, 3 tests): day-1 empty state, charts + range-chip
+  toggle after the first resolved day at 4× speed, 320 px fit with a capture;
+  `e2e/mobile-usability.spec.ts` NAV_BUTTONS extended to seven screens.
+- No GameState/save changes (SAVE_VERSION stays 1); simulation untouched.
+- Verified: typecheck 0; build 0; 30 files / 245 unit tests; e2e 41/41 (see
+  TEST_RESULTS.md).
+- **NOT visually accepted** — vision is unavailable here; the capture in
+  gitignored `artifacts/visual/` (stats-320.png) awaits Simon's manual review.
+
 ## Known gaps
 - Production depth is now player- and rival-side; MASTER_SPEC §11's spin-off variety and
   other sequel styles (spin-offs, remakes) remain open.

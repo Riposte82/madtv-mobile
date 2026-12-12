@@ -13,9 +13,10 @@ import { AdsScreen } from './screens/AdsScreen';
 import { FinanceScreen } from './screens/FinanceScreen';
 import { BuildingScreen } from './screens/BuildingScreen';
 import { RivalsScreen } from './screens/RivalsScreen';
+import { StatsScreen } from './screens/StatsScreen';
 import { SaveMenu } from './SaveMenu';
 
-type ScreenId = 'schedule' | 'market' | 'ads' | 'finance' | 'building' | 'rivals';
+type ScreenId = 'schedule' | 'market' | 'ads' | 'finance' | 'building' | 'rivals' | 'stats';
 
 const SCREENS: { id: ScreenId; navKey: string }[] = [
   { id: 'schedule', navKey: 'nav.schedule' },
@@ -24,6 +25,7 @@ const SCREENS: { id: ScreenId; navKey: string }[] = [
   { id: 'finance', navKey: 'nav.finance' },
   { id: 'building', navKey: 'nav.building' },
   { id: 'rivals', navKey: 'nav.rivals' },
+  { id: 'stats', navKey: 'nav.stats' },
 ];
 
 const SPEEDS: Speed[] = [0, 1, 2, 4];
@@ -112,6 +114,7 @@ export default function App() {
         {screen === 'finance' && <FinanceScreen />}
         {screen === 'building' && <BuildingScreen />}
         {screen === 'rivals' && <RivalsScreen />}
+        {screen === 'stats' && <StatsScreen />}
       </main>
 
       {placing !== null && placingProgramme && (

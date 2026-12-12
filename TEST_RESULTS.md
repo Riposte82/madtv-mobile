@@ -1178,3 +1178,60 @@ Mid-run issues (all resolved in source, no test expectations loosened):
   mobile-usability-320.png, mobile-landscape-844x390.png) are unreviewed and
   this package must not be marked visually accepted until Simon's manual
   review. Real iPhone device testing remains pending hardware evidence.
+
+## 2026-12-13 increment: statistics screen (MASTER_SPEC §21)
+The seventh screen (Statistik/Statistics) shows the player's day-by-day history
+as inline-SVG line charts (viewers, market share, ad revenue vs. costs with a
+dashed zero line, and cash) over 30/90/all-day ranges, plus a summary card
+(valuation, coverage, reported days), the in-house production record (hits,
+flops, best title using the exported quality thresholds) and a current
+station-comparison list. Backed by a new pure engine helper `src/engine/stats.ts`
+(engine-hygiene scan clean); no GameState/save changes (SAVE_VERSION stays 1),
+simulation untouched.
+
+### Changes
+- `src/engine/stats.ts` (new) — `reportSeries` (per-metric arrays from
+  `state.reports`), `stationSnapshots` (per-station values with player flag),
+  `productionRecord` (hit/flop/best via `PRODUCTION_HIT_QUALITY`/
+  `PRODUCTION_FLOP_QUALITY`, in-house player titles only).
+- `src/ui/screens/StatsScreen.tsx` (new) — dependency-free chart component
+  (dot markers ≤ 45 points, polyline from 2 points, zero line, day labels,
+  legend), range chips with `aria-pressed` (default 90 days), empty states,
+  summary/production/station-comparison cards.
+- `src/ui/App.tsx` — seventh nav entry `stats`; `src/ui/i18n/de.ts`/`en.ts` —
+  `nav.stats` + 21 `stats.*` keys each (parity test green).
+- `src/ui/styles.css` — `.chart-card`/`.chart-svg`/`.chart-days`/
+  `.chart-legend`/`.legend-dot`; nav fix: `.app-nav { overflow-x: auto }` +
+  `.nav-btn { flex: 1 0 auto; min-width: 44px }` so the seventh button is not
+  clipped at 320 px.
+- `tests/stats.test.ts` (new, 7 tests) — series mapping, snapshot coverage and
+  value copy, hit/flop/best counting, exclusions (market/rival/unheld), purity
+  + determinism via state JSON snapshots.
+- `e2e/stats.spec.ts` (new, 3 tests) — day-1 empty state, charts + range-chip
+  toggle after the first resolved day (4× speed), 320 px fit with capture.
+- `e2e/mobile-usability.spec.ts` — NAV_BUTTONS extended to seven screens.
+
+### Commands and results
+- `npm run typecheck` → exit 0.
+- `npm run build` → exit 0 (vite 5.4.21, 74 modules, CSS 16.66 kB / 4.05 kB
+  gzip, JS 256.32 kB / 80.05 kB gzip, 1.71 s; rebuilt after the nav CSS fix,
+  CSS hash index-DgQUERNv.css).
+- `npm run test` → 30 files, 245 tests passed, 22.23 s, exit 0.
+- `npm run test:e2e -- --workers=1` (first full run) → **40 passed, 1 failed**,
+  exit 1: `e2e/mobile-usability.spec.ts:86 'keeps every screen free of
+  overflow and clipping at 320 px'` with problems
+  `["button.nav-btn is 40×48 (minimum 44×44)", "button.nav-btn is clipped
+  horizontally"]` on the Sendeplan screen. Root cause: seven `.nav-btn { flex:
+  1 }` buttons at 320 px could not shrink below label width (`min-width: auto`
+  = min-content) and `.app { overflow: hidden }` hid the page overflow, so the
+  last button clipped while the scrollWidth check passed. Fixed in source via
+  the scrollable-nav CSS above (the audit's documented scrollable-ancestor
+  exemption applies); no test expectations loosened.
+- After the fix + rebuild: `npm run test:e2e -- --workers=1` → **41/41
+  passed** (38 existing + 3 new), 2.3 m, exit 0.
+
+### Visual acceptance: NOT granted
+- Vision is unavailable in this environment; the new capture in gitignored
+  `artifacts/visual/` (stats-320.png) is unreviewed and this package must not
+  be marked visually accepted until Simon's manual review. Real iPhone device
+  testing remains pending hardware evidence.

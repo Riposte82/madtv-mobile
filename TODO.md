@@ -107,6 +107,15 @@
   Chromium). Verified: typecheck 0, 29 files / 238 unit, build 0, e2e 38/38
   (see PROGRESS.md / TEST_RESULTS.md). Captures unreviewed; iPhone device
   testing still pending hardware evidence.
+- [x] Statistics screen (MASTER_SPEC §21, 2026-12-13): pure engine helper
+  `src/engine/stats.ts` (report series, station snapshots, production record);
+  `StatsScreen` with inline-SVG line charts (viewers, market share,
+  revenue/costs/result, cash), 30/90/all range chips, summary + production +
+  station-comparison cards; seventh nav entry with 21 de/en `stats.*` keys;
+  nav CSS fix for the 7th button at 320 px; 7 unit tests + 3 e2e tests.
+  Verified: typecheck 0, 30 files / 245 unit, build 0, e2e 41/41 (see
+  PROGRESS.md / TEST_RESULTS.md). **NOT visually accepted** — captures in
+  gitignored `artifacts/visual/` pending Simon's manual review.
 - [ ] Update PROGRESS.md / TODO.md / TEST_RESULTS.md and commit each verified increment.
 
 ## Later milestones
