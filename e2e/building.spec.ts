@@ -42,8 +42,12 @@ test('selecting a floor moves the character and updates the detail panel', async
     'true',
   );
   await expect(page.getByTestId('tower-detail')).toContainText('Studio');
-  // The ride completes and the character stands on the studio floor (level 4).
+  // walkIn → ride → walk-to-door → door crossing; the character ends on the
+  // studio floor (level 4) and the office interior opens after the crossing.
   await expect(character).toHaveAttribute('data-level', '4', { timeout: 5_000 });
+  await expect(page.getByTestId('room-view')).toBeVisible({ timeout: 5_000 });
+  await page.getByTestId('room-exit').click();
+  await expect(page.getByTestId('room-panel')).toHaveCount(0);
 
   await page.locator('[data-floor-id="channel-0"]').click();
   await expect(page.locator('[data-floor-id="channel-0"]')).toHaveAttribute(
@@ -52,6 +56,10 @@ test('selecting a floor moves the character and updates the detail panel', async
   );
   await expect(page.getByTestId('tower-detail')).toContainText('Kanal 1');
   await expect(character).toHaveAttribute('data-level', '1', { timeout: 5_000 });
+  // Channel 1 opens its schedule interior; step back out to the tower.
+  await expect(page.getByTestId('room-view')).toBeVisible({ timeout: 5_000 });
+  await page.getByTestId('room-exit').click();
+  await expect(page.getByTestId('room-panel')).toHaveCount(0);
 
   // Keyboard activation works as well (Enter on the mast).
   await page.locator('[data-floor-id="mast"]').focus();
@@ -93,9 +101,9 @@ test('keeps the tower layout usable at a 320 px viewport', async ({ page }) => {
 
   await expect(page.getByTestId('tower-view')).toBeVisible();
   await expect(page.getByTestId('tower-hud')).toBeVisible();
-  // The SVG scales down with the panel instead of overflowing horizontally.
-  const svg = page.locator('.tower-svg');
-  const box = await svg.boundingBox();
+  // The artwork scales down with the panel instead of overflowing horizontally.
+  const art = page.locator('.tower-art');
+  const box = await art.boundingBox();
   expect(box).not.toBeNull();
   expect(box!.width).toBeLessThanOrEqual(320);
   const overflow = await page.evaluate(

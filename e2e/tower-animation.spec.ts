@@ -3,19 +3,20 @@ import { mkdirSync } from 'node:fs';
 
 const SHOT_DIR = 'artifacts/visual';
 
-test('the lobby shows the receptionist NPC colleague', async ({ page }) => {
+test('the tower view loads the supplied tower artwork as its backdrop', async ({ page }) => {
   mkdirSync(SHOT_DIR, { recursive: true });
   await page.goto('/');
   await page.getByRole('button', { name: 'Ausbau' }).click();
 
-  const npc = page.getByTestId('tower-npc');
-  await expect(npc).toHaveCount(1);
-  await expect(npc).toBeVisible();
+  const art = page.locator('.tower-art-bg');
+  await expect(art).toBeVisible();
+  await expect(art).toHaveAttribute('src', '/assets/generated/tower.webp');
+  // The image really decoded (the broken-artwork fallback is not shown).
+  await expect
+    .poll(() => art.evaluate((el) => (el as HTMLImageElement).naturalWidth), { timeout: 5_000 })
+    .toBeGreaterThan(0);
 
-  // The NPC shares the employee sprite: it blinks while idle.
-  await expect(npc.locator('.tower-emp-eye')).toHaveCSS('animation-name', 'emp-blink');
-
-  await page.screenshot({ path: `${SHOT_DIR}/tower-npc-lobby.png` });
+  await page.screenshot({ path: `${SHOT_DIR}/tower-artwork.png` });
 });
 
 test('the employee switches to the walk cycle while moving and idles afterwards', async ({
@@ -31,10 +32,10 @@ test('the employee switches to the walk cycle while moving and idles afterwards'
   // Idle employee also blinks.
   await expect(character.locator('.tower-emp-eye')).toHaveCSS('animation-name', 'emp-blink');
 
-  // Studio is four floors up: walkIn, ride, walkOut.
+  // Studio is four floors up: walkIn, ride, walkToDoor, crossDoor.
   await page.locator('[data-floor-id="studio"]').click();
 
-  // During walkIn/walkOut the walking class activates the leg/arm cycle.
+  // During walkIn/walkToDoor the walking class activates the leg/arm cycle.
   await expect(page.locator('.tower-char-walking')).toHaveCount(1, { timeout: 5_000 });
   await page.screenshot({ path: `${SHOT_DIR}/tower-walk-cycle.png` });
 
@@ -43,7 +44,8 @@ test('the employee switches to the walk cycle while moving and idles afterwards'
     .poll(() => leg.evaluate((el) => getComputedStyle(el).animationName), { timeout: 5_000 })
     .toBe('emp-step-l');
 
-  // The journey finishes back at idle with no walk cycle.
+  // The journey finishes back at idle with no walk cycle (the office interior
+  // opens after the door crossing; room coverage lives in room-entry.spec.ts).
   await expect(character).toHaveAttribute('data-phase', 'idle', { timeout: 6_000 });
   await expect(page.locator('.tower-char-walking')).toHaveCount(0);
 });

@@ -1015,3 +1015,64 @@ the 7/7 balance suite passes unmodified.
   pending Simon's manual review — together with the tower v2, schedule, retro,
   animation and pixel-font captures. This package must not be marked visually
   accepted until then.
+
+## 2026-12-12 increment: supplied artwork integration + door-crossing room entry
+The five user-supplied generated webp scenes are implemented directly (tower
+backdrop with HTML overlay hitboxes; player-office, boss-office, archive and
+schedule interiors) and room entry follows the corrected behaviour: a floor
+tap plans walk → lift → walk-to-door → door crossing (`planRoomEntry`), the
+illustrated room opens only after the crossing completes, exiting returns the
+character to the doorway, locked floors deliver to the lift without a room,
+and reduced motion jumps straight in. Each interior carries at least two
+interactive gimmicks with on/off fx state.
+
+### Changes
+- `src/ui/tower/roomArt.ts` (new) — artwork layout constants (provisional
+  coordinates), `roomArtForFloor` mapping, `ROOM_GIMMICKS`.
+- `src/ui/tower/RoomView.tsx` (new) — room panel (`room-panel`/`room-view`
+  testids, `data-room`), gimmick buttons (`aria-pressed` + `is-on`), exit.
+- `src/ui/tower/towerModel.ts` — `planRoomEntry` with walkIn/ride/walkToDoor/
+  crossDoor phases and reduced-motion handling.
+- `src/ui/tower/TowerView.tsx` — `.tower-art` with `img.tower-art-bg`
+  (tower.webp) and overlay `.tower-hitbox` buttons; character
+  `data-phase`/`data-level`/`data-atdoor`; crossing class.
+- `src/ui/screens/BuildingScreen.tsx` — travel state machine; room opens in
+  `handleArrive` after crossDoor only for floors with an interior; tower
+  section hidden while inside a room.
+- `src/ui/i18n/de.ts` + `en.ts` room strings; `src/ui/styles.css` room/gimmick
+  styles and `min-height: 44px` on `.tower-hitbox`.
+- `tests/room-art.test.ts` (new, 14 tests); `tests/tower-model.test.ts` and
+  `tests/i18n.test.ts` updated.
+- `e2e/room-entry.spec.ts` (new, 7 tests); `e2e/building.spec.ts` and
+  `e2e/tower-animation.spec.ts` updated for the artwork backdrop and the
+  post-journey room opening (room-exit steps after floor taps).
+
+### Mid-run failures and fixes (no loosened checks)
+- e2e "every floor tap target is at least 44 px tall" measured 35.8 px — the
+  artwork bands are ~36 px tall on a 390 px phone. Fixed in source with
+  `min-height: 44px` on `.tower-hitbox` (test expectation unchanged).
+- e2e gimmick toggle hung 60 s on the second pointer click: the active shake
+  animation keeps the bounding box moving so Playwright's stability check
+  never settles. The test now activates via `focus()` + Enter (equivalent to
+  a real second tap); first click stays a real pointer click.
+- A typecheck TS2367 (dead `crossDoor` comparison inside the narrowed
+  walking branch in TowerView) was removed from source; a float-rounding
+  assertion in room-art.test.ts got a 1e-9 tolerance (96 − 2·15.2 + 15.2).
+
+### Commands and results
+- `npm run typecheck` → exit 0.
+- `npm run test` → 28 files, 232 tests passed, exit 0 (incl. 14 new
+  room-art tests and the 7/7 balance targets in-suite).
+- `npm run build` → exit 0 (15.48 kB CSS, 247.13 kB JS).
+- `npm run test:e2e -- --workers=1` → **33/33 passed** (4 app + 5 building +
+  6 retro-screens + 4 schedule + 2 tower-animation + 2 pixel-font + 7
+  room-entry), 1.2 m, exit 0 — including the offline service-worker test.
+  Captures in gitignored `artifacts/visual/` (room-schedule-entered.png,
+  tower-artwork.png, …).
+
+### Visual acceptance: NOT granted
+- Vision is unavailable in this environment, so all tower overlay and room
+  hitbox coordinates are **provisional** and could not be compared against
+  the private 1991 DOS reference screenshots or the supplied artwork. This
+  package must not be marked visually accepted until Simon's manual review;
+  real iPhone tests remain pending device evidence.

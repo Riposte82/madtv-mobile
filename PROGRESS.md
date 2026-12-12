@@ -703,6 +703,58 @@ global chrome. No markup, engine or save-format changes.
 - `npm run test:e2e -- --workers=1` → 26/26 passed (23 existing + 3 era-classic),
   45.7 s, exit 0
 
+## 2026-12-12 increment: supplied artwork integration + door-crossing room entry
+Mandatory visual package per QWEN.md: the five user-supplied generated webp
+scenes are implemented **directly** (not redrawn), and room entry follows
+Simon's corrected behaviour — selecting a floor sends the character via
+walk → lift → walk-to-door → door crossing, and the illustrated room opens
+**only after** the crossing completes.
+
+- `src/ui/tower/roomArt.ts` (new): tower artwork layout (facade/lift/door
+  percentage bands over `TOWER_ART` 1448×922), `roomArtForFloor` mapping
+  (lobby/studio → player-office, channel-0 → schedule, channel-1 → archive,
+  owned channel-2+ → boss-office, locked/mast → null) and `ROOM_GIMMICKS`
+  (each room ≥ 2 interactive gimmicks: mug + plant, calendar + clock,
+  drawer + stamp, safe + trophy). All overlay coordinates are **provisional**
+  (vision unavailable).
+- `src/ui/tower/RoomView.tsx` (new): illustrated room interior with the
+  supplied webp background (`ROOM_ART` 1448×907), `data-room` attribute,
+  gimmick toggle buttons (`aria-pressed`, `is-on` fx class) and a `room-exit`
+  button.
+- `src/ui/tower/towerModel.ts`: `planRoomEntry` planning walkIn → ride →
+  walkToDoor → crossDoor (null for non-walkable floors, instant jump under
+  `prefers-reduced-motion`); journey durations per floor count.
+- `src/ui/tower/TowerView.tsx`: `.tower-art` container with `img.tower-art-bg`
+  (tower.webp) plus absolutely positioned HTML hitboxes instead of the inline
+  SVG cross-section; character sprite carries `data-phase`/`data-level`/
+  `data-atdoor`; `.tower-char-crossing` during the door crossing.
+- `src/ui/screens/BuildingScreen.tsx`: travel state machine — the room opens
+  in `handleArrive` only after `crossDoor` and only when the floor has an
+  interior; the tower section is `hidden` while inside a room; exiting puts
+  the character back at the doorway (idle, atdoor); re-tapping the floor at
+  the door only crosses again; locked floors deliver to the lift with no room.
+- i18n `de.ts`/`en.ts` room strings; `tests/tower-model.test.ts`,
+  `tests/i18n.test.ts` updated; `tests/room-art.test.ts` (new, 14 tests).
+- e2e: `e2e/room-entry.spec.ts` (new, 7 tests — exact phase ordering via a
+  MutationObserver on `data-phase`, exit-at-door, door re-tap, locked-floor
+  delivery, reduced motion, studio office + mast stays outside, gimmick
+  toggle); `e2e/building.spec.ts` and `e2e/tower-animation.spec.ts` updated
+  for the artwork backdrop and post-journey room opening.
+- `src/ui/styles.css`: `min-height: 44px` on `.tower-hitbox` — the artwork
+  floor bands are only ~36 px tall on a phone (the 44 px touch minimum e2e
+  test caught 35.8 px); plus room/gimmick styles.
+- Two mid-run e2e failures fixed in source/test (not by loosening checks):
+  the tap-target size above, and a Playwright stability hang on the second
+  gimmick pointer click (running shake animation) → the test activates via
+  keyboard Enter, which matches a real second tap.
+- Verified: typecheck 0; 28 files / 232 unit tests; build 0; e2e 33/33
+  (see TEST_RESULTS.md).
+- **NOT visually accepted** — vision is unavailable here; the overlay
+  hitbox/door coordinates remain provisional and the captures in gitignored
+  `artifacts/visual/` (room-schedule-entered.png, tower-artwork.png, …)
+  await Simon's manual review. Generated art is for local development only;
+  no public asset publication before rights/name review.
+
 ## Known gaps
 - Production depth is now player- and rival-side; MASTER_SPEC §11's spin-off variety and
   other sequel styles (spin-offs, remakes) remain open.
@@ -715,17 +767,19 @@ global chrome. No markup, engine or save-format changes.
   satellite coverage.
 - e2e runs on desktop Chromium with a mobile viewport; real iOS Safari/WebKit device testing
   still outstanding.
-- The building screen uses an illustrated pixel-art tower scene (inline SVG + CSS,
-  v2 2026-12-09), the schedule screen has a retro board restyle (2026-12-11) and the
-  remaining screens plus the app shell were retro-restyled CSS-only (2026-12-12), so
-  no screen is on the old cool palette any more. None of the three has passed visual
-  acceptance: vision is unavailable here, so the comparison against the private DOS
-  reference screenshots and the fresh captures in `artifacts/visual/` (tower +
-  schedule + retro + font) is pending Simon's human review. The tower employee
-  animation was enriched on 2026-12-12 (walk cycle, idle blink, lobby
-  receptionist NPC) and a pixel-font pass landed the same day (Press Start 2P
-  on display/HUD text, OFL-1.1); no further visual package is queued until
-  Simon's review.
+- The building screen now uses the five supplied generated webp scenes directly
+  (tower backdrop + four illustrated room interiors, 2026-12-12) with
+  door-crossing room entry; earlier it used an inline-SVG tower scene (v2
+  2026-12-09), the schedule screen has a retro board restyle (2026-12-11) and
+  the remaining screens plus the app shell were retro-restyled CSS-only
+  (2026-12-12). None of these has passed visual acceptance: vision is
+  unavailable here, so the tower overlay/door coordinates remain provisional
+  and the comparison against the private DOS reference screenshots and the
+  fresh captures in `artifacts/visual/` is pending Simon's human review. The
+  tower employee animation was enriched on 2026-12-12 (walk cycle, idle blink,
+  lobby receptionist NPC) and a pixel-font pass landed the same day (Press
+  Start 2P on display/HUD text, OFL-1.1); no further visual package is queued
+  until Simon's review.
 
 ## Next
 1. Further world-event defs toward MASTER_SPEC §16's 100+ (historical progression landed
@@ -735,6 +789,7 @@ global chrome. No markup, engine or save-format changes.
 3. Visual polish pass after Simon's review of the pending captures (tower v2
    2026-12-09, schedule restyle 2026-12-11, remaining screens + app shell
    2026-12-12, tower animation + pixel font 2026-12-12, era badge + classic
-   menu 2026-12-13): richer tower sprites/animation and any fixes his review
-   requests.
+   menu, supplied-artwork tower + room interiors 2026-12-12): finalise the
+   provisional overlay coordinates, remaining illustrated rooms/advertising
+   schedule treatment and any fixes his review requests.
 4. Real-device iPhone PWA testing (offline add-to-home-screen flow).

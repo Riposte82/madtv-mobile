@@ -5,12 +5,14 @@ import {
   MIN_RIDE_STEP_MS,
   RIDE_STEP_MS_PER_FLOOR,
   WALK_STEP_MS,
+  WALK_TO_DOOR_MS,
+  CROSS_DOOR_MS,
   buildTowerModel,
   defaultFloorId,
   floorById,
   floorLabel,
   onAirProgramme,
-  planJourney,
+  planRoomEntry,
 } from '../src/ui/tower/towerModel';
 import { MAX_CHANNELS } from '../src/engine/config';
 import { createEmptySchedule, placeProgramme } from '../src/engine/schedule';
@@ -119,31 +121,62 @@ describe('tower model', () => {
   });
 });
 
-describe('planJourney', () => {
-  it('returns null when already on the target floor', () => {
-    expect(planJourney(2, 2, false)).toBeNull();
+describe('planRoomEntry', () => {
+  it('returns null on the same non-enterable floor', () => {
+    expect(planRoomEntry({ level: 2, atDoor: false }, 2, false, false)).toBeNull();
+    expect(planRoomEntry({ level: 0, atDoor: true }, 0, false, false)).toBeNull();
   });
 
-  it('plans walk-in, ride and walk-out with duration scaling', () => {
-    const steps = planJourney(0, 3, false);
-    expect(steps?.map((step) => step.phase)).toEqual(['walkIn', 'ride', 'walkOut']);
+  it('crosses only when already at the door on an enterable floor', () => {
+    expect(planRoomEntry({ level: 1, atDoor: true }, 1, true, false)).toEqual([
+      { phase: 'crossDoor', durationMs: CROSS_DOOR_MS },
+    ]);
+  });
+
+  it('walks to the door first when not at it on an enterable floor', () => {
+    expect(planRoomEntry({ level: 1, atDoor: false }, 1, true, false)).toEqual([
+      { phase: 'walkToDoor', durationMs: WALK_TO_DOOR_MS },
+      { phase: 'crossDoor', durationMs: CROSS_DOOR_MS },
+    ]);
+  });
+
+  it('plans walk-in, ride, walk-to-door and crossing for enterable floors', () => {
+    const steps = planRoomEntry({ level: 0, atDoor: true }, 3, true, false);
+    expect(steps?.map((step) => step.phase)).toEqual([
+      'walkIn',
+      'ride',
+      'walkToDoor',
+      'crossDoor',
+    ]);
     expect(steps?.[0]?.durationMs).toBe(WALK_STEP_MS);
     expect(steps?.[1]?.durationMs).toBe(3 * RIDE_STEP_MS_PER_FLOOR);
-    expect(steps?.[2]?.durationMs).toBe(WALK_STEP_MS);
+    expect(steps?.[2]?.durationMs).toBe(WALK_TO_DOOR_MS);
+    expect(steps?.[3]?.durationMs).toBe(CROSS_DOOR_MS);
+  });
+
+  it('stops at the lift on non-enterable floors without door steps', () => {
+    const steps = planRoomEntry({ level: 0, atDoor: true }, 2, false, false);
+    expect(steps?.map((step) => step.phase)).toEqual(['walkIn', 'ride']);
   });
 
   it('applies a minimum ride duration for adjacent floors', () => {
-    const steps = planJourney(1, 2, false);
+    const steps = planRoomEntry({ level: 1, atDoor: false }, 2, false, false);
     expect(steps?.[1]?.durationMs).toBe(MIN_RIDE_STEP_MS);
   });
 
   it('plans a full journey for downward moves too', () => {
-    const steps = planJourney(4, 0, false);
-    expect(steps?.map((step) => step.phase)).toEqual(['walkIn', 'ride', 'walkOut']);
+    const steps = planRoomEntry({ level: 4, atDoor: true }, 0, true, false);
+    expect(steps?.map((step) => step.phase)).toEqual([
+      'walkIn',
+      'ride',
+      'walkToDoor',
+      'crossDoor',
+    ]);
     expect(steps?.[1]?.durationMs).toBe(4 * RIDE_STEP_MS_PER_FLOOR);
   });
 
   it('returns an empty plan for reduced motion', () => {
-    expect(planJourney(0, 3, true)).toEqual([]);
+    expect(planRoomEntry({ level: 0, atDoor: true }, 3, true, true)).toEqual([]);
+    expect(planRoomEntry({ level: 1, atDoor: false }, 1, true, true)).toEqual([]);
   });
 });

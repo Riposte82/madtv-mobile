@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useGame } from '../../app/GameProvider';
 import { playerStation } from '../../app/gameStore';
 import {
@@ -22,6 +22,9 @@ import { genreLabel } from '../labels';
 import { formatMoney, formatPercent } from '../format';
 import { TowerView } from '../tower/TowerView';
 import { TowerHUD } from '../tower/TowerHUD';
+import { RoomView } from '../tower/RoomView';
+import { roomArtForFloor } from '../tower/roomArt';
+import type { JourneyPhase } from '../tower/towerModel';
 import {
   buildTowerModel,
   defaultFloorId,
@@ -37,6 +40,25 @@ export function BuildingScreen() {
   const model = buildTowerModel(player);
   const [selectedId, setSelectedId] = useState(defaultFloorId(model));
   const selected = floorById(model, selectedId) ?? model.floors[0]!;
+  const [insideId, setInsideId] = useState<string | null>(null);
+  const [traveling, setTraveling] = useState(false);
+  // The tower keeps its journey timers alive while a room is open, so arrival
+  // handling must read the freshest model without re-subscribing on every
+  // state change.
+  const modelRef = useRef(model);
+  modelRef.current = model;
+  const insideFloor = insideId !== null ? floorById(model, insideId) : null;
+  const insideArt = insideFloor !== null ? roomArtForFloor(insideFloor) : null;
+
+  const handleArrive = useCallback((floorId: string): void => {
+    const floor = floorById(modelRef.current, floorId);
+    if (floor && roomArtForFloor(floor) !== null) setInsideId(floorId);
+    setTraveling(false);
+  }, []);
+  const handlePhaseChange = useCallback((phase: 'idle' | JourneyPhase): void => {
+    setTraveling(phase !== 'idle');
+  }, []);
+  const exitRoom = useCallback((): void => setInsideId(null), []);
 
   const live = liveCellsPerDay(player.schedule);
   const costs = dailyCostsFor(state, player, live);
@@ -48,16 +70,29 @@ export function BuildingScreen() {
 
   return (
     <div data-testid="building-screen">
-      <section className="tower-panel">
+      <section className="tower-panel" hidden={insideFloor !== null}>
         <p className="muted tower-hint">{t('tower.hint')}</p>
-        <TowerView selectedId={selectedId} onSelect={setSelectedId} />
+        <TowerView
+          selectedId={selectedId}
+          onSelect={setSelectedId}
+          onArrive={handleArrive}
+          onPhaseChange={handlePhaseChange}
+        />
       </section>
+
+      {insideFloor !== null && insideArt !== null && (
+        <RoomView floor={insideFloor} onExit={exitRoom} />
+      )}
 
       <TowerHUD />
 
       <section className="tower-detail" data-testid="tower-detail">
         <h2 className="section-title">{floorLabel(t, selected)}</h2>
 
+        {traveling ? (
+          <p className="muted tower-traveling">{t('tower.traveling')}</p>
+        ) : (
+          <>
         {selected.kind === 'lobby' && (
           <>
             <div className="card">
@@ -274,6 +309,8 @@ export function BuildingScreen() {
                 );
               })()}
             </div>
+          </>
+        )}
           </>
         )}
       </section>

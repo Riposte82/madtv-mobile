@@ -823,40 +823,101 @@ button {
   font-size: 13px;
 }
 
-.tower-svg {
-  display: block;
+/* Image-based tower scene: artwork background plus absolutely positioned
+   overlay layers (hitboxes, lift car, character). Percent coordinates come
+   from roomArt.ts (provisional until visual review). */
+.tower-art {
+  position: relative;
   width: 100%;
   max-width: 420px;
-  height: auto;
+  aspect-ratio: 1448 / 922;
   margin: 0 auto;
-  shape-rendering: crispEdges;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #10141c;
   touch-action: manipulation;
 }
 
-.tower-floor {
+.tower-art-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  pointer-events: none;
+  user-select: none;
+}
+
+.tower-art-missing {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#1a2233 0%, #2a2018 100%);
+}
+
+.tower-hitbox {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
   cursor: pointer;
-  outline: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  /* Artwork floor bands are ~36 px tall on a phone; enforce the 44 px touch
+     minimum. The extra height grows downward and slightly overlaps the floor
+     below near the boundary. */
+  min-height: 44px;
 }
 
-.tower-floor:focus-visible .tower-hit {
-  stroke: var(--accent);
-  stroke-width: 1.5;
+.tower-hitbox:hover {
+  background: rgba(255, 211, 94, 0.08);
 }
 
-.tower-beacon {
-  animation: beacon-blink 1.2s steps(2, start) infinite;
+.tower-hitbox:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
-@keyframes beacon-blink {
-  50% {
-    opacity: 0.15;
+.tower-hitbox[data-selected='true'] {
+  background: rgba(255, 211, 94, 0.14);
+  box-shadow: inset 0 0 0 2px rgba(255, 211, 94, 0.55);
+}
+
+.tower-lift {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 2px;
+  background: rgba(240, 232, 200, 0.28);
+  border: 1px solid rgba(240, 232, 200, 0.5);
+  transition-property: bottom;
+  transition-timing-function: ease-in-out;
+}
+
+.tower-char {
+  position: absolute;
+  width: auto;
+  pointer-events: none;
+  transition-property: left, bottom;
+  transition-timing-function: ease-in-out;
+}
+
+.tower-char-crossing {
+  animation: char-cross 0.52s linear forwards;
+}
+
+@keyframes char-cross {
+  100% {
+    opacity: 0.45;
   }
 }
 
-.tower-lift,
-.tower-char {
-  transition-property: transform;
-  transition-timing-function: ease-in-out;
+.tower-char-svg {
+  display: block;
+  height: 100%;
+  width: auto;
+  aspect-ratio: 12 / 22;
+  overflow: visible;
 }
 
 .tower-char-bob {
@@ -933,6 +994,130 @@ button {
   100% {
     opacity: 1;
   }
+}
+
+/* ---- Room interiors (opened after the door crossing) ---- */
+
+.room-art {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1448 / 907;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #10141c;
+  touch-action: manipulation;
+}
+
+.room-art-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  pointer-events: none;
+  user-select: none;
+}
+
+.room-art-missing {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#241d15 0%, #171310 100%);
+}
+
+.room-hotspot {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.room-hotspot:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.room-hotspot:active {
+  background: rgba(255, 211, 94, 0.12);
+}
+
+.room-gimmick.is-on.fx-wobble {
+  animation: gimmick-wobble 0.9s ease-in-out infinite;
+}
+
+.room-gimmick.is-on.fx-pop {
+  animation: gimmick-pop 0.7s ease-in-out infinite;
+}
+
+.room-gimmick.is-on.fx-shake {
+  animation: gimmick-shake 0.45s linear infinite;
+}
+
+.room-gimmick.is-on.fx-spin {
+  animation: gimmick-spin 1.6s linear infinite;
+}
+
+@keyframes gimmick-wobble {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-7deg);
+  }
+  75% {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes gimmick-pop {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+@keyframes gimmick-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes gimmick-spin {
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.room-exit {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 1;
+}
+
+.room-caption {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+
+.tower-traveling {
+  margin: 0;
+  font-size: 13px;
 }
 
 /* ---- Senderhaus HUD ---- */
@@ -1050,12 +1235,16 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tower-beacon,
   .tower-char-bob,
+  .tower-char-crossing,
   .tower-emp-eye,
   .tower-char-walking .tower-emp-leg-l,
   .tower-char-walking .tower-emp-leg-r,
-  .tower-char-walking .tower-emp-arm {
+  .tower-char-walking .tower-emp-arm,
+  .room-gimmick.is-on.fx-wobble,
+  .room-gimmick.is-on.fx-pop,
+  .room-gimmick.is-on.fx-shake,
+  .room-gimmick.is-on.fx-spin {
     animation: none;
   }
 

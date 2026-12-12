@@ -91,7 +91,9 @@ export function onAirProgramme(
   return state.catalogue[block.programmeId] ?? null;
 }
 
-export type JourneyPhase = 'walkIn' | 'ride' | 'walkOut';
+// Room entry happens only after the character walks to the door on the target
+// floor and crosses it; the room opens when the crossing completes.
+export type JourneyPhase = 'walkIn' | 'ride' | 'walkToDoor' | 'crossDoor';
 
 export interface JourneyStep {
   phase: JourneyPhase;
@@ -101,26 +103,50 @@ export interface JourneyStep {
 export const WALK_STEP_MS = 450;
 export const RIDE_STEP_MS_PER_FLOOR = 220;
 export const MIN_RIDE_STEP_MS = 260;
+export const WALK_TO_DOOR_MS = 400;
+export const CROSS_DOOR_MS = 520;
 
-// Plans the full walk → lift → walk journey between two levels. Returns null
-// when there is nothing to do and an empty plan for reduced motion (the view
-// then jumps straight to the target floor).
-export function planJourney(
-  fromLevel: number,
+export interface JourneyOrigin {
+  level: number;
+  // Whether the character currently stands at the door on `level`.
+  atDoor: boolean;
+}
+
+// Plans walk → lift → walk-to-door → door-cross for the target floor. Returns
+// null when there is nothing to do (same floor without a room to enter) and an
+// empty plan for reduced motion (the view then jumps straight to the target
+// floor and opens it).
+export function planRoomEntry(
+  from: JourneyOrigin,
   toLevel: number,
+  enterable: boolean,
   reducedMotion: boolean,
 ): JourneyStep[] | null {
-  if (fromLevel === toLevel) return null;
+  const moving = from.level !== toLevel;
+  if (!moving) {
+    if (!enterable) return null;
+    if (from.atDoor) return reducedMotion ? [] : [{ phase: 'crossDoor', durationMs: CROSS_DOOR_MS }];
+    return reducedMotion
+      ? []
+      : [
+          { phase: 'walkToDoor', durationMs: WALK_TO_DOOR_MS },
+          { phase: 'crossDoor', durationMs: CROSS_DOOR_MS },
+        ];
+  }
   if (reducedMotion) return [];
-  return [
+  const steps: JourneyStep[] = [
     { phase: 'walkIn', durationMs: WALK_STEP_MS },
     {
       phase: 'ride',
       durationMs: Math.max(
         MIN_RIDE_STEP_MS,
-        Math.abs(toLevel - fromLevel) * RIDE_STEP_MS_PER_FLOOR,
+        Math.abs(toLevel - from.level) * RIDE_STEP_MS_PER_FLOOR,
       ),
     },
-    { phase: 'walkOut', durationMs: WALK_STEP_MS },
   ];
+  if (enterable) {
+    steps.push({ phase: 'walkToDoor', durationMs: WALK_TO_DOOR_MS });
+    steps.push({ phase: 'crossDoor', durationMs: CROSS_DOOR_MS });
+  }
+  return steps;
 }

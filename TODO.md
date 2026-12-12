@@ -75,6 +75,19 @@
   typecheck 0, 206/206 unit, build 0, e2e 23/23. **NOT visually accepted** —
   captures in gitignored `artifacts/visual/pixel-font-mobile.png` /
   `pixel-font-hud-320.png` pending Simon's manual review.
+- [x] Supplied artwork integration + door-crossing room entry (2026-12-12):
+  the five generated webp scenes implemented directly (tower.webp backdrop with
+  HTML overlay hitboxes; player-office/boss-office/archive/schedule interiors);
+  selecting a floor runs walk → lift → walk-to-door → door crossing and the room
+  opens only after the crossing; exiting returns the character to the doorway;
+  locked floors deliver to the lift without a room; each interior has ≥ 2
+  interactive gimmicks; reduced-motion instant entry; new `roomArt.ts`,
+  `RoomView.tsx`, `planRoomEntry`, 14 unit tests (`tests/room-art.test.ts`) and
+  7 e2e tests (`e2e/room-entry.spec.ts`); 44 px touch minimum enforced via
+  `min-height` on `.tower-hitbox`. Verified: typecheck 0, 28 files / 232 unit,
+  build 0, e2e 33/33 (see PROGRESS.md / TEST_RESULTS.md). **NOT visually
+  accepted** — vision unavailable; overlay coordinates provisional, captures in
+  gitignored `artifacts/visual/` pending Simon's manual review.
 - [ ] Update PROGRESS.md / TODO.md / TEST_RESULTS.md and commit each verified increment.
 
 ## Later milestones

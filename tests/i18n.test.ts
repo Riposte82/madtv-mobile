@@ -1,5 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { formatDate, formatDateShort } from '../src/ui/i18n';
+import { de } from '../src/ui/i18n/de';
+import { en } from '../src/ui/i18n/en';
+
+describe('locale key parity', () => {
+  it('covers every German key in English and vice versa', () => {
+    expect(Object.keys(en).sort()).toEqual(Object.keys(de).sort());
+  });
+
+  it('has no empty translations', () => {
+    for (const [key, value] of Object.entries(de)) {
+      expect(value.length, `de.${key}`).toBeGreaterThan(0);
+    }
+    for (const [key, value] of Object.entries(en)) {
+      expect(value.length, `en.${key}`).toBeGreaterThan(0);
+    }
+  });
+});
 
 describe('formatDate', () => {
   it('formats the epoch day with weekday and month names', () => {
