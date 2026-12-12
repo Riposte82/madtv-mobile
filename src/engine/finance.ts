@@ -7,6 +7,7 @@ import {
   LOAN_WEEKS,
   SATELLITE_DAILY_COST,
   STAFF_COST_PER_CELL,
+  TAKEOVER_PREMIUM_FACTOR,
   TRANSMITTER_COST_PER_DAY,
   TRANSMITTER_COST_PER_LEVEL,
   TRANSMITTER_UPGRADE_BASE_COST,
@@ -127,6 +128,12 @@ export function valuationFor(state: GameState, station: Station): number {
         station.coverage * VALUATION_COVERAGE_FACTOR,
     ),
   );
+}
+
+// Takeover price (MASTER_SPEC §14): the rival's valuation plus the takeover
+// premium, paid from the buyer's main wallet.
+export function takeoverPriceFor(state: GameState, station: Station): number {
+  return Math.round(valuationFor(state, station) * TAKEOVER_PREMIUM_FACTOR);
 }
 
 // Returns true when the station went bankrupt on this resolution.

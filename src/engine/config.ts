@@ -55,6 +55,12 @@ export const SATELLITE_COST = 500_000;
 export const SATELLITE_DAILY_COST = 350;
 export const SATELLITE_COVERAGE = 0.75;
 
+// Station takeover (MASTER_SPEC §14 multi-station lever): a rival can be bought
+// outright at a premium on its valuation; it keeps its own cash, contracts and
+// schedule and pays its own costs from then on.
+export const TAKEOVER_PREMIUM_FACTOR = 1.25;
+export const MAX_PLAYER_STATIONS = 2;
+
 // In-house productions (MASTER_SPEC §11 vertical slice): each tier fixes the
 // price, build time and the quality/popularity distribution of the result.
 export interface ProductionTierConfig {

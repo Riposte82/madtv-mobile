@@ -124,6 +124,15 @@
   2× reserve gate after channels/mast are maxed; 9 tests
   (`tests/satellite.test.ts`), all suites green incl. 7/7 balance unmodified
   (see PROGRESS.md / TEST_RESULTS.md). Remaining §14 lever: multi-station buys.
+- [x] Station takeover / multi-station buys (MASTER_SPEC §14, last expansion lever,
+  2026-12-14): `acquireStation` command (price = valuation × 1.25 premium, cap
+  `MAX_PLAYER_STATIONS` 2), per-station scheduling via optional `stationId` on
+  place/clear commands, viewer aggregation across owned stations for market share,
+  acquired stations excluded from rival AI and cost-run from their own wallet,
+  takeover rows on the rivals screen + station tab bar on the schedule screen,
+  `stationTakeover` news, de/en strings, SAVE_VERSION stays 1; 16 tests
+  (`tests/station-takeover.test.ts`), all suites green incl. 7/7 balance
+  (see PROGRESS.md / TEST_RESULTS.md). Scope limit: ad offers stay main-station.
 - [ ] Update PROGRESS.md / TODO.md / TEST_RESULTS.md and commit each verified increment.
 
 ## Later milestones

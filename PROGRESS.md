@@ -985,6 +985,51 @@ block fulfils, so contract obligations are visible while planning.
 - `npm run build` → exit 0 (74 modules, CSS 16.66 kB, JS 265.69 kB, gzip 82.42 kB)
 - `npm run test:e2e -- --workers=1` → 41/41 passed, 2.3 m, exit 0
 
+## Station takeover (MASTER_SPEC §14, implemented, verified)
+- The last open §14 expansion lever: the player can buy out a rival station.
+- `src/engine/config.ts` — `TAKEOVER_PREMIUM_FACTOR` 1.25, `MAX_PLAYER_STATIONS` 2
+  (main station + one acquired station).
+- `src/engine/finance.ts` — `takeoverPriceFor()` = round(valuation × premium), on
+  top of the existing valuation formula (cash + reputation·2500 + channels·60k +
+  coverage·250k).
+- `src/engine/types.ts` — `Command` variant `acquireStation`; `placeProgramme` /
+  `clearSlot` gain an optional `stationId`; `CommandError` reasons
+  `stationNotForSale` and `stationNotOwned`.
+- `src/engine/sim.ts` — `acquireStation` validates target alive/owned-cap/funds,
+  deducts the price from the main wallet, flips the target to `isPlayer` with
+  `style = null` (so `runRivalTurn` skips it automatically), logs a
+  `Senderübernahme {name}` ledger entry and announces `stationTakeover` news.
+  `resolveDay` sums daypart viewers across ALL owned stations for market share;
+  `warnContractDeadlines` covers every owned station; place/clear commands
+  resolve an optional `stationId` target with `stationNotOwned` guards.
+  Acquired stations keep their own cash, schedule, contracts and licences; their
+  daily costs run from their own wallet via the existing per-station pipeline.
+- `src/engine/news.ts` — `stationTakeover` → rivals topic.
+- UI: rivals screen shows a takeover row per alive rival (price, acquire button
+  disabled at the cap or on insufficient funds); schedule screen gains a station
+  tab bar (filter-chip pattern) when more than one station is owned, with all
+  grid/forecast/ad-plan/heldBy logic and place/clear dispatches targeting the
+  selected station. de/en i18n keys added for both (parity test green).
+- Accepted scope limit: ad offers stay bound to the main station
+  (`ads.ts` finds the first `isPlayer` station).
+- New `tests/station-takeover.test.ts` — 16 tests: price formula and cap
+  constant, purchase flow (cash, ownership, style, ledger, news, command log),
+  acquired-asset preservation, dead/own/unknown/cap/insufficient-funds errors,
+  place+clear via `stationId` incl. bankrupt-acquired rejection and
+  `stationNotOwned` on rival stations, rival-AI exclusion, viewer aggregation
+  across owned stations (same-seed single vs doubled comparison), per-station
+  cost drawdown, save round-trip. SAVE_VERSION stays 1; no serialize changes.
+
+## Verified commands (this increment)
+- `npm run typecheck` → exit 0
+- `npm run test` → 34 files, 294 tests passed (balance suite 7/7), ≈ 23 s, exit 0
+  (two earlier red runs were test-file bugs — a market-share assertion that
+  saturated at 1.0 and a missing `stationId` in a fill helper — fixed in the
+  test file only)
+- `npm run test:balance` → 7/7 passed, ≈ 19.8 s, exit 0
+- `npm run build` → exit 0 (74 modules, CSS 16.66 kB, JS 268.00 kB, gzip 83.10 kB)
+- `npm run test:e2e -- --workers=1` → 41/41 passed, 2.3 m, exit 0
+
 ## Known gaps
 - Production depth is now player- and rival-side; MASTER_SPEC §11's spin-off variety and
   other sequel styles (spin-offs, remakes) remain open.
@@ -994,7 +1039,9 @@ block fulfils, so contract obligations are visible while planning.
 - Historical progression is complete per MASTER_SPEC §15 (era timeline 2026-12-09,
   era display + classic mode 2026-12-13); world events cover 32 of §16's 100+ event
   defs (batch 3 landed 2026-12-13). Expansion covers channels, transmitter mast
-  and satellite uplink (2026-12-13); only multi-station buys remain open in §14.
+  and satellite uplink (2026-12-13); multi-station buys (station takeover) landed
+  2026-12-14, closing §14's expansion levers. Ad offers remain bound to the main
+  station only.
 - e2e runs on desktop Chromium with a mobile viewport; real iOS Safari/WebKit device testing
   still outstanding.
 - The building screen now uses the five supplied generated webp scenes directly
@@ -1015,12 +1062,11 @@ block fulfils, so contract obligations are visible while planning.
 1. Further world-event defs toward MASTER_SPEC §16's 100+ (32 landed: batch 1
    2026-12-09, batches 2–3 2026-12-13; historical progression 2026-12-09; era display +
    classic mode 2026-12-13; news feed depth 2026-12-09).
-2. Multi-station buys per MASTER_SPEC §14 (channels, mast and satellite landed).
-3. Visual polish pass after Simon's review of the pending captures (tower v2
+2. Visual polish pass after Simon's review of the pending captures (tower v2
    2026-12-09, schedule restyle 2026-12-11, remaining screens + app shell
    2026-12-12, tower animation + pixel font 2026-12-12, era badge + classic
    menu, supplied-artwork tower + room interiors 2026-12-12, advertising
    schedule treatment 2026-12-12): finalise the provisional overlay
    coordinates, remaining illustrated rooms and any fixes his review
    requests.
-4. Real-device iPhone PWA testing (offline add-to-home-screen flow).
+3. Real-device iPhone PWA testing (offline add-to-home-screen flow).

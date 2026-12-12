@@ -26,13 +26,21 @@ export function ScheduleScreen({ placing, onPlaced }: Props) {
   const { store, state, t } = useGame();
   const player = playerStation(state);
   const [sheet, setSheet] = useState<ScheduleBlock | null>(null);
+  const [selectedStationId, setSelectedStationId] = useState<number | null>(null);
 
-  const live = liveCellsPerDay(player.schedule);
-  const remaining = remainingRequiredCells(player.schedule);
-  const blocks = blocksInSchedule(player.schedule);
+  // Multi-station mode (MASTER_SPEC §14): after a takeover the schedule screen
+  // shows every owned station as a tab; the selection falls back to the main
+  // station whenever the picked one went bankrupt or was never owned.
+  const ownedStations = state.stations.filter((s) => s.isPlayer && s.alive);
+  const station = ownedStations.find((s) => s.id === selectedStationId) ?? player;
+  const isMainStation = station.id === player.id;
+
+  const live = liveCellsPerDay(station.schedule);
+  const remaining = remainingRequiredCells(station.schedule);
+  const blocks = blocksInSchedule(station.schedule);
   const placingProgramme = placing !== null ? state.catalogue[placing] : undefined;
-  const adContracts = activeContractsFor(state, player.id);
-  const adPlan = scheduleAdPlan(state, player.id);
+  const adContracts = activeContractsFor(state, station.id);
+  const adPlan = scheduleAdPlan(state, station.id);
 
   const tapCell = (channel: number, cell: number): void => {
     if (placing === null) return;
@@ -41,6 +49,7 @@ export function ScheduleScreen({ placing, onPlaced }: Props) {
       programmeId: placing,
       channel,
       cell,
+      ...(isMainStation ? {} : { stationId: station.id }),
     });
     if (result.ok) onPlaced();
   };
@@ -52,6 +61,23 @@ export function ScheduleScreen({ placing, onPlaced }: Props) {
 
   return (
     <div>
+      {ownedStations.length > 1 && (
+        <div className="filter-row" role="group" aria-label={t('schedule.station')}>
+          {ownedStations.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              data-testid={`sched-station-tab-${s.id}`}
+              className={`filter-chip${s.id === station.id ? ' active' : ''}`}
+              aria-pressed={s.id === station.id}
+              onClick={() => setSelectedStationId(s.id)}
+            >
+              {s.name}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="card meter">
         <div className="row">
           <span>
@@ -134,7 +160,7 @@ export function ScheduleScreen({ placing, onPlaced }: Props) {
             </div>
           </div>
 
-          {player.schedule.map((row, channel) => (
+          {station.schedule.map((row, channel) => (
             <div className="grid-row" key={channel}>
               <div className="row-label">
                 {t('schedule.channel')}
@@ -157,7 +183,7 @@ export function ScheduleScreen({ placing, onPlaced }: Props) {
                   .filter((b) => b.channel === channel)
                   .map((b) => {
                     const programme = state.catalogue[b.programmeId];
-                    const own = programme !== undefined && programme.heldBy === player.id;
+                    const own = programme !== undefined && programme.heldBy === station.id;
                     const adCount =
                       adPlan.qualifyingByBlock.get(scheduleAdBlockKey(b.channel, b.startCell))
                         ?.length ?? 0;
@@ -203,7 +229,7 @@ export function ScheduleScreen({ placing, onPlaced }: Props) {
             <span className="muted">{t('schedule.expected')}</span>
             <span>
               {formatViewers(
-                forecast(state, player.id, sheet.programmeId, sheet.channel, sheet.startCell)
+                forecast(state, station.id, sheet.programmeId, sheet.channel, sheet.startCell)
                   .totalViewers,
               )}
             </span>
@@ -227,7 +253,12 @@ export function ScheduleScreen({ placing, onPlaced }: Props) {
               type="button"
               className="btn"
               onClick={() => {
-                store.dispatch({ type: 'clearSlot', channel: sheet.channel, cell: sheet.startCell });
+                store.dispatch({
+                  type: 'clearSlot',
+                  channel: sheet.channel,
+                  cell: sheet.startCell,
+                  ...(isMainStation ? {} : { stationId: station.id }),
+                });
                 setSheet(null);
               }}
             >

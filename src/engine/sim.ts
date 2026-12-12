@@ -11,6 +11,7 @@ import {
   DAYPARTS,
   GENRES,
   MAX_CHANNELS,
+  MAX_PLAYER_STATIONS,
   MAX_TOWER_LEVEL,
   RIVAL_STYLES,
   SATELLITE_COST,
@@ -30,6 +31,7 @@ import {
   loanCapacity,
   processLoanPayments,
   takeLoan,
+  takeoverPriceFor,
   transmissionUpgradeCostFor,
 } from './finance';
 import { RIVAL_NAMES, STATION_NAMES } from './names';
@@ -226,20 +228,23 @@ function judgeContractDeadlines(state: GameState, station: Station, report: DayR
 
 // Warn the player exactly one day before the final stretch of an unfinished
 // contract: the equality check makes the warning fire at most once, and the
-// deadline judgement above has already removed contracts due that day.
+// deadline judgement above has already removed contracts due that day. Covers
+// every owned station so an acquired station's contracts are not silently lost.
 const CONTRACT_DEADLINE_WARN_DAYS = 3;
 
 function warnContractDeadlines(state: GameState): void {
-  const player = state.stations[0]!;
-  for (const contract of state.contracts) {
-    if (contract.stationId !== player.id) continue;
-    if (contract.broadcastsDone >= contract.requiredBroadcasts) continue;
-    if (contract.deadlineDay - state.day !== CONTRACT_DEADLINE_WARN_DAYS) continue;
-    announce(state, 'contractDeadline', {
-      advertiser: contract.advertiser,
-      remaining: contract.requiredBroadcasts - contract.broadcastsDone,
-      deadlineDay: contract.deadlineDay,
-    });
+  for (const owned of state.stations) {
+    if (!owned.isPlayer) continue;
+    for (const contract of state.contracts) {
+      if (contract.stationId !== owned.id) continue;
+      if (contract.broadcastsDone >= contract.requiredBroadcasts) continue;
+      if (contract.deadlineDay - state.day !== CONTRACT_DEADLINE_WARN_DAYS) continue;
+      announce(state, 'contractDeadline', {
+        advertiser: contract.advertiser,
+        remaining: contract.requiredBroadcasts - contract.broadcastsDone,
+        deadlineDay: contract.deadlineDay,
+      });
+    }
   }
 }
 
@@ -313,7 +318,18 @@ export function resolveDay(state: GameState): void {
     runRivalTurn(state, station);
   }
   const player = state.stations[0]!;
-  report.marketShare = normalizedMarketShare(viewersByStation[player.id] ?? [], viewersByStation);
+  // Market share counts every owned station together: an acquired station's
+  // viewers are the player's audience too, even though its costs run separately.
+  const ownedViewers: number[] = new Array<number>(DAYPARTS.length).fill(0);
+  for (const station of state.stations) {
+    if (!station.isPlayer) continue;
+    const viewers = viewersByStation[station.id];
+    if (!viewers) continue;
+    for (let i = 0; i < ownedViewers.length; i += 1) {
+      ownedViewers[i] = (ownedViewers[i] ?? 0) + (viewers[i] ?? 0);
+    }
+  }
+  report.marketShare = normalizedMarketShare(ownedViewers, viewersByStation);
   report.profit = report.adRevenue - report.costs;
   report.cash = player.cash;
   state.reports.push(report);
@@ -353,21 +369,25 @@ export function applyCommand(state: GameState, command: Command): CommandResult 
     case 'placeProgramme': {
       const programme = state.catalogue[command.programmeId];
       if (!programme) return fail('unknownProgramme');
-      if (programme.licenceType === 'flat' && programme.heldBy !== player.id) return fail('licenceNotAllowed');
-      if (command.channel < 0 || command.channel >= player.channels) return fail('unknownChannel');
+      const target = command.stationId !== undefined ? state.stations[command.stationId] : player;
+      if (!target || !target.alive || !target.isPlayer) return fail('stationNotOwned');
+      if (programme.licenceType === 'flat' && programme.heldBy !== target.id) return fail('licenceNotAllowed');
+      if (command.channel < 0 || command.channel >= target.channels) return fail('unknownChannel');
       if (command.cell < 0 || command.cell >= CELLS_PER_DAY) return fail('cellOutOfRange');
-      const check = canPlaceAt(player.schedule, command.channel, command.cell, cellsForDuration(programme.durationMin));
+      const check = canPlaceAt(target.schedule, command.channel, command.cell, cellsForDuration(programme.durationMin));
       if (!check.ok) return fail(check.reason === 'occupied' ? 'slotOccupied' : 'cellOutOfRange');
-      placeProgramme(player.schedule, command.channel, command.cell, programme.id, programme.durationMin);
+      placeProgramme(target.schedule, command.channel, command.cell, programme.id, programme.durationMin);
       logCommand(state, command);
       return { ok: true, events: [] };
     }
     case 'clearSlot': {
-      if (command.channel < 0 || command.channel >= player.channels) return fail('unknownChannel');
+      const target = command.stationId !== undefined ? state.stations[command.stationId] : player;
+      if (!target || !target.alive || !target.isPlayer) return fail('stationNotOwned');
+      if (command.channel < 0 || command.channel >= target.channels) return fail('unknownChannel');
       if (command.cell < 0 || command.cell >= CELLS_PER_DAY) return fail('cellOutOfRange');
-      const block = blockAt(player.schedule, command.channel, command.cell);
+      const block = blockAt(target.schedule, command.channel, command.cell);
       if (!block) return fail('slotEmpty');
-      clearRange(player.schedule, command.channel, block.startCell, block.cellCount);
+      clearRange(target.schedule, command.channel, block.startCell, block.cellCount);
       logCommand(state, command);
       return { ok: true, events: [] };
     }
@@ -425,6 +445,21 @@ export function applyCommand(state: GameState, command: Command): CommandResult 
       player.satellite = true;
       player.coverage += SATELLITE_COVERAGE;
       addLedgerEntry(state, player.id, state.day, 'Satelliten-Ausrüstung', -SATELLITE_COST);
+      logCommand(state, command);
+      return { ok: true, events: [] };
+    }
+    case 'acquireStation': {
+      const target = state.stations[command.stationId];
+      if (!target || !target.alive || target.isPlayer) return fail('stationNotForSale');
+      const ownedCount = state.stations.reduce((sum, station) => (station.isPlayer ? sum + 1 : sum), 0);
+      if (ownedCount >= MAX_PLAYER_STATIONS) return fail('stationNotForSale');
+      const price = takeoverPriceFor(state, target);
+      if (player.cash < price) return fail('insufficientFunds');
+      player.cash -= price;
+      target.isPlayer = true;
+      target.style = null;
+      addLedgerEntry(state, player.id, state.day, `Senderübernahme ${target.name}`, -price);
+      announce(state, 'stationTakeover', { station: target.name, price, day: state.day });
       logCommand(state, command);
       return { ok: true, events: [] };
     }

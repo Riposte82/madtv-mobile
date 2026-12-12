@@ -280,14 +280,15 @@ export interface SaveDocument {
 }
 
 export type Command =
-  | { type: 'placeProgramme'; programmeId: number; channel: number; cell: number }
-  | { type: 'clearSlot'; channel: number; cell: number }
+  | { type: 'placeProgramme'; programmeId: number; channel: number; cell: number; stationId?: number }
+  | { type: 'clearSlot'; channel: number; cell: number; stationId?: number }
   | { type: 'acquireLicence'; programmeId: number }
   | { type: 'signContract'; offerId: number }
   | { type: 'takeLoan'; amount: number }
   | { type: 'buyChannel' }
   | { type: 'upgradeTransmission' }
   | { type: 'buySatellite' }
+  | { type: 'acquireStation'; stationId: number }
   | { type: 'startProduction'; tier: ProductionTier; genre: Genre }
   | { type: 'startSequel'; programmeId: number }
   | { type: 'marketingPush'; programmeId: number };
@@ -308,6 +309,8 @@ export type CommandError =
   | 'channelLimitReached'
   | 'towerLimitReached'
   | 'alreadyHasSatellite'
+  | 'stationNotForSale'
+  | 'stationNotOwned'
   | 'productionInProgress'
   | 'notInHouse'
   | 'notHit';

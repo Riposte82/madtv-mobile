@@ -1394,3 +1394,60 @@ no save migration (SAVE_VERSION stays 1).
   or captures (only engine defs and news-feed strings), and no visual package
   is marked accepted. Real iPhone device testing remains pending hardware
   evidence.
+
+## 2026-12-14 increment: station takeover (MASTER_SPEC §14, last expansion lever)
+The player can now buy out a rival station: `acquireStation` command priced at
+`takeoverPriceFor()` = round(`valuationFor` × `TAKEOVER_PREMIUM_FACTOR` 1.25),
+ownership capped at `MAX_PLAYER_STATIONS` 2. The acquired station keeps its own
+cash, schedule, contracts and licences, runs its daily costs from its own wallet,
+is skipped by `runRivalTurn` (style set to null), and its viewership aggregates
+into the player's day report for market share; `warnContractDeadlines` covers
+every owned station. `placeProgramme`/`clearSlot` accept an optional `stationId`
+(default player; `stationNotOwned` guard). UI: takeover rows on the rivals screen
+(price + acquire button disabled at cap/insufficient funds) and a station tab bar
+on the schedule screen (filter-chip pattern, shown when > 1 station owned) with
+grid/forecast/ad-plan/heldBy/clear all targeting the selected station. New
+`stationTakeover` news topic (rivals), de/en strings (parity test green).
+SAVE_VERSION stays 1 — no serialize changes; existing saves decode unchanged.
+Accepted scope limit: ad offers remain bound to the main station (`ads.ts`
+finds the first `isPlayer` station).
+
+### Changes
+- `src/engine/config.ts` — `TAKEOVER_PREMIUM_FACTOR` 1.25, `MAX_PLAYER_STATIONS` 2.
+- `src/engine/finance.ts` — `takeoverPriceFor()`.
+- `src/engine/types.ts` — `acquireStation` command variant, optional `stationId`
+  on place/clear commands, `stationNotForSale`/`stationNotOwned` error reasons.
+- `src/engine/sim.ts` — acquireStation case (validation, wallet transfer, ledger
+  entry, news), all-station viewer aggregation in `resolveDay`, all-station
+  deadline warnings, stationId resolution with guards in place/clear.
+- `src/engine/news.ts` — `stationTakeover` → rivals topic.
+- `src/ui/screens/RivalsScreen.tsx` — takeover rows; `src/ui/screens/ScheduleScreen.tsx` —
+  station tab bar + per-station targeting; `src/ui/i18n/de.ts` / `en.ts` — 5 keys each.
+- `tests/station-takeover.test.ts` (new, 16 tests) — pricing formula and cap
+  constant; purchase flow (cash deduction, ownership flip, style nulling, ledger,
+  news params, command log); acquired-asset preservation (cash, schedule,
+  reputation); errors for dead/own/unknown/capped/unaffordable targets;
+  place+clear via `stationId` incl. `stationNotOwned` on rival and
+  bankrupt-acquired stations; rival-AI exclusion; viewer aggregation (same-seed
+  single vs doubled schedule fill — see test notes below); per-station cost
+  drawdown; save round-trip of multi-station ownership.
+
+### Commands and results
+- `npm run typecheck` → exit 0.
+- `npm run test` → **34 files, 294 tests passed** (balance suite 7/7 unmodified),
+  ≈ 23 s, exit 0. Two earlier red runs were bugs in the new test file only — a
+  market-share assertion that saturated at 1.0 (rivals idle on day 1) and a
+  missing `stationId` in the `fillSchedule` helper — fixed in the test file;
+  no source changes and no existing expectations were touched.
+- `npm run test:balance` → **7/7 passed**, ≈ 19.8 s, exit 0.
+- `npm run build` → exit 0 (vite 5.4.21, 74 modules, CSS 16.66 kB / 4.05 kB
+  gzip, JS 268.00 kB / 83.10 kB gzip).
+- `npm run test:e2e -- --workers=1` → **41/41 passed**, 2.3 m, exit 0 (no new
+  e2e tests; the full existing suite re-verified against the changed bundle).
+
+### Visual acceptance: NOT granted
+- Vision is unavailable in this environment; the rivals-screen takeover rows and
+  the schedule-screen station tab bar reuse existing retro card/filter-chip
+  patterns with no new captures. All prior visual packages remain pending
+  Simon's manual review. Real iPhone device testing remains pending hardware
+  evidence.

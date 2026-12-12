@@ -33,6 +33,7 @@ const NEWS_TOPIC_BY_KEY: Record<string, NewsTopic> = {
   rivalChannel: 'rivals',
   rivalTower: 'rivals',
   rivalSatellite: 'rivals',
+  stationTakeover: 'rivals',
   rivalLoan: 'finance',
   productionResult: 'production',
   eraDigital: 'world',

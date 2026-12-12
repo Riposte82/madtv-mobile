@@ -1,4 +1,6 @@
 import { useGame } from '../../app/GameProvider';
+import { MAX_PLAYER_STATIONS } from '../../engine/config';
+import { takeoverPriceFor } from '../../engine/finance';
 import { topicForKey } from '../../engine/news';
 import type { Genre } from '../../engine/types';
 import { formatMoney, formatPercent } from '../format';
@@ -7,10 +9,13 @@ import { genreLabel } from '../labels';
 const NEWS_FEED_SIZE = 24;
 
 export function RivalsScreen() {
-  const { state, t } = useGame();
+  const { store, state, t } = useGame();
 
   const lastReport = state.reports[state.reports.length - 1];
   const news = state.news.slice(-NEWS_FEED_SIZE).reverse();
+  const player = state.stations[0]!;
+  const ownedCount = state.stations.reduce((sum, station) => (station.isPlayer ? sum + 1 : sum), 0);
+  const takeoverBlocked = ownedCount >= MAX_PLAYER_STATIONS;
 
   return (
     <div>
@@ -36,6 +41,19 @@ export function RivalsScreen() {
             {t('header.cash')}: {formatMoney(station.cash)} · {t('building.channels')}:{' '}
             {station.channels} · {t('building.coverage')}: {formatPercent(station.coverage)}
           </div>
+          {station.alive && !station.isPlayer && (
+            <div className="item-meta" data-testid={`rivals-takeover-${station.id}`}>
+              {t('rivals.acquirePrice', { price: formatMoney(takeoverPriceFor(state, station)) })}{' '}
+              <button
+                type="button"
+                className="btn"
+                disabled={takeoverBlocked || player.cash < takeoverPriceFor(state, station)}
+                onClick={() => store.dispatch({ type: 'acquireStation', stationId: station.id })}
+              >
+                {t('rivals.acquire')}
+              </button>
+            </div>
+          )}
         </div>
       ))}
 
