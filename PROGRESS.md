@@ -630,6 +630,35 @@ global chrome. No markup, engine or save-format changes.
 - **NOT visually accepted** — vision is unavailable here; the captures must be
   reviewed by Simon together with the tower v2, schedule and retro captures.
 
+## 2026-12-12 increment: pixel-font pass (display/HUD text)
+- `src/ui/fonts/PressStart2P-Regular.ttf` (new) + `@font-face` and
+  `--font-pixel` in `styles.css`: Press Start 2P (SIL OFL 1.1, from the
+  google/fonts repo) bundled by Vite as a hashed asset; the service worker's
+  cache-first runtime fill caches it after the first online load (the offline
+  e2e stays green). Full licence text in
+  `public/assets/fonts/OFL-PressStart2P.txt` per the LICENSES.md policy.
+- Applied to display/HUD text only — `.app-name` (11 px, ellipsis-guarded),
+  `.header-clock` (12 px), `.header-cash` (9 px), `.section-title` (10 px),
+  `.hud-crt-label` (7 px), `.hud-stat` (9 px; the value span now wraps instead
+  of `nowrap` so long strings like "noch keine Daten" fit the narrow HUD
+  column at 320 px). Body copy, buttons, lists and grids stay on the system
+  stack for legibility. Engine, simulation, save format and UI logic
+  untouched.
+- `e2e/pixel-font.spec.ts` (new, 2 tests): `document.fonts.check` proves the
+  font loads; computed-style assertions (pixel font on display text, system
+  stack on `body`); building-HUD pixel font + 320 px no-overflow check;
+  captures `artifacts/visual/pixel-font-mobile.png` and
+  `pixel-font-hud-320.png`.
+- `LICENSES.md`: font entry now documents the actual bundle (name, copyright,
+  OFL-1.1, provenance URL, bundling/caching).
+- Verified: typecheck 0, 26 files / 206 unit tests exit 0 (19.32 s), build 0
+  (69 modules, 247.43 kB JS, 77.57 kB gzip, 12.68 kB CSS + 118.20 kB font
+  asset), e2e 23/23 passed (4 app + 5 building + 6 retro + 4 schedule +
+  2 tower-animation + 2 pixel-font), 43.6 s, exit 0.
+- **NOT visually accepted** — vision is unavailable here; the captures must be
+  reviewed by Simon together with the tower v2, schedule, retro and animation
+  captures.
+
 ## Known gaps
 - Production depth is now player- and rival-side; MASTER_SPEC §11's spin-off variety and
   other sequel styles (spin-offs, remakes) remain open.
@@ -648,9 +677,11 @@ global chrome. No markup, engine or save-format changes.
   no screen is on the old cool palette any more. None of the three has passed visual
   acceptance: vision is unavailable here, so the comparison against the private DOS
   reference screenshots and the fresh captures in `artifacts/visual/` (tower +
-  schedule + retro) is pending Simon's human review. The tower employee
+  schedule + retro + font) is pending Simon's human review. The tower employee
   animation was enriched on 2026-12-12 (walk cycle, idle blink, lobby
-  receptionist NPC); a pixel-font pass remains open.
+  receptionist NPC) and a pixel-font pass landed the same day (Press Start 2P
+  on display/HUD text, OFL-1.1); no further visual package is queued until
+  Simon's review.
 
 ## Next
 1. Further world-event defs toward MASTER_SPEC §16's 100+ (historical progression landed
@@ -659,6 +690,6 @@ global chrome. No markup, engine or save-format changes.
 3. Further expansion levers (multi-station, satellite) per MASTER_SPEC §14.
 4. Visual polish pass after Simon's review of the pending captures (tower v2
    2026-12-09, schedule restyle 2026-12-11, remaining screens + app shell
-   2026-12-12): richer tower sprites/animation, possible pixel-font pass, and
-   any fixes his review requests.
+   2026-12-12, tower animation + pixel font 2026-12-12): richer tower
+   sprites/animation and any fixes his review requests.
 5. Real-device iPhone PWA testing (offline add-to-home-screen flow).

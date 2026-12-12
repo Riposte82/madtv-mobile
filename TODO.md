@@ -67,6 +67,14 @@
   unit, build 0, e2e 21/21. **NOT visually accepted** — captures in gitignored
   `artifacts/visual/tower-npc-lobby.png` / `tower-walk-cycle.png` pending
   Simon's manual review.
+- [x] Pixel-font pass (2026-12-12): Press Start 2P (OFL-1.1) bundled via Vite
+  and applied to display/HUD text only (app name, clock, cash pill, section
+  titles, tower HUD labels/stats); body copy stays on the system stack; OFL
+  licence text in `public/assets/fonts/OFL-PressStart2P.txt`; new
+  `e2e/pixel-font.spec.ts` (2 tests incl. 320 px overflow). Verified:
+  typecheck 0, 206/206 unit, build 0, e2e 23/23. **NOT visually accepted** —
+  captures in gitignored `artifacts/visual/pixel-font-mobile.png` /
+  `pixel-font-hud-320.png` pending Simon's manual review.
 - [ ] Update PROGRESS.md / TODO.md / TEST_RESULTS.md and commit each verified increment.
 
 ## Later milestones

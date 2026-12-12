@@ -1,3 +1,13 @@
+/* Press Start 2P (OFL-1.1) — display font only; body text stays on the system stack.
+   License text: public/assets/fonts/OFL-PressStart2P.txt */
+@font-face {
+  font-family: 'Press Start 2P';
+  src: url('./fonts/PressStart2P-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* Warm retro palette (matches tower v2 and the schedule board). Portrait-first, touch-first. */
 :root {
   --bg: #14100c;
@@ -14,6 +24,7 @@
   --cell-w: 26px;
   --row-h: 32px;
   --nav-h: 56px;
+  --font-pixel: 'Press Start 2P', monospace;
 }
 
 * {
@@ -73,9 +84,13 @@ button {
 }
 
 .app-name {
-  font-weight: 700;
-  font-size: 16px;
+  font-family: var(--font-pixel);
+  font-weight: 400;
+  font-size: 11px;
   color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .header-date {
@@ -87,24 +102,23 @@ button {
 }
 
 .header-clock {
-  font-variant-numeric: tabular-nums;
-  font-size: 20px;
-  font-weight: 700;
+  font-family: var(--font-pixel);
+  font-size: 12px;
   background: #14100c;
   border: 1px solid #3a2f22;
   border-radius: 4px;
-  padding: 2px 10px;
+  padding: 5px 8px;
   color: #ffd35e;
 }
 
 .header-cash {
-  font-size: 14px;
-  font-weight: 600;
+  font-family: var(--font-pixel);
+  font-size: 9px;
   white-space: nowrap;
   background: #14100c;
   border: 1px solid #3a2f22;
   border-radius: 4px;
-  padding: 4px 10px;
+  padding: 6px 8px;
   color: #ffd35e;
 }
 
@@ -190,9 +204,10 @@ button {
 
 .section-title {
   margin: 16px 12px 6px;
-  font-size: 12px;
+  font-family: var(--font-pixel);
+  font-size: 10px;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   color: var(--muted);
 }
 
@@ -960,10 +975,11 @@ button {
 }
 
 .hud-crt-label {
-  font-size: 10px;
+  font-family: var(--font-pixel);
+  font-size: 7px;
   color: #a08c62;
   text-align: center;
-  letter-spacing: 0.5px;
+  letter-spacing: 0;
   text-transform: uppercase;
 }
 
@@ -981,11 +997,12 @@ button {
   justify-content: space-between;
   align-items: baseline;
   gap: 8px;
-  font-size: 13px;
+  font-family: var(--font-pixel);
+  font-size: 9px;
   background: #14100c;
   border: 1px solid #3a2f22;
   border-radius: 3px;
-  padding: 2px 8px;
+  padding: 4px 8px;
 }
 
 .hud-stat span:first-child {
@@ -995,7 +1012,9 @@ button {
 .hud-stat span:last-child {
   color: #ffd35e;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  text-align: right;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
 }
 
 .tower-detail {

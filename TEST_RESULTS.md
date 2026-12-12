@@ -917,3 +917,46 @@ preserved.
   tower-walk-cycle.png) and remain pending Simon's manual review — together
   with the tower v2, schedule and retro captures. This package must not be
   marked visually accepted until then.
+
+## 2026-12-12 increment: pixel-font pass (display/HUD text)
+Press Start 2P (SIL OFL 1.1) is bundled as the display font and applied to
+display/HUD text only; all body copy, buttons, lists and grid text stay on
+the readable system stack. Engine, simulation, save format and all UI logic
+are untouched — CSS, one font asset, one license file.
+
+### Changes
+- `src/ui/fonts/PressStart2P-Regular.ttf` (new): OFL-1.1 font binary fetched
+  from `https://github.com/google/fonts/tree/main/ofl/pressstart2p`,
+  Vite-bundled as a hashed asset (118.20 kB); the service worker's cache-first
+  runtime fill caches it after the first online load (offline e2e still green).
+- `public/assets/fonts/OFL-PressStart2P.txt` (new): the full OFL licence text,
+  per the LICENSES.md font policy location.
+- `src/ui/styles.css`: new `@font-face` + `--font-pixel` variable; pixel font
+  applied to `.app-name` (11 px, ellipsis-guarded), `.header-clock` (12 px),
+  `.header-cash` (9 px), `.section-title` (10 px), `.hud-crt-label` (7 px) and
+  `.hud-stat` (9 px, value span now wraps instead of nowrap so long fallback
+  strings fit the narrow HUD column at 320 px).
+- `e2e/pixel-font.spec.ts` (new, 2 tests): `document.fonts.check` proves the
+  font actually loads; computed-style assertions that display text uses
+  Press Start 2P while `body` does not; building-HUD pixel font plus a 320 px
+  no-overflow check; two captures.
+- `LICENSES.md`: font policy entry replaced with the actual bundle
+  (name, copyright, OFL-1.1, provenance URL, bundling/caching details).
+
+### Commands and results
+- `npm run typecheck` → exit 0
+- `npm run test` → 26 files, 206 tests passed, exit 0 (19.32 s) — no engine or
+  model changes, so no unit-test changes were needed
+- `npm run build` → exit 0 (69 modules, 247.43 kB JS / 77.57 kB gzip,
+  12.68 kB CSS / 3.30 kB gzip, plus 118.20 kB font asset, 1.63 s)
+- `npm run test:e2e -- --workers=1` → 23/23 passed (4 app + 5 building +
+  6 retro-screens + 4 schedule + 2 tower-animation + 2 pixel-font specs),
+  43.6 s, exit 0 — including the offline service-worker test
+
+### Visual acceptance: NOT granted
+- Vision is unavailable in this environment, so the typography could not be
+  compared against the private 1991 DOS reference screenshots. Comparison
+  captures exist in gitignored `artifacts/visual/` (pixel-font-mobile.png,
+  pixel-font-hud-320.png) and remain pending Simon's manual review — together
+  with the tower v2, schedule, retro and animation captures. This package must
+  not be marked visually accepted until then.

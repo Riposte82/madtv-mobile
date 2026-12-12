@@ -45,8 +45,14 @@ exit 0.
 
 ## Fonts, art, audio
 
-- Fonts: system font stack only until an open-licensed pixel font (OFL, e.g. a `0Yubiwaku`-class
-  font) is added; OFL files will carry their licence text in `public/assets/fonts/`.
+- Fonts: **Press Start 2P** (Copyright 2012 The Press Start 2P Project Authors, Reserved Font Name
+  "Press Start 2P") under the **SIL Open Font License 1.1**, added 2026-12-12 as the display/HUD
+  font. Provenance: `https://github.com/google/fonts/tree/main/ofl/pressstart2p` (fetched
+  2026-12-12). The licence text ships in `public/assets/fonts/OFL-PressStart2P.txt`; the font
+  binary is bundled by Vite from `src/ui/fonts/PressStart2P-Regular.ttf` (hashed asset, cached by
+  the service worker's cache-first runtime fill after the first online load). Body copy remains on
+  the system font stack. OFL is GPL-3.0-compatible for bundling; the reserved font name is not
+  used to market the product.
 - Artwork: original pixel art created for this project, or CC0/CC-BY assets with attribution in
   `public/assets/CREDITS.md`.
 - Audio: original or CC0/CC-BY, same attribution rule.
