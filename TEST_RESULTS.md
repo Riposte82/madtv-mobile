@@ -1697,3 +1697,66 @@ migration (SAVE_VERSION stays 1).
   or captures (only engine defs and news-feed strings), and no visual package
   is marked accepted. Real iPhone device testing remains pending hardware
   evidence.
+
+## 2026-12-14 increment: world-event expansion batch 8 (MASTER_SPEC §16)
+- `src/engine/worldEvents.ts` — 8 new weighted `WorldEventDef` entries after
+  `springAdSurge` (64 → 72 of §16's 100+), reusing only existing effect kinds
+  (no engine API or save changes; SAVE_VERSION stays 1). Ten new balance
+  constants: `SCIFI_CRAZE_DELTA` 6, `DOCUMENTARY_WAVE_DELTA` 5,
+  `FAD_FADE_DELTA` 5, `EXPORT_DEAL_AMOUNT` 1 200, `EXPORT_DEAL_MIN_DAY` 30,
+  `GOODWILL_REPUTATION` 3, `DOUBLE_BILL_FATIGUE` 4,
+  `SIGNAL_UPGRADE_COVERAGE` 0.05, `SHOWDOWN_WINNER_POPULARITY` 4,
+  `SHOWDOWN_LOSER_POPULARITY` −3. Design notes: scifiCraze and documentaryWave
+  extend the fixed-genre craze family (seriesCraze/horrorWave/comedyWave) to
+  two previously untouched genres; fadFade adds genre-level cooling — the
+  most-popular-genre scan with a negative delta, the downside counterpart of
+  the craze family and distinct from sleeperGenreRise's least-popular
+  catch-up; exportDeal is a positive random-alive-station windfall
+  (`adjustCash`) beside cableTheft's loss and industrySolidarityFund's
+  bailout; goodwillVisit adds single-station `adjustReputation` targeting via
+  the shared random-alive-station pick; doubleBillNight is the mass
+  `applyFatigue` night (every aired title) beside single-title events;
+  signalUpgrade targets the lowest-coverage alive station with a positive
+  `adjustCoverage` (targeted help vs towerHeightPermit's random positive);
+  showdownNight settles a two-programme duel among distinct random aired
+  titles — winner `adjustProgrammePopularity` +4, loser −3 — a new
+  winner/loser swing shape. No source behaviour changes beyond the new defs.
+- `src/engine/news.ts` — `NEWS_TOPIC_BY_KEY` entries for the 8 new keys
+  (scifiCraze, documentaryWave, fadFade → market; exportDeal → finance;
+  goodwillVisit, doubleBillNight, signalUpgrade, showdownNight → world).
+- `src/ui/i18n/de.ts` / `src/ui/i18n/en.ts` — 8 `news.*` strings each,
+  parameter format matching the emitted params (`{genre}`, `{station}`,
+  `{amount}`, `{count}`, `{winnerTitle}`, `{loserTitle}`); de/en parity test
+  green.
+- `tests/world-events-expansion-8.test.ts` (new, 9 tests) — scifiCraze
+  scifi-only lift; documentaryWave documentary-only lift; fadFade
+  most-popular-genre targeting with an explicitly lowered non-target genre
+  left untouched; exportDeal minDay/condition gates + single-recipient
+  positive cash delta + params; goodwillVisit all-dead gate +
+  single-recipient reputation delta; signalUpgrade lowest-coverage targeting
+  + coverage delta + params; doubleBillNight aired gate + all-aired fatigue
+  delta; showdownNight aired gate + distinct winner/loser ids + popularity
+  swing + untouched bystanders; `topicForKey` mapping for all 8 new keys.
+- One test-authoring fix during development: the fadFade test initially
+  asserted every non-scifi genre equalled 50 while intentionally setting
+  drama to 20; fixed to exclude drama from the sweep and assert it
+  separately. No prior test expectations were touched.
+- No existing test pins `WORLD_EVENT_DEFS.length`, so no prior expectations
+  were touched; balance targets passed unmodified — the new event weights (5–6)
+  and conservative amounts stay far below the daily cost base.
+
+### Commands and results
+- `npm run typecheck` → exit 0.
+- `npm run test` → **38 files, 343 tests passed** (balance suite 7/7
+  unmodified), exit 0.
+- `npm run test:balance` → **7/7 passed**, exit 0.
+- `npm run build` → exit 0 (vite 5.4.21, 74 modules, CSS 16.66 kB, JS 286.30 kB
+  / 87.55 kB gzip).
+- `npm run test:e2e -- --workers=1` → **41/41 passed** (no new e2e tests; the
+  full existing suite re-verified against the changed bundle), 2.4 m, exit 0.
+
+### Visual acceptance: NOT granted
+- Vision is unavailable in this environment; this package adds no new screens
+  or captures (only engine defs and news-feed strings), and no visual package
+  is marked accepted. Real iPhone device testing remains pending hardware
+  evidence.

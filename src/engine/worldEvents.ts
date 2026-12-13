@@ -125,6 +125,16 @@ export const TOWER_PERMIT_COVERAGE = 0.06;
 export const SPRING_AD_SURGE_FACTOR = 1.06;
 export const SPRING_AD_SURGE_DAYS = 3;
 export const SPRING_AD_SURGE_MIN_DAY = 40;
+export const SCIFI_CRAZE_DELTA = 6;
+export const DOCUMENTARY_WAVE_DELTA = 5;
+export const FAD_FADE_DELTA = 5;
+export const EXPORT_DEAL_AMOUNT = 1_200;
+export const EXPORT_DEAL_MIN_DAY = 30;
+export const GOODWILL_REPUTATION = 3;
+export const DOUBLE_BILL_FATIGUE = 4;
+export const SIGNAL_UPGRADE_COVERAGE = 0.05;
+export const SHOWDOWN_WINNER_POPULARITY = 4;
+export const SHOWDOWN_LOSER_POPULARITY = -3;
 
 interface WorldEventBuild {
   effects: Effect[];
@@ -1217,6 +1227,139 @@ export const WORLD_EVENT_DEFS: readonly WorldEventDef[] = [
       modifier: { kind: 'adFactor', factor: SPRING_AD_SURGE_FACTOR },
       params: {},
     }),
+  },
+  {
+    id: 'scifiCraze',
+    weight: 6,
+    durationDays: 0,
+    build: () => ({
+      effects: [{ kind: 'modifyGenrePopularity', genre: 'scifi', delta: SCIFI_CRAZE_DELTA }],
+      params: { genre: 'scifi' },
+    }),
+  },
+  {
+    id: 'documentaryWave',
+    weight: 6,
+    durationDays: 0,
+    build: () => ({
+      effects: [
+        { kind: 'modifyGenrePopularity', genre: 'documentary', delta: DOCUMENTARY_WAVE_DELTA },
+      ],
+      params: { genre: 'documentary' },
+    }),
+  },
+  {
+    id: 'fadFade',
+    weight: 5,
+    durationDays: 0,
+    build: (state) => {
+      let genre = GENRES[0]!;
+      let highest = state.genrePopularity[genre];
+      for (const candidate of GENRES) {
+        const popularity = state.genrePopularity[candidate];
+        if (popularity > highest) {
+          genre = candidate;
+          highest = popularity;
+        }
+      }
+      return {
+        effects: [{ kind: 'modifyGenrePopularity', genre, delta: -FAD_FADE_DELTA }],
+        params: { genre },
+      };
+    },
+  },
+  {
+    id: 'exportDeal',
+    weight: 5,
+    durationDays: 0,
+    minDay: EXPORT_DEAL_MIN_DAY,
+    condition: (state) => aliveStations(state).length > 0,
+    build: (state) => {
+      const station = pick(state.rng, aliveStations(state));
+      return {
+        effects: [{ kind: 'adjustCash', stationId: station.id, delta: EXPORT_DEAL_AMOUNT }],
+        params: { stationId: station.id, station: station.name, amount: EXPORT_DEAL_AMOUNT },
+      };
+    },
+  },
+  {
+    id: 'goodwillVisit',
+    weight: 5,
+    durationDays: 0,
+    condition: (state) => aliveStations(state).length > 0,
+    build: (state) => {
+      const station = pick(state.rng, aliveStations(state));
+      return {
+        effects: [{ kind: 'adjustReputation', stationId: station.id, delta: GOODWILL_REPUTATION }],
+        params: { stationId: station.id, station: station.name },
+      };
+    },
+  },
+  {
+    id: 'doubleBillNight',
+    weight: 5,
+    durationDays: 0,
+    condition: (state) => broadcastProgrammes(state).length > 0,
+    build: (state) => {
+      const ids = broadcastProgrammes(state);
+      return {
+        effects: ids.map((programmeId) => ({
+          kind: 'applyFatigue' as const,
+          programmeId,
+          delta: DOUBLE_BILL_FATIGUE,
+        })),
+        params: { count: ids.length },
+      };
+    },
+  },
+  {
+    id: 'signalUpgrade',
+    weight: 5,
+    durationDays: 0,
+    condition: (state) => aliveStations(state).length > 0,
+    build: (state) => {
+      let station = aliveStations(state)[0]!;
+      for (const candidate of aliveStations(state)) {
+        if (candidate.coverage < station.coverage) station = candidate;
+      }
+      return {
+        effects: [
+          { kind: 'adjustCoverage', stationId: station.id, delta: SIGNAL_UPGRADE_COVERAGE },
+        ],
+        params: { stationId: station.id, station: station.name },
+      };
+    },
+  },
+  {
+    id: 'showdownNight',
+    weight: 5,
+    durationDays: 0,
+    condition: (state) => broadcastProgrammes(state).length >= 2,
+    build: (state) => {
+      const pool = shuffle(state.rng, broadcastProgrammes(state));
+      const winnerId = pool[0]!;
+      const loserId = pool[1]!;
+      return {
+        effects: [
+          {
+            kind: 'adjustProgrammePopularity',
+            programmeId: winnerId,
+            delta: SHOWDOWN_WINNER_POPULARITY,
+          },
+          {
+            kind: 'adjustProgrammePopularity',
+            programmeId: loserId,
+            delta: SHOWDOWN_LOSER_POPULARITY,
+          },
+        ],
+        params: {
+          winnerId,
+          winnerTitle: state.catalogue[winnerId]?.title ?? `#${winnerId}`,
+          loserId,
+          loserTitle: state.catalogue[loserId]?.title ?? `#${loserId}`,
+        },
+      };
+    },
   },
 ];
 

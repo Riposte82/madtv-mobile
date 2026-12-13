@@ -1223,6 +1223,56 @@ block fulfils, so contract obligations are visible while planning.
 - `npm run build` → exit 0 (74 modules, CSS 16.66 kB, JS 282.76 kB, gzip 86.75 kB)
 - `npm run test:e2e -- --workers=1` → 41/41 passed, 2.3 m, exit 0
 
+## 2026-12-14 increment: world-event expansion batch 8 (MASTER_SPEC §16)
+- `src/engine/worldEvents.ts` — 8 new weighted defs on top of batch 7 (64 → 72
+  of §16's 100+), reusing only existing effect kinds (no engine API or save
+  changes; SAVE_VERSION stays 1):
+  - `scifiCraze`: genre `scifi` gains `SCIFI_CRAZE_DELTA` +6 popularity —
+    a fixed-genre craze beside seriesCraze/horrorWave/comedyWave.
+  - `documentaryWave`: genre `documentary` gains `DOCUMENTARY_WAVE_DELTA`
+    +5 popularity.
+  - `fadFade`: the most popular genre loses `FAD_FADE_DELTA` −5 popularity —
+    genre-level cooling, the downside of a craze and distinct from
+    sleeperGenreRise's least-popular catch-up.
+  - `exportDeal` (day 30+): a random alive station gains
+    `EXPORT_DEAL_AMOUNT` 1 200 € (`adjustCash`) — a positive random-station
+    windfall beside cableTheft's loss and solidarity's bailout.
+  - `goodwillVisit` (needs an alive station): a random alive station gains
+    `GOODWILL_REPUTATION` +3 reputation (`adjustReputation`) — a
+    single-station goodwill event.
+  - `doubleBillNight` (needs an aired title): every aired title gains
+    `DOUBLE_BILL_FATIGUE` +4 fatigue (`applyFatigue`) — an all-aired fatigue
+    night, the mass counterpart of overplayBacklash's single-title backlash.
+  - `signalUpgrade` (needs an alive station): the lowest-coverage alive
+    station gains `SIGNAL_UPGRADE_COVERAGE` +0.05 coverage
+    (`adjustCoverage`) — a targeted help for the weakest transmitter,
+    distinct from towerHeightPermit's random positive coverage.
+  - `showdownNight` (needs 2+ aired titles): two distinct random aired titles
+    settle a duel — the winner gains `SHOWDOWN_WINNER_POPULARITY` +4, the
+    loser drops `SHOWDOWN_LOSER_POPULARITY` −3 popularity
+    (`adjustProgrammePopularity`) — a two-programme popularity swing.
+- `src/engine/news.ts` — 8 new topic mappings (scifiCraze/documentaryWave/
+  fadFade → market, exportDeal → finance, goodwillVisit/doubleBillNight/
+  signalUpgrade/showdownNight → world).
+- `src/ui/i18n/de.ts` / `en.ts` — 8 new `news.*` strings each, parameter
+  format matching the emitted params (`{genre}`, `{station}`, `{amount}`,
+  `{count}`, `{winnerTitle}`, `{loserTitle}`); de/en parity holds.
+- New `tests/world-events-expansion-8.test.ts` — 9 tests: scifiCraze scifi-
+  only lift, documentaryWave documentary-only lift, fadFade most-popular-
+  genre targeting (non-target genres untouched), exportDeal minDay/alive
+  gates + single-recipient positive cash + params, goodwillVisit alive gates
+  + single-recipient reputation, signalUpgrade lowest-coverage targeting +
+  coverage delta, doubleBillNight aired gate + all-aired fatigue,
+  showdownNight aired gate + distinct winner/loser popularity swing +
+  untouched bystanders, topic mapping for all 8 new keys.
+
+## Verified commands (batch 8)
+- `npm run typecheck` → exit 0
+- `npm run test` → 38 files, 343 tests passed (balance suite included), exit 0
+- `npm run test:balance` → 7/7 passed, exit 0
+- `npm run build` → exit 0 (74 modules, CSS 16.66 kB, JS 286.30 kB, gzip 87.55 kB)
+- `npm run test:e2e -- --workers=1` → 41/41 passed, 2.4 m, exit 0
+
 ## Known gaps
 - Production depth is now player- and rival-side; MASTER_SPEC §11's spin-off variety and
   other sequel styles (spin-offs, remakes) remain open.
@@ -1230,8 +1280,8 @@ block fulfils, so contract obligations are visible while planning.
   starting-cash drawdown; `AD_BASE_CPM` / staff cost remain global economy levers for a future
   package (the airtime lever was measured and rejected 2026-12-09).
 - Historical progression is complete per MASTER_SPEC §15 (era timeline 2026-12-09,
-  era display + classic mode 2026-12-13); world events cover 64 of §16's 100+ event
-  defs (batch 7 landed 2026-12-14). Expansion covers channels, transmitter mast
+  era display + classic mode 2026-12-13); world events cover 72 of §16's 100+ event
+  defs (batch 8 landed 2026-12-14). Expansion covers channels, transmitter mast
   and satellite uplink (2026-12-13); multi-station buys (station takeover) landed
   2026-12-14, closing §14's expansion levers. Ad offers remain bound to the main
   station only.
@@ -1252,8 +1302,8 @@ block fulfils, so contract obligations are visible while planning.
   until Simon's review.
 
 ## Next
-1. Further world-event defs toward MASTER_SPEC §16's 100+ (64 landed: batch 1
-   2026-12-09, batches 2–3 2026-12-13, batches 4–7 2026-12-14; historical progression
+1. Further world-event defs toward MASTER_SPEC §16's 100+ (72 landed: batch 1
+   2026-12-09, batches 2–3 2026-12-13, batches 4–8 2026-12-14; historical progression
    2026-12-09; era display + classic mode 2026-12-13; news feed depth 2026-12-09).
 2. Visual polish pass after Simon's review of the pending captures (tower v2
    2026-12-09, schedule restyle 2026-12-11, remaining screens + app shell
