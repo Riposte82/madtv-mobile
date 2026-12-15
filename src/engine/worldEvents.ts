@@ -135,6 +135,22 @@ export const DOUBLE_BILL_FATIGUE = 4;
 export const SIGNAL_UPGRADE_COVERAGE = 0.05;
 export const SHOWDOWN_WINNER_POPULARITY = 4;
 export const SHOWDOWN_LOSER_POPULARITY = -3;
+export const LATE_NIGHT_SLEEPER_POPULARITY = 10;
+export const TREND_JACKER_POPULARITY = 5;
+export const RIVAL_SUBSIDY_AMOUNT = 900;
+export const SIGNAL_RACE_GAIN = 0.08;
+export const SIGNAL_RACE_LOSS = -0.06;
+export const UNDERDOG_FUND_GRANT = 1_000;
+export const INVESTOR_GRANT_COVERAGE = 0.05;
+export const INVESTOR_GRANT_CASH_FLOOR = 40_000;
+export const INVESTOR_GRANT_MIN_DAY = 45;
+export const FATIGUE_LEVY_COST = 700;
+export const FATIGUE_LEVY_THRESHOLD = 60;
+export const FATIGUE_LEVY_MIN_DAY = 50;
+export const AD_WAR_FACTOR = 0.93;
+export const AD_WAR_DAYS = 5;
+export const AD_WAR_MIN_DAY = 40;
+export const AD_WAR_LEGAL_COST = 600;
 
 interface WorldEventBuild {
   effects: Effect[];
@@ -1358,6 +1374,217 @@ export const WORLD_EVENT_DEFS: readonly WorldEventDef[] = [
           loserId,
           loserTitle: state.catalogue[loserId]?.title ?? `#${loserId}`,
         },
+      };
+    },
+  },
+  {
+    id: 'lateNightSleeper',
+    weight: 6,
+    durationDays: 0,
+    condition: (state) => broadcastProgrammes(state).length > 0,
+    build: (state) => {
+      // The least-aired title in the schedule suddenly finds a cult following.
+      const ids = broadcastProgrammes(state);
+      let programmeId = ids[0]!;
+      let fewest = state.catalogue[programmeId]!.broadcastCount;
+      for (const id of ids) {
+        const count = state.catalogue[id]!.broadcastCount;
+        if (count < fewest) {
+          programmeId = id;
+          fewest = count;
+        }
+      }
+      return {
+        effects: [
+          {
+            kind: 'adjustProgrammePopularity',
+            programmeId,
+            delta: LATE_NIGHT_SLEEPER_POPULARITY,
+          },
+        ],
+        params: { programmeId, title: state.catalogue[programmeId]!.title },
+      };
+    },
+  },
+  {
+    id: 'trendJackers',
+    weight: 5,
+    durationDays: 0,
+    condition: (state) => broadcastProgrammes(state).length > 0,
+    build: (state) => {
+      // Every aired title of the currently hottest genre surfs the wave.
+      let genre = GENRES[0]!;
+      let highest = state.genrePopularity[genre];
+      for (const candidate of GENRES) {
+        const popularity = state.genrePopularity[candidate];
+        if (popularity > highest) {
+          genre = candidate;
+          highest = popularity;
+        }
+      }
+      const targets = broadcastProgrammes(state).filter(
+        (id) => state.catalogue[id]!.genre === genre,
+      );
+      return {
+        effects: targets.map((programmeId) => ({
+          kind: 'adjustProgrammePopularity' as const,
+          programmeId,
+          delta: TREND_JACKER_POPULARITY,
+        })),
+        params: { genre, count: targets.length },
+      };
+    },
+  },
+  {
+    id: 'rivalSubsidy',
+    weight: 5,
+    durationDays: 0,
+    condition: (state) => aliveStations(state).length >= 2,
+    build: (state) => {
+      // Zero-sum transfer: the richest alive station quietly bankrolls the
+      // poorest one it can find.
+      const stations = aliveStations(state);
+      let donor = stations[0]!;
+      for (const station of stations) {
+        if (station.cash > donor.cash) donor = station;
+      }
+      const others = stations.filter((station) => station.id !== donor.id);
+      let receiver = others[0]!;
+      for (const station of others) {
+        if (station.cash < receiver.cash) receiver = station;
+      }
+      return {
+        effects: [
+          { kind: 'adjustCash', stationId: donor.id, delta: -RIVAL_SUBSIDY_AMOUNT },
+          { kind: 'adjustCash', stationId: receiver.id, delta: RIVAL_SUBSIDY_AMOUNT },
+        ],
+        params: {
+          donorId: donor.id,
+          donor: donor.name,
+          receiverId: receiver.id,
+          receiver: receiver.name,
+          amount: RIVAL_SUBSIDY_AMOUNT,
+        },
+      };
+    },
+  },
+  {
+    id: 'signalRace',
+    weight: 5,
+    durationDays: 0,
+    condition: (state) => aliveStations(state).length >= 2,
+    build: (state) => {
+      // A duel on reach instead of reputation: the cash-rich station upgrades
+      // its uplink while the cash-poor one falls behind.
+      const stations = aliveStations(state);
+      let leader = stations[0]!;
+      for (const station of stations) {
+        if (station.cash > leader.cash) leader = station;
+      }
+      const others = stations.filter((station) => station.id !== leader.id);
+      let laggard = others[0]!;
+      for (const station of others) {
+        if (station.cash < laggard.cash) laggard = station;
+      }
+      return {
+        effects: [
+          { kind: 'adjustCoverage', stationId: leader.id, delta: SIGNAL_RACE_GAIN },
+          { kind: 'adjustCoverage', stationId: laggard.id, delta: SIGNAL_RACE_LOSS },
+        ],
+        params: {
+          leaderId: leader.id,
+          leader: leader.name,
+          laggardId: laggard.id,
+          laggard: laggard.name,
+        },
+      };
+    },
+  },
+  {
+    id: 'underdogFund',
+    weight: 5,
+    durationDays: 0,
+    condition: (state) => aliveStations(state).length > 0,
+    build: (state) => {
+      // The development fund backs the weakest-reputation station with a cash
+      // grant instead of the goodwill boost a media visit would bring.
+      let target = aliveStations(state)[0]!;
+      for (const station of aliveStations(state)) {
+        if (station.reputation < target.reputation) target = station;
+      }
+      return {
+        effects: [{ kind: 'adjustCash', stationId: target.id, delta: UNDERDOG_FUND_GRANT }],
+        params: { stationId: target.id, station: target.name, amount: UNDERDOG_FUND_GRANT },
+      };
+    },
+  },
+  {
+    id: 'investorGrant',
+    weight: 5,
+    durationDays: 0,
+    minDay: INVESTOR_GRANT_MIN_DAY,
+    condition: (state) =>
+      aliveStations(state).some((station) => station.cash >= INVESTOR_GRANT_CASH_FLOOR),
+    build: (state) => {
+      // Cash-rich stations reinvest their profits into transmission gear.
+      const investors = aliveStations(state).filter(
+        (station) => station.cash >= INVESTOR_GRANT_CASH_FLOOR,
+      );
+      return {
+        effects: investors.map((station) => ({
+          kind: 'adjustCoverage',
+          stationId: station.id,
+          delta: INVESTOR_GRANT_COVERAGE,
+        })),
+        params: { delta: INVESTOR_GRANT_COVERAGE, count: investors.length },
+      };
+    },
+  },
+  {
+    id: 'fatigueLevy',
+    weight: 5,
+    durationDays: 0,
+    minDay: FATIGUE_LEVY_MIN_DAY,
+    condition: (state) =>
+      broadcastProgrammes(state).some(
+        (id) =>
+          state.catalogue[id]!.heldBy !== null &&
+          state.catalogue[id]!.fatigue >= FATIGUE_LEVY_THRESHOLD,
+      ),
+    build: (state) => {
+      // Stations leaning on worn-out licensed hits pay a quality levy once
+      // each, no matter how many tired titles they run.
+      const stationIds = new Set<number>();
+      for (const id of broadcastProgrammes(state)) {
+        const programme = state.catalogue[id]!;
+        if (programme.heldBy !== null && programme.fatigue >= FATIGUE_LEVY_THRESHOLD) {
+          stationIds.add(programme.heldBy);
+        }
+      }
+      return {
+        effects: [...stationIds].map((stationId) => ({
+          kind: 'adjustCash' as const,
+          stationId,
+          delta: -FATIGUE_LEVY_COST,
+        })),
+        params: { amount: FATIGUE_LEVY_COST, count: stationIds.size },
+      };
+    },
+  },
+  {
+    id: 'adWar',
+    weight: 5,
+    durationDays: AD_WAR_DAYS,
+    minDay: AD_WAR_MIN_DAY,
+    condition: (state) => aliveStations(state).length > 0,
+    build: (state) => {
+      // The only def that both dents the ad market and bills a station: the
+      // price war drags everyone down while one station fronts the legal fees.
+      const station = pick(state.rng, aliveStations(state));
+      return {
+        effects: [{ kind: 'adjustCash', stationId: station.id, delta: -AD_WAR_LEGAL_COST }],
+        modifier: { kind: 'adFactor', factor: AD_WAR_FACTOR },
+        params: { stationId: station.id, station: station.name, amount: AD_WAR_LEGAL_COST },
       };
     },
   },

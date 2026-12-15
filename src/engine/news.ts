@@ -96,6 +96,14 @@ const NEWS_TOPIC_BY_KEY: Record<string, NewsTopic> = {
   doubleBillNight: 'world',
   signalUpgrade: 'world',
   showdownNight: 'world',
+  lateNightSleeper: 'world',
+  trendJackers: 'market',
+  rivalSubsidy: 'rivals',
+  signalRace: 'rivals',
+  underdogFund: 'finance',
+  investorGrant: 'finance',
+  fatigueLevy: 'finance',
+  adWar: 'market',
 };
 
 export function topicForKey(key: string): NewsTopic {

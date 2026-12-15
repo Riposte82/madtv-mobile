@@ -1760,3 +1760,74 @@ migration (SAVE_VERSION stays 1).
   or captures (only engine defs and news-feed strings), and no visual package
   is marked accepted. Real iPhone device testing remains pending hardware
   evidence.
+
+## 2026-12-15 increment: world-event expansion batch 9 (MASTER_SPEC §16)
+- `src/engine/worldEvents.ts` — 8 new weighted `WorldEventDef` entries after
+  `showdownNight` (72 → 80 of §16's 100+), reusing only existing effect kinds
+  (no engine API or save changes; SAVE_VERSION stays 1). Sixteen new balance
+  constants: `LATE_NIGHT_SLEEPER_POPULARITY` 10,
+  `TREND_JACKER_POPULARITY` 5, `RIVAL_SUBSIDY_AMOUNT` 900,
+  `SIGNAL_RACE_GAIN` 0.08, `SIGNAL_RACE_LOSS` −0.06,
+  `UNDERDOG_FUND_GRANT` 1 000, `INVESTOR_GRANT_COVERAGE` 0.05,
+  `INVESTOR_GRANT_CASH_FLOOR` 40 000, `INVESTOR_GRANT_MIN_DAY` 45,
+  `FATIGUE_LEVY_COST` 700, `FATIGUE_LEVY_THRESHOLD` 60,
+  `FATIGUE_LEVY_MIN_DAY` 50, `AD_WAR_FACTOR` 0.93, `AD_WAR_DAYS` 5,
+  `AD_WAR_MIN_DAY` 40, `AD_WAR_LEGAL_COST` 600. Design notes:
+  lateNightSleeper adds a minimum-`broadcastCount` selection axis (the
+  least-aired aired title gets the catch-up lift); trendJackers is the first
+  def that derives its programme set from `genrePopularity` state (every aired
+  title of the hottest genre); rivalSubsidy is the first inter-station cash
+  transfer (richest → poorest alive station, two `adjustCash` effects);
+  signalRace duels the richest and poorest alive stations on the coverage axis
+  (+0.08 / −0.06, both inside the 0.25–10 clamp); underdogFund is the first
+  lowest-reputation → cash-grant combo; investorGrant gates on a cash floor
+  and lifts every cash-rich alive station's coverage; fatigueLevy is the first
+  fatigue-threshold condition → deduplicated holder levy (each distinct holder
+  of a worn-out licensed hit pays once); adWar is the first def combining a
+  market modifier (`adFactor` 0.93, 5 days) and non-empty effects (a 600 €
+  legal bill on one random alive station) in one build — `rollWorldEvents`
+  supports both independently. No source behaviour changes beyond the new defs.
+- `src/engine/news.ts` — `NEWS_TOPIC_BY_KEY` entries for the 8 new keys
+  (lateNightSleeper → world; trendJackers, adWar → market; rivalSubsidy,
+  signalRace → rivals; underdogFund, investorGrant, fatigueLevy → finance).
+- `src/ui/i18n/de.ts` / `src/ui/i18n/en.ts` — 8 `news.*` strings each,
+  parameter format matching the emitted params (`{programme}`, `{genre}`,
+  `{count}`, `{station}`, `{amount}`); de/en parity test green.
+- `tests/world-events-expansion-9.test.ts` (new, 10 tests) — lateNightSleeper
+  aired gate + least-aired targeting with distinct broadcast counts;
+  trendJackers aired gate + hottest-genre set targeting (non-target genres
+  untouched); rivalSubsidy all-dead gate + zero-sum donor/receiver transfer +
+  dead bystanders' cash unchanged (verified against a pre-build snapshot);
+  signalRace all-dead gate + richest/poorest coverage duel + middle bystander
+  untouched; underdogFund lowest-reputation grant + params; investorGrant
+  cash-floor gate + per-station coverage lift + poor stations untouched;
+  fatigueLevy threshold gate + single levy per holder despite two worn-out
+  titles from one station + params `{amount, count: 2}`; adWar minDay/alive
+  gates + modifier equality + legal bill on exactly one alive station;
+  `topicForKey` mapping for all 8 new keys; registry uniqueness with
+  `WORLD_EVENT_DEFS.length === 80`.
+- One test-authoring fix during development: the rivalSubsidy dead-bystander
+  assertion was initially a self-comparison tautology; replaced with a
+  `cashBefore` snapshot comparison before the first gate run. No prior test
+  expectations were touched.
+- The batch-9 registry test now pins `WORLD_EVENT_DEFS.length` at 80 (first
+  batch to do so); balance targets passed unmodified — the new event weights
+  (5–6) and conservative amounts stay far below the daily cost base.
+
+### Commands and results
+- `npm run typecheck` → exit 0.
+- `npm run test` → **40 files, 353 tests passed** (balance suite 7/7
+  unmodified), exit 0.
+- `npm run test:balance` → **7/7 passed**, exit 0.
+- `npm run build` → exit 0 (vite 5.4.21, 74 modules, CSS 16.66 kB, JS 290.92 kB
+  / 88.64 kB gzip).
+- `npm run test:e2e -- --workers=1` → **41/41 passed** (no new e2e tests; the
+  full existing suite re-verified against the changed bundle), 2.3 m, exit 0.
+  The first attempt was aborted by a network/tooling failure before any test
+  ran; the retry passed cleanly.
+
+### Visual acceptance: NOT granted
+- Vision is unavailable in this environment; this package adds no new screens
+  or captures (only engine defs and news-feed strings), and no visual package
+  is marked accepted. Real iPhone device testing remains pending hardware
+  evidence.

@@ -168,7 +168,7 @@
   incl. 7/7 balance (see PROGRESS.md / TEST_RESULTS.md 2026-12-13 increment,
   GAMEPLAY_MECHANICS.md §14). **NOT visually accepted** — era-badge captures in gitignored
   `artifacts/visual/era-*.png` pending Simon's manual review.
-- [ ] Further world-event defs toward MASTER_SPEC §16's 100+ (72/100+ landed:
+- [ ] Further world-event defs toward MASTER_SPEC §16's 100+ (80/100+ landed:
   batch 1 2026-12-09, batch 2 — writersStrike/piracyWave/electionUncertainty/
   rerunMarathon/tasteShift/publicBacklash/satelliteDishCraze/summerSlump —
   2026-12-13, batch 3 — syndicationDeal/broadcastJinx/viewerPollWin/familyHour/
@@ -182,7 +182,9 @@
   seriesCraze/horrorWave/sleeperGenreRise/overplayBacklash/cableTheft/
   industrySolidarityFund/towerHeightPermit/springAdSurge — 2026-12-14, batch 8 —
   scifiCraze/documentaryWave/fadFade/exportDeal/goodwillVisit/
-  doubleBillNight/signalUpgrade/showdownNight — 2026-12-14, see
+  doubleBillNight/signalUpgrade/showdownNight — 2026-12-14, batch 9 —
+  lateNightSleeper/trendJackers/rivalSubsidy/signalRace/underdogFund/
+  investorGrant/fatigueLevy/adWar — 2026-12-15, see
   PROGRESS.md / TEST_RESULTS.md).
 - [ ] Original pixel art assets and animation (Phaser only if clearly useful).
 - [x] Localization plumbing (German default, English secondary), runtime language switch (done in Milestone 5; i18n date bugs fixed in Milestone 7).

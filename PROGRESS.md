@@ -1273,6 +1273,64 @@ block fulfils, so contract obligations are visible while planning.
 - `npm run build` → exit 0 (74 modules, CSS 16.66 kB, JS 286.30 kB, gzip 87.55 kB)
 - `npm run test:e2e -- --workers=1` → 41/41 passed, 2.4 m, exit 0
 
+## 2026-12-15 increment: world-event expansion batch 9 (MASTER_SPEC §16)
+- `src/engine/worldEvents.ts` — 8 new weighted defs on top of batch 8 (72 → 80
+  of §16's 100+), reusing only existing effect kinds (no engine API or save
+  changes; SAVE_VERSION stays 1):
+  - `lateNightSleeper`: the least-aired aired title gains
+    `LATE_NIGHT_SLEEPER_POPULARITY` +10 popularity
+    (`adjustProgrammePopularity`) — a catch-up lift keyed on minimum
+    `broadcastCount`, a new selection axis beside the popularity-keyed
+    sleeper events.
+  - `trendJackers`: every aired title of the currently hottest genre gains
+    `TREND_JACKER_POPULARITY` +5 popularity — the first def that targets a
+    programme set derived from `genrePopularity` state.
+  - `rivalSubsidy` (needs 2+ alive stations): the richest alive station pays
+    the poorest alive station `RIVAL_SUBSIDY_AMOUNT` 900 €
+    (two `adjustCash` effects) — the first inter-station cash transfer.
+  - `signalRace` (needs 2+ alive stations): the richest alive station gains
+    `SIGNAL_RACE_GAIN` +0.08 coverage while the poorest loses
+    `SIGNAL_RACE_LOSS` −0.06 (`adjustCoverage`) — a two-station duel on the
+    coverage axis.
+  - `underdogFund`: the lowest-reputation alive station gains
+    `UNDERDOG_FUND_GRANT` 1 000 € (`adjustCash`) — first lowest-reputation →
+    cash grant combo.
+  - `investorGrant` (day 45+, needs a station with ≥
+    `INVESTOR_GRANT_CASH_FLOOR` 40 000 €): every cash-rich alive station
+    gains `INVESTOR_GRANT_COVERAGE` +0.05 coverage — first cash-floor
+    condition → coverage effect.
+  - `fatigueLevy` (day 50+, needs an aired held title with fatigue ≥
+    `FATIGUE_LEVY_THRESHOLD` 60): each distinct holder of worn-out licensed
+    hits pays `FATIGUE_LEVY_COST` 700 € once (`adjustCash`) — first
+    fatigue-threshold condition → deduplicated station levy.
+  - `adWar` (day 40+): modifier `{kind: 'adFactor', factor: AD_WAR_FACTOR
+    0.93}` for `AD_WAR_DAYS` 5 days plus a `AD_WAR_LEGAL_COST` 600 € legal
+    bill on one random alive station — the first def combining a market
+    modifier and non-empty effects in one build.
+- `src/engine/news.ts` — 8 new topic mappings (lateNightSleeper → world,
+  trendJackers/adWar → market, rivalSubsidy/signalRace → rivals,
+  underdogFund/investorGrant/fatigueLevy → finance).
+- `src/ui/i18n/de.ts` / `en.ts` — 8 new `news.*` strings each, parameter
+  format matching the emitted params (`{programme}`, `{genre}`, `{count}`,
+  `{station}`, `{amount}`); de/en parity holds.
+- New `tests/world-events-expansion-9.test.ts` — 10 tests: lateNightSleeper
+  aired gate + least-aired targeting, trendJackers aired gate + hottest-genre
+  set targeting, rivalSubsidy alive gates + zero-sum transfer + bystanders
+  untouched, signalRace alive gates + coverage duel + bystander, underdogFund
+  lowest-reputation grant, investorGrant cash-floor gate + per-station
+  coverage, fatigueLevy threshold gate + deduplicated levy, adWar
+  modifier+effects combo, topic mapping for all 8 new keys, registry
+  uniqueness at 80 defs.
+
+## Verified commands (batch 9)
+- `npm run typecheck` → exit 0
+- `npm run test` → 40 files, 353 tests passed (balance suite included), exit 0
+- `npm run test:balance` → 7/7 passed, exit 0
+- `npm run build` → exit 0 (74 modules, CSS 16.66 kB, JS 290.92 kB, gzip 88.64 kB)
+- `npm run test:e2e -- --workers=1` → 41/41 passed, 2.3 m, exit 0 (first
+  attempt aborted by a network/tooling failure before any test ran; the
+  retry passed cleanly)
+
 ## Known gaps
 - Production depth is now player- and rival-side; MASTER_SPEC §11's spin-off variety and
   other sequel styles (spin-offs, remakes) remain open.
@@ -1280,8 +1338,8 @@ block fulfils, so contract obligations are visible while planning.
   starting-cash drawdown; `AD_BASE_CPM` / staff cost remain global economy levers for a future
   package (the airtime lever was measured and rejected 2026-12-09).
 - Historical progression is complete per MASTER_SPEC §15 (era timeline 2026-12-09,
-  era display + classic mode 2026-12-13); world events cover 72 of §16's 100+ event
-  defs (batch 8 landed 2026-12-14). Expansion covers channels, transmitter mast
+  era display + classic mode 2026-12-13); world events cover 80 of §16's 100+ event
+  defs (batch 9 landed 2026-12-15). Expansion covers channels, transmitter mast
   and satellite uplink (2026-12-13); multi-station buys (station takeover) landed
   2026-12-14, closing §14's expansion levers. Ad offers remain bound to the main
   station only.
@@ -1302,8 +1360,9 @@ block fulfils, so contract obligations are visible while planning.
   until Simon's review.
 
 ## Next
-1. Further world-event defs toward MASTER_SPEC §16's 100+ (72 landed: batch 1
-   2026-12-09, batches 2–3 2026-12-13, batches 4–8 2026-12-14; historical progression
+1. Further world-event defs toward MASTER_SPEC §16's 100+ (80 landed: batch 1
+   2026-12-09, batches 2–3 2026-12-13, batches 4–8 2026-12-14, batch 9
+   2026-12-15; historical progression
    2026-12-09; era display + classic mode 2026-12-13; news feed depth 2026-12-09).
 2. Visual polish pass after Simon's review of the pending captures (tower v2
    2026-12-09, schedule restyle 2026-12-11, remaining screens + app shell
