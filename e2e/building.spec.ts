@@ -113,3 +113,26 @@ test('keeps the tower layout usable at a 320 px viewport', async ({ page }) => {
 
   await page.screenshot({ path: `${SHOT_DIR}/building-320px.png` });
 });
+// Both live clocks must show the exact same minute, not a half-hour block.
+test('keeps the tower HUD and header synchronized minute by minute', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await page.getByRole('button', { name: 'Ausbau' }).click();
+  const header = page.locator('.header-clock');
+  const hud = page.getByTestId('hud-clock');
+  const before = await header.innerText();
+  await expect(hud).toHaveText(before);
+  expect(before).toMatch(/^\d{2}:\d{2}$/);
+  const [hours = 0, minutes = 0] = before.split(':').map(Number);
+  const next = (hours * 60 + minutes + 1) % 1440;
+  const nextText = `${String(Math.floor(next / 60)).padStart(2, '0')}:${String(next % 60).padStart(2, '0')}`;
+  await page.getByRole('button', { name: '1×', exact: true }).click();
+  await expect(header).toHaveText(nextText, { timeout: 5000 });
+  await expect(hud).toHaveText(nextText, { timeout: 5000 });
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  const stopped = await header.innerText();
+  await expect(hud).toHaveText(stopped);
+  await page.waitForTimeout(1200);
+  await expect(header).toHaveText(stopped);
+  await expect(hud).toHaveText(stopped);
+});

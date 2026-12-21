@@ -2,7 +2,7 @@
 // on air, plus money, viewers and clock. UI-side only.
 import { useGame } from '../../app/GameProvider';
 import { playerStation } from '../../app/gameStore';
-import { cellLabel } from '../../engine/clock';
+import { gameClockLabel } from '../../engine/clock';
 import { formatDateShort } from '../i18n';
 import { formatMoney, formatViewers } from '../format';
 import { onAirProgramme } from './towerModel';
@@ -49,7 +49,7 @@ export function TowerHUD() {
         </div>
         <div className="hud-stat">
           <span className="muted">{formatDateShort(state.day, lang)}</span>
-          <span data-testid="hud-clock">{cellLabel(state.cell)}</span>
+          <span data-testid="hud-clock">{gameClockLabel(state)}</span>
         </div>
       </div>
     </div>

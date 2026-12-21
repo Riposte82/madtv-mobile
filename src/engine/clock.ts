@@ -1,5 +1,5 @@
 import { CELLS_PER_DAY, CELL_MINUTES, DAYPART_BY_CELL, DAYPARTS, START_YEAR } from './config';
-import type { DaypartId } from './types';
+import type { DaypartId, GameState } from './types';
 
 export const DAYS_PER_YEAR = 365;
 export const DAYS_PER_WEEK = 7;
@@ -124,6 +124,11 @@ export function cellLabel(cell: number, minuteInCell = 0): string {
   const hours = Math.floor(minutes / 60) % 24;
   const mins = minutes % 60;
   return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+}
+
+/** All live game clocks use the same minute-accurate label. Schedule labels stay on cell boundaries. */
+export function gameClockLabel(state: Pick<GameState, 'cell' | 'minuteInCell'>): string {
+  return cellLabel(state.cell, state.minuteInCell);
 }
 
 export function cellRangeLabel(cell: number): string {

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useGame } from '../app/GameProvider';
 import { playerStation, randomSeedText } from '../app/gameStore';
 import type { Speed } from '../app/gameStore';
-import { cellLabel } from '../engine/clock';
+import { gameClockLabel } from '../engine/clock';
 import { eraForState } from '../engine/history';
 import type { CommandError } from '../engine/types';
 import { formatDate } from './i18n';
@@ -91,7 +91,7 @@ export default function App() {
               {t(state.classic ? 'era.classic' : `era.${eraForState(state).id}`)}
             </span>
           </div>
-          <div className="header-clock">{cellLabel(state.cell, state.minuteInCell)}</div>
+          <div className="header-clock">{gameClockLabel(state)}</div>
         </div>
         <div className="header-row">
           <div className="header-cash">
