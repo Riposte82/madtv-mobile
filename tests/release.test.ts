@@ -100,7 +100,9 @@ describe('clock and recovery', () => {
     expect(game.state.cell).toBe(0);
     game.setMenuOpen(false);
     game.tick(250);
-    expect(game.state.cell).toBe(2);
+    expect([game.state.cell, game.state.minuteInCell]).toEqual([0, 2]);
+    for (let n = 0; n < 14; n++) game.tick(250);
+    expect([game.state.cell, game.state.minuteInCell]).toEqual([1, 0]);
     game.finishDay();
     expect([game.state.day, game.state.cell, game.speed]).toEqual([2, 0, 0]);
     game.state.stations[0]!.alive = false;
@@ -118,7 +120,7 @@ describe('clock and recovery', () => {
     game.dispatch({ type: 'fillSchedule', stationId: 0 });
     const resume = new GameStore('new', slots);
     await resume.restore();
-    expect([resume.state.cell, resume.state.day, resume.state.seed]).toEqual([1, 1, game.state.seed]);
+    expect([resume.state.cell, resume.state.minuteInCell, resume.state.day, resume.state.seed]).toEqual([0, 1, 1, game.state.seed]);
     expect(resume.state.stations[0]!.schedule).toEqual(game.state.stations[0]!.schedule);
   });
 
@@ -136,5 +138,22 @@ describe('clock and recovery', () => {
     denied.finishDay();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(denied.storageError).toBe(true);
+  });
+});
+
+describe('minute clock', () => {
+  it('advances one displayed minute per second at 1x, freezes on pause, and rolls over at midnight', () => {
+    const game = new GameStore('minute-clock');
+    for (let n = 0; n < 3; n++) game.tick(250);
+    expect(game.state.minuteInCell).toBe(0);
+    game.tick(250);
+    expect([game.state.cell, game.state.minuteInCell]).toEqual([0, 1]);
+    game.setSpeed(0);
+    game.tick(250);
+    expect(game.state.minuteInCell).toBe(1);
+    game.state.cell = 47; game.state.minuteInCell = 29;
+    game.setSpeed(4); game.tick(250);
+    expect([game.state.day, game.state.cell, game.state.minuteInCell]).toEqual([2, 0, 0]);
+    expect(game.state.reports).toHaveLength(1);
   });
 });

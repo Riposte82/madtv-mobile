@@ -56,7 +56,7 @@ test('marks scheduled blocks with an ad-slot badge attribute', async ({ page }) 
 test('previews signed ad contracts on the schedule screen', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('./');
-  await page.getByRole('button', { name: '4×' }).click();
+  for (let day = 0; day < 3; day++) await page.getByTestId('finish-day').click();
   // Regular contract offers appear on day 4 (nextContractDay = 3, refreshed at day end).
   await expect(page.locator('.header-date')).toHaveText('Freitag, 4. Januar 1991', {
     timeout: 90_000,

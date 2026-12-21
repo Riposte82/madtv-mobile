@@ -26,6 +26,8 @@ test('Pages paths, Apple icon, manifest and approved payload', () => {
   for (const ref of [manifest.id, manifest.start_url, manifest.scope]) {
     assert.equal(new URL(ref, scope).href, scope);
   }
+  assert.equal(manifest.name, 'Broadcast Madness — TV Management Simulator');
+  assert.equal(manifest.short_name, 'Broadcast Madness');
   assert.equal(manifest.display, 'standalone');
   assert.equal(manifest.orientation, 'any');
   for (const size of [180, 192, 512]) {

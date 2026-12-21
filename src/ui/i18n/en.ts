@@ -1,7 +1,9 @@
 // English locale. Must cover every key present in de.ts (missing keys fall
 // back to German at runtime, but type-checking keeps both in sync manually).
 export const en: Record<string, string> = {
-  'app.name': 'Senderhaus',
+  'app.name': 'Broadcast Madness',
+  'app.homage': 'An independent homage to the golden age of TV management games, inspired by Mad TV (1991).',
+  'app.independent': 'An original, unofficial project. Not affiliated with or endorsed by the creators or rights holders of Mad TV.',
   'nav.schedule': 'Schedule',
   'nav.market': 'Licences',
   'nav.ads': 'Ads',

@@ -122,6 +122,11 @@ export function SaveMenu({ onClose }: { onClose: (changed?: boolean) => void }) 
             {t('common.close')}
           </button>
         </div>
+        <section className="game-about" data-testid="game-about" aria-label={t('app.name')}>
+          <strong>{t('app.name')}</strong>
+          <p>{t('app.homage')}</p>
+          <p className="muted">{t('app.independent')}</p>
+        </section>
       </fieldset>
     </dialog>
   );

@@ -15,6 +15,6 @@ createRoot(container).render(
 if (import.meta.env.PROD && !document.getElementById('desktop-notices') && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
-      .catch(() => console.warn('Senderhaus offline installation failed'));
+      .catch(() => console.warn('Broadcast Madness offline installation failed'));
   });
 }

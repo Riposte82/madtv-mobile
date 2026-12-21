@@ -51,6 +51,8 @@ describe('clock', () => {
     expect(cellLabel(0)).toBe('00:00');
     expect(cellLabel(28)).toBe('14:00');
     expect(cellLabel(47)).toBe('23:30');
+    expect(cellLabel(0, 1)).toBe('00:01');
+    expect(cellLabel(47, 29)).toBe('23:59');
     expect(formatDayLabel(1)).toContain('1991');
   });
 });

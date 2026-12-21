@@ -85,7 +85,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [store, state, version, lang, t],
   );
 
-  return <GameContext.Provider value={value}>{ready ? children : <p role="status">Senderhaus …</p>}</GameContext.Provider>;
+  return <GameContext.Provider value={value}>{ready ? children : <p role="status">Broadcast Madness …</p>}</GameContext.Provider>;
 }
 
 export function useGame(): GameContextValue {

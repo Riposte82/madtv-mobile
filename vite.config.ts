@@ -23,7 +23,7 @@ export default defineConfig({
         copyFileSync(join('public', file), output);
       }
       const notices = [
-        'Senderhaus · GPL-3.0-or-later · https://github.com/Riposte82/madtv-mobile',
+        'Broadcast Madness · GPL-3.0-or-later · https://github.com/Riposte82/madtv-mobile',
         readFileSync('LICENSE', 'utf8'),
         'React, React DOM, Scheduler',
         readFileSync('node_modules/react/LICENSE', 'utf8'),

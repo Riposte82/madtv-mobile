@@ -41,6 +41,18 @@ describe('serialize', () => {
     expect(() => decodeSave({ version: SAVE_VERSION, seed: 1, state: { day: 'x' } } as unknown as SaveDocument)).toThrow(SaveFormatError);
   });
 
+  it('migrates a legacy save at the original half-hour boundary and preserves new minutes', () => {
+    const state = createGame('legacy-minute');
+    state.cell = 17;
+    const doc = encodeSave(state);
+    delete doc.state.minuteInCell;
+    const legacy = decodeSave(doc);
+    expect([legacy.cell, legacy.minuteInCell]).toEqual([17, 0]);
+    legacy.minuteInCell = 23;
+    expect(decodeSave(encodeSave(legacy)).minuteInCell).toBe(23);
+    expect(() => decodeSave({ ...doc, state: { ...doc.state, minuteInCell: 30 } })).toThrow(SaveFormatError);
+  });
+
   it('stableStringify sorts keys but preserves arrays', () => {
     expect(stableStringify({ b: 1, a: 2 })).toBe(stableStringify({ a: 2, b: 1 }));
     expect(stableStringify({ list: [3, 1, 2] })).toBe(stableStringify({ list: [3, 1, 2] }));

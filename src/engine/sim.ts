@@ -102,6 +102,7 @@ export function createGame(seedText: string, classic = false): GameState {
     rng,
     day: START_DAY,
     cell: 0,
+    minuteInCell: 0,
     year: yearForDay(START_DAY),
     catalogue,
     catalogueByTitleId,
@@ -350,6 +351,7 @@ export function advance(state: GameState, ticks: number): void {
   for (let i = 0; i < ticks; i += 1) {
     const boundary = advanceCell({ day: state.day, cell: state.cell });
     state.cell = boundary.cell;
+    state.minuteInCell = 0;
     if (boundary.cell === 0) {
       resolveDay(state);
       state.day = boundary.day;

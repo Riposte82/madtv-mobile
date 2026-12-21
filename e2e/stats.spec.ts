@@ -15,8 +15,7 @@ test('shows the empty state before the first day is resolved', async ({ page }) 
 
 test('plots charts after the first resolved day and the range chips toggle', async ({ page }) => {
   await page.goto('./');
-  // 4x speed resolves a full game day in ~12 s of wall clock.
-  await page.getByRole('button', { name: '4×' }).click();
+  await page.getByTestId('finish-day').click();
   await expect(page.locator('.header-date')).toHaveText(DAY2_HEADER, { timeout: 40_000 });
 
   await page.getByRole('button', { name: 'Statistik' }).click();
@@ -52,7 +51,7 @@ test('fits the 320 px viewport with charts rendered', async ({ page }) => {
   mkdirSync(SHOT_DIR, { recursive: true });
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('./');
-  await page.getByRole('button', { name: '4×' }).click();
+  await page.getByTestId('finish-day').click();
   await expect(page.locator('.header-date')).toHaveText(DAY2_HEADER, { timeout: 40_000 });
 
   await page.getByRole('button', { name: 'Statistik' }).click();

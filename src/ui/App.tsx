@@ -91,7 +91,7 @@ export default function App() {
               {t(state.classic ? 'era.classic' : `era.${eraForState(state).id}`)}
             </span>
           </div>
-          <div className="header-clock">{cellLabel(state.cell)}</div>
+          <div className="header-clock">{cellLabel(state.cell, state.minuteInCell)}</div>
         </div>
         <div className="header-row">
           <div className="header-cash">

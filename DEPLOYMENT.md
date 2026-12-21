@@ -1,10 +1,10 @@
-# Senderhaus im Browser und auf dem iPhone
+# Broadcast Madness im Browser und auf dem iPhone
 
 Die vorgesehene Adresse nach erfolgreicher Veröffentlichung ist [https://riposte82.github.io/madtv-mobile/](https://riposte82.github.io/madtv-mobile/). Der Link ist ein Veröffentlichungsziel. Der aktuelle Prüfstand steht in [ASTRA_RELEASE_REVIEW.md](ASTRA_RELEASE_REVIEW.md).
 
 ## Direkt am Desktop spielen
 
-Mit `npm run build:desktop` entsteht zusätzlich zur PWA die Einzeldatei `artifacts/release/Senderhaus.html`. Öffne sie im Desktop-Browser. Das Spiel, die Schrift und Lizenztexte sind eingebettet. Die Speicherunterstützung für lokale Dateien hängt vom Browser ab. Prüfe vor einem längeren Spiel, ob du einen manuellen Spielstand wieder laden kannst. Für eine Installation auf dem iPhone verwende die HTTPS-Version.
+Mit `npm run build:desktop` entsteht zusätzlich zur PWA die Einzeldatei `artifacts/release/Broadcast-Madness.html`. Öffne sie im Desktop-Browser. Das Spiel, die Schrift und Lizenztexte sind eingebettet. Die Speicherunterstützung für lokale Dateien hängt vom Browser ab. Prüfe vor einem längeren Spiel, ob du einen manuellen Spielstand wieder laden kannst. Für eine Installation auf dem iPhone verwende die HTTPS-Version.
 
 ## Auf dem iPhone installieren
 
@@ -18,7 +18,7 @@ Spielstände bleiben in IndexedDB im jeweiligen Browserprofil bzw. in der instal
 
 1. Prüfe den Release-Branch und die Rechte an den Inhalten. Ein Push auf den Release-Branch veröffentlicht keine Website.
 2. Wähle im Repository unter **Settings → Pages → Build and deployment → Source** die Option **GitHub Actions**. Prüfe die Freigaberegeln der Umgebung **github-pages** und aktiviere HTTPS, sofern die Option verfügbar ist.
-3. Nach gesonderter Codeprüfung und Freigabe auf `main` startet ein Push dort [Senderhaus Pages](.github/workflows/pages.yml). Sobald der Workflow auf dem Standardbranch vorliegt, kann er auch über **Actions → Senderhaus Pages → Run workflow** mit dem freigegebenen Ref gestartet werden. Ein manueller Lauf veröffentlicht ebenfalls eine Website.
+3. Nach gesonderter Codeprüfung und Freigabe auf `main` startet ein Push dort [Broadcast Madness Pages](.github/workflows/pages.yml). Sobald der Workflow auf dem Standardbranch vorliegt, kann er auch über **Actions → Broadcast Madness Pages → Run workflow** mit dem freigegebenen Ref gestartet werden. Ein manueller Lauf veröffentlicht ebenfalls eine Website.
 4. Die Pipeline verwendet Node 22, den Lockfile und die offiziellen [Pages-Aktionen](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages). Sie testet vor dem Upload und veröffentlicht ausschließlich `dist/`. Nur der Deploy-Job erhält Schreibzugriff auf Pages und das Identitätstoken.
 5. Öffne die URL des Deploy-Jobs und teste Kauf, Platzierung, Werbeerlös, Wiederaufnahme und Offline-Neustart auch auf einem echten iPhone. Ein Rollback erfolgt über einen geprüften früheren Stand mit demselben Workflow.
 

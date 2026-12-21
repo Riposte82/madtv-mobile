@@ -119,8 +119,8 @@ export function cellToMinutes(cell: number): number {
   return cell * CELL_MINUTES;
 }
 
-export function cellLabel(cell: number): string {
-  const minutes = cellToMinutes(cell);
+export function cellLabel(cell: number, minuteInCell = 0): string {
+  const minutes = cellToMinutes(cell) + minuteInCell;
   const hours = Math.floor(minutes / 60) % 24;
   const mins = minutes % 60;
   return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;

@@ -1,10 +1,14 @@
-# Senderhaus · MAD TV mobile
+# Broadcast Madness
+
+**An independent homage to the golden age of TV management games, inspired by Mad TV (1991).**
+
+An original, unofficial project. Not affiliated with or endorsed by the creators or rights holders of Mad TV.
 
 Du leitest Nordsee TV. Plane zwei Kanäle, sichere dir Filmrechte und finde Werbepartner, deren Zielgruppen zu deinem Programm passen. Das eigenständige Strategiespiel läuft als Web-App auf Deutsch oder Englisch.
 
-[Browseradresse nach der Pages-Freigabe](https://riposte82.github.io/madtv-mobile/) · [Lokaler Start, iPhone-Installation und Deployment](DEPLOYMENT.md) · [Prüfbericht](ASTRA_RELEASE_REVIEW.md)
+[Jetzt spielen](https://riposte82.github.io/madtv-mobile/) · [Lokaler Start, iPhone-Installation und Deployment](DEPLOYMENT.md) · [Prüfbericht](ASTRA_RELEASE_REVIEW.md)
 
-**Desktop-Schnellstart** · Nach `npm ci --ignore-scripts` und `npm run build:desktop` kannst du `artifacts/release/Senderhaus.html` direkt öffnen. Für die iPhone-Installation verwende die HTTPS-Version.
+**Desktop-Schnellstart** · Nach `npm ci --ignore-scripts` und `npm run build:desktop` kannst du `artifacts/release/Broadcast-Madness.html` direkt öffnen. Für die iPhone-Installation verwende die HTTPS-Version.
 
 ## Der erste Sendetag
 
@@ -14,7 +18,7 @@ Du leitest Nordsee TV. Plane zwei Kanäle, sichere dir Filmrechte und finde Werb
 4. Mit **Kostenlos auffüllen** deckst du freie Zeiten bis zur Pflichtsendezeit ab. Der Plan wiederholt sich täglich. Achte auf Gebühren pro Sendung, Ermüdung und Fristen. Ab Tag 4 konkurrierst du um reguläre Aufträge.
 5. Unter **Ausbau** erreichst du Studio, Archiv, Foyer und Sendemast. Ein Fingertipp auf einen belegten Block zeigt die Zuschauerprognose. Mit **Menü → Sichern** legst du einen zusätzlichen Spielstand an. Nach dem Laden läuft die Uhr erst wieder, wenn du ein Tempo wählst.
 
-Die Simulation wertet den gesamten Tagesplan um Mitternacht aus. Änderungen vor der Abrechnung gelten für den ganzen Tag. Ein Tag dauert bei 1× etwa 48 Sekunden. Der Schnellabschluss pausiert am nächsten Morgen.
+Die Simulation wertet den gesamten Tagesplan um Mitternacht aus. Änderungen vor der Abrechnung gelten für den ganzen Tag. Die Uhr läuft minutengenau: bei 1× entspricht eine echte Sekunde einer Spielminute (24 Minuten pro Spieltag). 2×, 4× und 8× beschleunigen den Ablauf; der Schnellabschluss ist für sofortige Tagesabrechnung verfügbar. Der Schnellabschluss pausiert am nächsten Morgen.
 
 ## Contributing
 

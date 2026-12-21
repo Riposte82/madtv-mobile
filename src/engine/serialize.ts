@@ -1,4 +1,4 @@
-import { CELLS_PER_DAY, SAVE_VERSION } from './config';
+import { CELLS_PER_DAY, CELL_MINUTES, SAVE_VERSION } from './config';
 import { yearForDay } from './clock';
 import { eraForYear } from './history';
 import { topicForKey } from './news';
@@ -63,6 +63,11 @@ export function decodeSave(doc: SaveDocument): GameState {
         station.schedule.some((row) => !Array.isArray(row) || row.length !== CELLS_PER_DAY ||
           row.some((value) => value !== -1 && !state.catalogue[value])))) {
     throw new SaveFormatError('Save state is incomplete');
+  }
+  // Older version-1 saves recorded only the half-hour cell. Resume at its start.
+  if (state.minuteInCell === undefined) state.minuteInCell = 0;
+  if (!Number.isInteger(state.minuteInCell) || state.minuteInCell < 0 || state.minuteInCell >= CELL_MINUTES) {
+    throw new SaveFormatError('Save has an invalid minute within the schedule cell');
   }
   if (!(state.catalogueByTitleId instanceof Map)) {
     throw new SaveFormatError('Save state lost its title index');

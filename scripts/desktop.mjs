@@ -27,5 +27,5 @@ const desktop = html
     '<script type="module">' + js + '</script>');
 assert.doesNotMatch(desktop, /<(?:link|script) [^>]*(?:href|src)="\.\//);
 mkdirSync('artifacts/release', { recursive: true });
-writeFileSync('artifacts/release/Senderhaus.html', desktop);
-console.log('Self-contained desktop edition written to artifacts/release/Senderhaus.html');
+writeFileSync('artifacts/release/Broadcast-Madness.html', desktop);
+console.log('Self-contained desktop edition written to artifacts/release/Broadcast-Madness.html');

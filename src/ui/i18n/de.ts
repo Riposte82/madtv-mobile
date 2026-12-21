@@ -1,6 +1,8 @@
 // German is the source language; every other locale must cover the same keys.
 export const de: Record<string, string> = {
-  'app.name': 'Senderhaus',
+  'app.name': 'Broadcast Madness',
+  'app.homage': 'An independent homage to the golden age of TV management games, inspired by Mad TV (1991).',
+  'app.independent': 'Eigenständiges, inoffizielles Spiel. Keine Verbindung zu oder Unterstützung durch die Entwickler oder Rechteinhaber von Mad TV.',
   'nav.schedule': 'Sendeplan',
   'nav.market': 'Lizenzen',
   'nav.ads': 'Werbung',

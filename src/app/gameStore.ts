@@ -1,15 +1,15 @@
-import { CELLS_PER_DAY } from '../engine/config';
+import { CELLS_PER_DAY, CELL_MINUTES } from '../engine/config';
 import { advance, applyCommand, createGame } from '../engine/sim';
 import type { Command, CommandError, CommandResult, GameState, Station } from '../engine/types';
 import { AUTO_SAVE_KEY, SaveSlots } from '../persist/saveSlots';
 import type { SaveSlotInfo } from '../persist/saveSlots';
 
-// Speed 0 pauses. 1x plays one 30-minute cell per real second, so a game day
-// takes 48 s. The engine stays deterministic; only this UI-side accumulator is
-// wall-clock driven.
+// Speed 0 pauses. At 1x one real second advances one game minute. A full day
+// takes 24 minutes. The schedule engine still resolves half-hour cells; the
+// UI-side wall-clock accumulator advances and persists the minute between cells.
 export type Speed = 0 | 1 | 2 | 4 | 8;
 
-export const MS_PER_CELL_AT_1X = 1000;
+export const MS_PER_MINUTE_AT_1X = 1000;
 const MAX_FRAME_DELTA_MS = 250;
 
 export interface Notice {
@@ -133,12 +133,15 @@ export class GameStore {
   tick(deltaMs: number): void {
     if (!this.isRunning()) return;
     this.accumulator += Math.min(deltaMs, MAX_FRAME_DELTA_MS) * this.speed;
-    const steps = Math.floor(this.accumulator / MS_PER_CELL_AT_1X);
+    const steps = Math.floor(this.accumulator / MS_PER_MINUTE_AT_1X);
     if (steps <= 0) return;
     const previousDay = this.state.day;
-    const ticks = Math.min(steps, CELLS_PER_DAY - this.state.cell);
-    this.accumulator -= ticks * MS_PER_CELL_AT_1X;
-    advance(this.state, ticks);
+    const remaining = (CELLS_PER_DAY - this.state.cell) * CELL_MINUTES - this.state.minuteInCell;
+    const minutes = Math.min(steps, remaining);
+    this.accumulator -= minutes * MS_PER_MINUTE_AT_1X;
+    const elapsed = this.state.minuteInCell + minutes;
+    advance(this.state, Math.floor(elapsed / CELL_MINUTES));
+    this.state.minuteInCell = elapsed % CELL_MINUTES;
     if (this.state.day !== previousDay) {
       if (!playerStation(this.state).alive) this.speed = 0;
       this.autosave();

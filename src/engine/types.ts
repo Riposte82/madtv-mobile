@@ -244,6 +244,8 @@ export interface GameState {
   rng: RngBox;
   day: number;
   cell: number;
+  /** Elapsed in-game minutes inside the current 30-minute schedule cell (0–29). */
+  minuteInCell: number;
   year: number;
   catalogue: Programme[];
   catalogueByTitleId: Map<number, number>;
