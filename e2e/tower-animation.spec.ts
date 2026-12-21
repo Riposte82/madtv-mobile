@@ -3,18 +3,16 @@ import { mkdirSync } from 'node:fs';
 
 const SHOT_DIR = 'artifacts/visual';
 
-test('the tower view loads the supplied tower artwork as its backdrop', async ({ page }) => {
+test('the tower view renders a self-contained station scene', async ({ page }) => {
   mkdirSync(SHOT_DIR, { recursive: true });
-  await page.goto('/');
+  await page.goto('./');
   await page.getByRole('button', { name: 'Ausbau' }).click();
 
   const art = page.locator('.tower-art-bg');
   await expect(art).toBeVisible();
-  await expect(art).toHaveAttribute('src', '/assets/generated/tower.webp');
-  // The image really decoded (the broken-artwork fallback is not shown).
-  await expect
-    .poll(() => art.evaluate((el) => (el as HTMLImageElement).naturalWidth), { timeout: 5_000 })
-    .toBeGreaterThan(0);
+  await expect(art).toHaveAttribute('viewBox', '0 0 180 180');
+  await expect(art.locator('image')).toHaveCount(0);
+  await expect(page.locator('.tower-hitbox span')).toHaveCount(6);
 
   await page.screenshot({ path: `${SHOT_DIR}/tower-artwork.png` });
 });
@@ -22,7 +20,7 @@ test('the tower view loads the supplied tower artwork as its backdrop', async ({
 test('the employee switches to the walk cycle while moving and idles afterwards', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('./');
   await page.getByRole('button', { name: 'Ausbau' }).click();
 
   const character = page.getByTestId('tower-char');

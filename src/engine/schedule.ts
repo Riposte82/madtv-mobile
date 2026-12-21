@@ -1,5 +1,7 @@
 import { CELLS_PER_DAY, CELL_MINUTES, REQUIRED_CELLS_PER_DAY } from './config';
 
+type Durations = readonly { durationMin: number }[];
+
 export const DEAD_AIR = -1;
 
 export interface ScheduleBlock {
@@ -41,14 +43,18 @@ export function resizeSchedule(schedule: number[][], channels: number): number[]
   return next;
 }
 
-export function blockAt(schedule: readonly number[][], channel: number, cell: number): ScheduleBlock | null {
+export function blockAt(schedule: readonly number[][], channel: number, cell: number, catalogue?: Durations): ScheduleBlock | null {
   const row = schedule[channel];
-  if (!row) return null;
-  const start = findBlockStart(row, cell);
+  if (!row || !Number.isInteger(cell) || cell < 0 || cell >= row.length) return null;
+  let start = findBlockStart(row, cell);
   if (start === null) return null;
   const programmeId = row[start] ?? DEAD_AIR;
+  // Legacy saves store IDs per cell. Split contiguous reruns by booked duration.
+  const programme = catalogue?.[programmeId];
+  const length = programme ? cellsForDuration(programme.durationMin) : row.length;
+  start += Math.floor((cell - start) / length) * length;
   let end = start;
-  while (end + 1 < row.length && row[end + 1] === programmeId) end += 1;
+  while (end + 1 < start + length && end + 1 < row.length && row[end + 1] === programmeId) end += 1;
   return { programmeId, channel, startCell: start, cellCount: end - start + 1 };
 }
 
@@ -64,7 +70,7 @@ function findBlockStart(row: readonly number[], cell: number): number | null {
 export function canPlaceAt(schedule: readonly number[][], channel: number, cell: number, cellCount: number): PlacementResult {
   const row = schedule[channel];
   if (!row) return { ok: false, reason: 'unknownChannel' };
-  if (cell < 0 || cell + cellCount > CELLS_PER_DAY) return { ok: false, reason: 'outOfRange' };
+  if (!Number.isInteger(cell) || !Number.isInteger(cellCount) || cellCount < 1 || cell < 0 || cell + cellCount > CELLS_PER_DAY) return { ok: false, reason: 'outOfRange' };
   for (let i = cell; i < cell + cellCount; i += 1) {
     if (row[i] !== DEAD_AIR) return { ok: false, reason: 'occupied' };
   }
@@ -108,7 +114,7 @@ export function clearProgramme(schedule: number[][], programmeId: number): void 
   }
 }
 
-export function blocksInSchedule(schedule: readonly number[][]): ScheduleBlock[] {
+export function blocksInSchedule(schedule: readonly number[][], catalogue?: Durations): ScheduleBlock[] {
   const blocks: ScheduleBlock[] = [];
   for (let channel = 0; channel < schedule.length; channel += 1) {
     const row = schedule[channel];
@@ -120,8 +126,10 @@ export function blocksInSchedule(schedule: readonly number[][]): ScheduleBlock[]
         cell += 1;
         continue;
       }
+      const programme = catalogue?.[value];
+      const limit = programme ? cell + cellsForDuration(programme.durationMin) : row.length;
       let end = cell;
-      while (end + 1 < row.length && row[end + 1] === value) end += 1;
+      while (end + 1 < limit && end + 1 < row.length && row[end + 1] === value) end += 1;
       blocks.push({ programmeId: value, channel, startCell: cell, cellCount: end - cell + 1 });
       cell = end + 1;
     }

@@ -44,6 +44,17 @@ function segmentsForGenre(genre: Genre | null, box: Parameters<typeof pick>[0]):
   return [ranked[0]!.id, ranked[1]!.id];
 }
 
+// A local launch campaign gives every station director a first paying brief
+// before the rotating national market opens. It consumes no random draws.
+export function launchOffer(): Contract {
+  return {
+    id: 1, advertiser: 'Kiosk Komet', category: 'Einzelhandel', genre: null,
+    segments: ['families', 'youngAdults'], minSegmentViewers: 10_000,
+    requiredBroadcasts: 4, broadcastsDone: 0, paymentKind: 'perBroadcast',
+    amount: 950, penalty: 1_900, signedDay: 0, deadlineDay: 3, stationId: null,
+  };
+}
+
 export function generateOffer(state: GameState): Contract {
   const box = state.rng;
   const category = pick(box, AD_CATEGORIES);
@@ -90,7 +101,7 @@ export function generateOffer(state: GameState): Contract {
 
 // Removes stale offers and tops the market back up; called at day resolution.
 export function refreshOffers(state: GameState): void {
-  state.offers = state.offers.filter((offer) => offer.deadlineDay >= state.day);
+  state.offers = state.offers.filter((offer) => offer.deadlineDay > state.day);
   if (state.day < state.nextContractDay) return;
   state.nextContractDay = state.day + CONTRACT_OFFER_INTERVAL_DAYS;
   let attempts = 0;

@@ -1,4 +1,4 @@
-import { contractQualifies, refreshOffers, signContractOffer } from './ads';
+import { contractQualifies, launchOffer, refreshOffers, signContractOffer } from './ads';
 import { broadcastAudience, countSameDayBroadcasts, forecast } from './audience';
 import { advanceCell, daypartForCell, yearForDay } from './clock';
 import { createCatalogue } from './catalog';
@@ -39,7 +39,7 @@ import { acquireLicence, acquisitionCost, canBroadcastLicence, checkExpiries, is
 import { completeProductions, marketingPush, startProduction, startSequel } from './production';
 import { runRivalTurn } from './rivals';
 import { rollWorldEvents, WORLD_EVENT_FIRST_DAY } from './worldEvents';
-import { blockAt, blocksInSchedule, canPlaceAt, cellsForDuration, clearProgramme, clearRange, liveCellsPerDay, placeProgramme, resizeSchedule } from './schedule';
+import { blockAt, blocksInSchedule, canPlaceAt, cellsForDuration, clearProgramme, clearRange, liveCellsPerDay, placeProgramme, remainingRequiredCells, resizeSchedule } from './schedule';
 import { hashSeed } from './rng';
 import type { AudienceSegmentResult, Command, CommandError, CommandResult, DayReport, DaypartId, GameState, Genre, Station } from './types';
 
@@ -107,7 +107,7 @@ export function createGame(seedText: string, classic = false): GameState {
     catalogueByTitleId,
     stations: [player, ...rivals],
     contracts: [],
-    offers: [],
+    offers: [launchOffer()],
     loans: [],
     nextLoanId: 1,
     ledger: [],
@@ -146,7 +146,7 @@ function resolveContractsFor(
 ): void {
   for (const contract of [...state.contracts]) {
     if (contract.stationId !== station.id) continue;
-    if (!contractQualifies(contract, audience)) continue;
+    if (contract.deadlineDay < state.day || !contractQualifies(contract, audience)) continue;
     contract.broadcastsDone += 1;
     const complete = contract.broadcastsDone >= contract.requiredBroadcasts;
     // lumpSum pays only on completion; perBroadcast pays with every qualifying airing.
@@ -168,7 +168,7 @@ function resolveBroadcasts(
   report: DayReport | null,
   daypartViewers: number[] | null,
 ): void {
-  for (const block of blocksInSchedule(station.schedule)) {
+  for (const block of blocksInSchedule(station.schedule, state.catalogue)) {
     const programme = state.catalogue[block.programmeId];
     if (!programme || !canBroadcastLicence(state, station.id, programme)) continue;
     const fee = perBroadcastFee(programme);
@@ -178,7 +178,7 @@ function resolveBroadcasts(
       addLedgerEntry(state, station.id, state.day, 'Lizenzen', -fee);
     }
     const daypart = daypartForCell(block.startCell);
-    const sameDayCount = countSameDayBroadcasts(station.schedule, programme.id);
+    const sameDayCount = countSameDayBroadcasts(station.schedule, programme.id, state.catalogue);
     const audience = broadcastAudience(state, station, programme, daypart, sameDayCount);
     programme.broadcastCount += 1;
     if (report) report.viewers += audience.totalViewers;
@@ -303,7 +303,7 @@ export function resolveDay(state: GameState): void {
     judgeContractDeadlines(state, station, station.isPlayer ? report : null);
   }
   warnContractDeadlines(state);
-  for (const entry of checkExpiries(state)) {
+  for (const entry of checkExpiries(state, state.day + 1)) {
     const holder = state.stations[entry.stationId];
     if (holder) clearProgramme(holder.schedule, entry.programmeId);
     emit(state, { type: 'licenceExpired', programmeId: entry.programmeId, day: state.day });
@@ -366,12 +366,36 @@ export function applyCommand(state: GameState, command: Command): CommandResult 
   const player = state.stations[0]!;
   if (!player.alive) return fail('gameOver');
   switch (command.type) {
+    case 'fillSchedule': {
+      const target = state.stations[command.stationId];
+      if (!target?.alive || !target.isPlayer) return fail('stationNotOwned');
+      const used = new Set(target.schedule.flat());
+      const score = (p: GameState['catalogue'][number]) => p.quality + p.popularity - p.fatigue;
+      const free = state.catalogue.filter((p) => p.licenceType === 'free' && !used.has(p.id))
+        .sort((a, b) => score(b) - score(a) || a.id - b.id);
+      // Fill uncovered hours only. Prefer the afternoon and peak hours.
+      let missing = remainingRequiredCells(target.schedule);
+      for (let i = 0; i < CELLS_PER_DAY && missing > 0; i++) {
+        const cell = (28 + i) % CELLS_PER_DAY;
+        const index = free.findIndex((p) => {
+          const length = cellsForDuration(p.durationMin);
+          return length <= missing && target.schedule.every((_, channel) =>
+            canPlaceAt(target.schedule, channel, cell, length).ok);
+        });
+        if (index < 0) continue;
+        const programme = free.splice(index, 1)[0]!;
+        placeProgramme(target.schedule, 0, cell, programme.id, programme.durationMin);
+        missing -= cellsForDuration(programme.durationMin);
+      }
+      logCommand(state, command);
+      return { ok: true, events: [] };
+    }
     case 'placeProgramme': {
       const programme = state.catalogue[command.programmeId];
       if (!programme) return fail('unknownProgramme');
       const target = command.stationId !== undefined ? state.stations[command.stationId] : player;
       if (!target || !target.alive || !target.isPlayer) return fail('stationNotOwned');
-      if (programme.licenceType === 'flat' && programme.heldBy !== target.id) return fail('licenceNotAllowed');
+      if (!canBroadcastLicence(state, target.id, programme)) return fail('licenceNotAllowed');
       if (command.channel < 0 || command.channel >= target.channels) return fail('unknownChannel');
       if (command.cell < 0 || command.cell >= CELLS_PER_DAY) return fail('cellOutOfRange');
       const check = canPlaceAt(target.schedule, command.channel, command.cell, cellsForDuration(programme.durationMin));
@@ -385,7 +409,7 @@ export function applyCommand(state: GameState, command: Command): CommandResult 
       if (!target || !target.alive || !target.isPlayer) return fail('stationNotOwned');
       if (command.channel < 0 || command.channel >= target.channels) return fail('unknownChannel');
       if (command.cell < 0 || command.cell >= CELLS_PER_DAY) return fail('cellOutOfRange');
-      const block = blockAt(target.schedule, command.channel, command.cell);
+      const block = blockAt(target.schedule, command.channel, command.cell, state.catalogue);
       if (!block) return fail('slotEmpty');
       clearRange(target.schedule, command.channel, block.startCell, block.cellCount);
       logCommand(state, command);
@@ -421,6 +445,7 @@ export function applyCommand(state: GameState, command: Command): CommandResult 
       if (player.channels >= MAX_CHANNELS) return fail('channelLimitReached');
       if (player.cash < BUILDING_UPGRADE_BASE_COST) return fail('insufficientFunds');
       player.cash -= BUILDING_UPGRADE_BASE_COST;
+      addLedgerEntry(state, player.id, state.day, 'Kanalausbau', -BUILDING_UPGRADE_BASE_COST);
       player.channels += 1;
       player.coverage += COVERAGE_PER_CHANNEL;
       player.schedule = resizeSchedule(player.schedule, player.channels);

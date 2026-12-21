@@ -14,7 +14,7 @@ import { GameStore, randomSeedText } from './gameStore';
 import { SaveSlots } from '../persist/saveSlots';
 import { createIdbStore } from '../persist/storage';
 import { translate } from '../ui/i18n';
-import type { Lang, Translate, TranslateParams } from '../ui/i18n';
+import type { Lang, TranslateParams } from '../ui/i18n';
 
 interface GameContextValue {
   store: GameStore;
@@ -34,7 +34,18 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }
   const store = storeRef.current;
 
-  const [lang, setLang] = useState<Lang>('de');
+  const [ready, setReady] = useState(false);
+  const [lang, setLang] = useState<Lang>(() => {
+    try { return localStorage.getItem('senderhaus.lang') === 'en' ? 'en' : 'de'; }
+    catch { return 'de'; }
+  });
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    try { localStorage.setItem('senderhaus.lang', lang); } catch { /* Optional preference */ }
+  }, [lang]);
+  useEffect(() => {
+    void store.restore().then(() => setReady(true));
+  }, [store]);
 
   const t = useCallback(
     (key: string, params?: TranslateParams): string => translate(lang, key, params),
@@ -42,24 +53,29 @@ export function GameProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    let raf = 0;
+    if (!ready) return;
     let last = performance.now();
-    const loop = (now: number): void => {
+    const timer = window.setInterval(() => {
+      const now = performance.now();
       store.tick(now - last);
       last = now;
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-
-    const onVisibility = (): void => {
+    }, 100);
+    const onVisibility = () => {
+      last = performance.now();
       store.setPausedByVisibility(document.hidden);
     };
+    const hide = () => store.setPausedByVisibility(true);
+    onVisibility();
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', hide);
+    window.addEventListener('pageshow', onVisibility);
     return () => {
-      cancelAnimationFrame(raf);
+      window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', hide);
+      window.removeEventListener('pageshow', onVisibility);
     };
-  }, [store]);
+  }, [store, ready]);
 
   const version = useSyncExternalStore(store.subscribe, store.getVersion);
   const state = store.state;
@@ -69,7 +85,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [store, state, version, lang, t],
   );
 
-  return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
+  return <GameContext.Provider value={value}>{ready ? children : <p role="status">Senderhaus …</p>}</GameContext.Provider>;
 }
 
 export function useGame(): GameContextValue {

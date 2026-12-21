@@ -261,7 +261,7 @@ describe('world events: batch 9 news topics', () => {
 describe('world events: batch 9 registry', () => {
   it('keeps every def id unique across the full registry', () => {
     const ids = WORLD_EVENT_DEFS.map((entry) => entry.id);
-    expect(ids.length).toBe(80);
+    expect(ids.length).toBe(88);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of [
       'lateNightSleeper',

@@ -1,68 +1,38 @@
-// Senderhaus offline service worker.
-// Strategy: precache the shell (index + hashed assets) on install, then
-// cache-first for same-origin GETs with a network fallback; navigations fall
-// back to the cached shell so the game works fully offline.
-const CACHE = 'senderhaus-v1';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+// The production build injects the complete list and a content revision.
+// Let an update wait for open games to close so each client keeps its shell.
+const scope = self.registration.scope;
+const prefix = 'senderhaus:' + scope + ':';
+const cacheName = prefix + '__REVISION__';
+const files = /* FILES */ [];
+const urls = files.map((name) => new URL(name, scope).href);
+const shell = new URL('index.html', scope).href;
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE)
-      .then(async (cache) => {
-        await cache.addAll(CORE);
-        // Discover hashed asset URLs from the built HTML so every bundle file
-        // is available offline without a build-time plugin.
-        const response = await fetch('./index.html');
-        const html = await response.text();
-        const assets = html.match(/(?:src|href)="\.\/assets\/[^"]+"/g) || [];
-        await Promise.all(
-          assets.map((tag) => {
-            const url = tag.slice(tag.indexOf('"') + 1, -1);
-            return cache.add(url).catch(() => undefined);
-          }),
-        );
-        return self.skipWaiting();
-      })
-      .catch(() => self.skipWaiting()),
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(cacheName);
+    // addAll is atomic. An incomplete update must leave the active build alone.
+    await cache.addAll(urls.map((url) => new Request(url, { cache: 'reload' })));
+  })());
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    (async () => {
-      const keys = await caches.keys();
-      await Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)));
-      await self.clients.claim();
-    })(),
-  );
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) {
+      if (key.startsWith(prefix) && key !== cacheName) await caches.delete(key);
+    }
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
-  if (request.method !== 'GET' || !request.url.startsWith(self.location.origin)) return;
-
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request).catch(async () => {
-        const cache = await caches.open(CACHE);
-        return (await cache.match('./index.html')) || Response.error();
-      }),
-    );
-    return;
-  }
-
-  event.respondWith(
-    (async () => {
-      const cache = await caches.open(CACHE);
-      // Precache entries were stored via cache.add (no-cors mode); module
-      // scripts and stylesheets are fetched with crossorigin (cors mode), and
-      // Cache.match compares the request mode, so also look up by plain URL.
-      const cached = (await cache.match(request)) ?? (await cache.match(request.url));
-      if (cached) return cached;
-      const response = await fetch(request);
-      if (response.ok) cache.put(request, response.clone()).catch(() => undefined);
-      return response;
-    })(),
-  );
+  if (request.method !== 'GET' || !request.url.startsWith(scope)) return;
+  const url = new URL(request.url);
+  url.search = '';
+  const key = url.href === scope ? shell : url.href;
+  if (!urls.includes(key)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(cacheName);
+    return (await cache.match(key)) || fetch(request);
+  })());
 });

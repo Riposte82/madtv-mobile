@@ -151,6 +151,23 @@ export const AD_WAR_FACTOR = 0.93;
 export const AD_WAR_DAYS = 5;
 export const AD_WAR_MIN_DAY = 40;
 export const AD_WAR_LEGAL_COST = 600;
+export const GENRE_GLUT_POPULARITY = -5;
+export const FRESH_REBOOT_RELIEF = 18;
+export const FRESH_REBOOT_THRESHOLD = 50;
+export const DEBT_FORGIVENESS_AMOUNT = 1_200;
+export const DEBT_FORGIVENESS_MIN_DAY = 45;
+export const BAD_PRESS_BAND = 25;
+export const BAD_PRESS_REPUTATION = 2;
+export const AD_BOYCOTT_FACTOR = 0.88;
+export const AD_BOYCOTT_DAYS = 4;
+export const AD_BOYCOTT_MIN_DAY = 35;
+export const AD_BOYCOTT_REPUTATION = -1;
+export const QUALITY_PURGE_BAND = 20;
+export const QUALITY_PURGE_DELTA = -6;
+export const SPECTRUM_TAX_COVERAGE = 1.5;
+export const SPECTRUM_TAX_DELTA = -0.05;
+export const SPECTRUM_TAX_MIN_DAY = 50;
+export const SPONSOR_INCENTIVE_AMOUNT = 400;
 
 interface WorldEventBuild {
   effects: Effect[];
@@ -1585,6 +1602,188 @@ export const WORLD_EVENT_DEFS: readonly WorldEventDef[] = [
         effects: [{ kind: 'adjustCash', stationId: station.id, delta: -AD_WAR_LEGAL_COST }],
         modifier: { kind: 'adFactor', factor: AD_WAR_FACTOR },
         params: { stationId: station.id, station: station.name, amount: AD_WAR_LEGAL_COST },
+      };
+    },
+  },
+  {
+    id: 'genreGlut',
+    weight: 4,
+    durationDays: 0,
+    condition: (state) => broadcastProgrammes(state).length > 0,
+    build: (state) => {
+      // The coldest genre everywhere suddenly has too many similar shows:
+      // every aired title of it loses pull (trendJackers in reverse).
+      let genre = GENRES[0]!;
+      let lowest = state.genrePopularity[genre];
+      for (const candidate of GENRES) {
+        const popularity = state.genrePopularity[candidate];
+        if (popularity < lowest) {
+          genre = candidate;
+          lowest = popularity;
+        }
+      }
+      const targets = broadcastProgrammes(state).filter(
+        (id) => state.catalogue[id]!.genre === genre,
+      );
+      return {
+        effects: targets.map((programmeId) => ({
+          kind: 'adjustProgrammePopularity' as const,
+          programmeId,
+          delta: GENRE_GLUT_POPULARITY,
+        })),
+        params: { genre, count: targets.length },
+      };
+    },
+  },
+  {
+    id: 'freshReboot',
+    weight: 4,
+    durationDays: 0,
+    condition: (state) =>
+      broadcastProgrammes(state).some(
+        (id) => state.catalogue[id]!.fatigue >= FRESH_REBOOT_THRESHOLD,
+      ),
+    build: (state) => {
+      // A scheduling overhaul gives every worn-out title a proper break at
+      // once — unlike formatRefresh, which refreshes only the single worst.
+      const targets = broadcastProgrammes(state).filter(
+        (id) => state.catalogue[id]!.fatigue >= FRESH_REBOOT_THRESHOLD,
+      );
+      return {
+        effects: targets.map((programmeId) => ({
+          kind: 'applyFatigue' as const,
+          programmeId,
+          delta: -FRESH_REBOOT_RELIEF,
+        })),
+        params: { relief: FRESH_REBOOT_RELIEF, count: targets.length },
+      };
+    },
+  },
+  {
+    id: 'debtForgiveness',
+    weight: 4,
+    durationDays: 0,
+    minDay: DEBT_FORGIVENESS_MIN_DAY,
+    condition: (state) =>
+      aliveStations(state).some((station) => station.cash < 0),
+    build: (state) => {
+      // A restructuring write-off clears part of the red for every insolvent
+      // station; cash-rich and break-even stations get nothing.
+      const insolvent = aliveStations(state).filter((station) => station.cash < 0);
+      return {
+        effects: insolvent.map((station) => ({
+          kind: 'adjustCash',
+          stationId: station.id,
+          delta: DEBT_FORGIVENESS_AMOUNT,
+        })),
+        params: { amount: DEBT_FORGIVENESS_AMOUNT, count: insolvent.length },
+      };
+    },
+  },
+  {
+    id: 'badPressSympathy',
+    weight: 4,
+    durationDays: 0,
+    condition: (state) =>
+      aliveStations(state).some((station) => station.reputation < BAD_PRESS_BAND),
+    build: (state) => {
+      // Stations whose reputation has been beaten down win sympathy votes
+      // from viewers tired of seeing them kick around.
+      const battered = aliveStations(state).filter(
+        (station) => station.reputation < BAD_PRESS_BAND,
+      );
+      return {
+        effects: battered.map((station) => ({
+          kind: 'adjustReputation',
+          stationId: station.id,
+          delta: BAD_PRESS_REPUTATION,
+        })),
+        params: { delta: BAD_PRESS_REPUTATION, count: battered.length },
+      };
+    },
+  },
+  {
+    id: 'adBoycottScandal',
+    weight: 4,
+    durationDays: AD_BOYCOTT_DAYS,
+    minDay: AD_BOYCOTT_MIN_DAY,
+    condition: (state) => aliveStations(state).length > 0,
+    build: (state) => {
+      // A scandal at one station makes advertisers pull budgets everywhere
+      // for a few days — and the offending station loses standing too.
+      const station = pick(state.rng, aliveStations(state));
+      return {
+        effects: [
+          { kind: 'adjustReputation', stationId: station.id, delta: AD_BOYCOTT_REPUTATION },
+        ],
+        modifier: { kind: 'adFactor', factor: AD_BOYCOTT_FACTOR },
+        params: { stationId: station.id, station: station.name },
+      };
+    },
+  },
+  {
+    id: 'qualityPurge',
+    weight: 4,
+    durationDays: 0,
+    condition: (state) =>
+      broadcastProgrammes(state).some(
+        (id) => state.catalogue[id]!.popularity < QUALITY_PURGE_BAND,
+      ),
+    build: (state) => {
+      // A critics' roundup names the weakest titles by name: every already
+      // unpopular aired show loses what audience it has left.
+      const targets = broadcastProgrammes(state).filter(
+        (id) => state.catalogue[id]!.popularity < QUALITY_PURGE_BAND,
+      );
+      return {
+        effects: targets.map((programmeId) => ({
+          kind: 'adjustProgrammePopularity' as const,
+          programmeId,
+          delta: QUALITY_PURGE_DELTA,
+        })),
+        params: { delta: QUALITY_PURGE_DELTA, count: targets.length },
+      };
+    },
+  },
+  {
+    id: 'spectrumTax',
+    weight: 4,
+    durationDays: 0,
+    minDay: SPECTRUM_TAX_MIN_DAY,
+    condition: (state) =>
+      aliveStations(state).some((station) => station.coverage > SPECTRUM_TAX_COVERAGE),
+    build: (state) => {
+      // Regulators trim the reach of the widest transmitters: only stations
+      // broadcasting well beyond the standard footprint pay it back.
+      const wide = aliveStations(state).filter(
+        (station) => station.coverage > SPECTRUM_TAX_COVERAGE,
+      );
+      return {
+        effects: wide.map((station) => ({
+          kind: 'adjustCoverage',
+          stationId: station.id,
+          delta: SPECTRUM_TAX_DELTA,
+        })),
+        params: { count: wide.length },
+      };
+    },
+  },
+  {
+    id: 'sponsorIncentive',
+    weight: 4,
+    durationDays: 0,
+    condition: (state) => state.productions.length > 0,
+    build: (state) => {
+      // Sponsors reward fresh content: every station with a show in
+      // production gets an incentive cheque once (writersStrike in reverse).
+      const stationIds = [...new Set(state.productions.map((production) => production.stationId))];
+      return {
+        effects: stationIds.map((stationId) => ({
+          kind: 'adjustCash',
+          stationId,
+          delta: SPONSOR_INCENTIVE_AMOUNT,
+        })),
+        params: { amount: SPONSOR_INCENTIVE_AMOUNT, count: stationIds.length },
       };
     },
   },

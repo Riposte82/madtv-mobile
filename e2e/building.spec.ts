@@ -5,7 +5,7 @@ const SHOT_DIR = 'artifacts/visual';
 
 test('shows the tower, HUD and lobby details on the building screen', async ({ page }) => {
   mkdirSync(SHOT_DIR, { recursive: true });
-  await page.goto('/');
+  await page.goto('./');
   await page.getByRole('button', { name: 'Ausbau' }).click();
 
   await expect(page.getByTestId('building-screen')).toBeVisible();
@@ -31,7 +31,7 @@ test('shows the tower, HUD and lobby details on the building screen', async ({ p
 });
 
 test('selecting a floor moves the character and updates the detail panel', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
   await page.getByRole('button', { name: 'Ausbau' }).click();
   const character = page.getByTestId('tower-char');
   await expect(character).toHaveAttribute('data-level', '0');
@@ -73,7 +73,7 @@ test('selecting a floor moves the character and updates the detail panel', async
 });
 
 test('every floor tap target is at least 44 px tall on a phone viewport', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
   await page.getByRole('button', { name: 'Ausbau' }).click();
   const floors = page.locator('.tower-floor');
   await expect(floors).toHaveCount(6);
@@ -87,7 +87,7 @@ test('every floor tap target is at least 44 px tall on a phone viewport', async 
 
 test('captures a desktop-size screenshot for visual comparison', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('/');
+  await page.goto('./');
   await page.getByRole('button', { name: 'Ausbau' }).click();
 
   await expect(page.getByTestId('tower-view')).toBeVisible();
@@ -96,7 +96,7 @@ test('captures a desktop-size screenshot for visual comparison', async ({ page }
 
 test('keeps the tower layout usable at a 320 px viewport', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
-  await page.goto('/');
+  await page.goto('./');
   await page.getByRole('button', { name: 'Ausbau' }).click();
 
   await expect(page.getByTestId('tower-view')).toBeVisible();

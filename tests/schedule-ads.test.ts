@@ -28,7 +28,7 @@ function makeContract(overrides: Partial<Contract> = {}): Contract {
 function scheduledGame(): { state: ReturnType<typeof createGame>; player: number } {
   const state = createGame('schedule-ads');
   const player = state.stations[0]!;
-  const programme = state.catalogue[0]!;
+  const programme = state.catalogue.find((p) => p.licenceType === 'free')!;
   for (const [channel, cell] of [
     [0, 4],
     [0, 16],
@@ -73,7 +73,7 @@ describe('scheduleAdPlan', () => {
     const { state, player } = scheduledGame();
     state.contracts.push(
       makeContract({ id: 9, minSegmentViewers: 0, broadcastsDone: 5, requiredBroadcasts: 5, stationId: player }),
-      makeContract({ id: 10, minSegmentViewers: 0, deadlineDay: state.day, stationId: player }),
+      makeContract({ id: 10, minSegmentViewers: 0, deadlineDay: state.day - 1, stationId: player }),
       makeContract({ id: 11, minSegmentViewers: 0, stationId: 1 }),
     );
     const plan = scheduleAdPlan(state, player);

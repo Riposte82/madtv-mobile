@@ -25,6 +25,7 @@ import { genreLabel } from '../labels';
 import { formatMoney, formatPercent } from '../format';
 import { TowerView } from '../tower/TowerView';
 import { TowerHUD } from '../tower/TowerHUD';
+import { StationJingle } from '../StationJingle';
 import { RoomView } from '../tower/RoomView';
 import { roomArtForFloor } from '../tower/roomArt';
 import type { JourneyPhase } from '../tower/towerModel';
@@ -36,7 +37,9 @@ import {
   onAirProgramme,
 } from '../tower/towerModel';
 
-export function BuildingScreen() {
+import type { ScreenId } from '../App';
+
+export function BuildingScreen({ navigate }: { navigate: (id: ScreenId) => void }) {
   const { store, state, t } = useGame();
   const player = playerStation(state);
   const [genre, setGenre] = useState<Genre>('serie');
@@ -85,7 +88,7 @@ export function BuildingScreen() {
       </section>
 
       {insideFloor !== null && insideArt !== null && (
-        <RoomView floor={insideFloor} onExit={exitRoom} />
+        <RoomView navigate={navigate} floor={insideFloor} onExit={exitRoom} />
       )}
 
       <TowerHUD />
@@ -240,6 +243,7 @@ export function BuildingScreen() {
 
         {selected.kind === 'studio' && (
           <>
+            <StationJingle />
             <div className="card">
               {(() => {
                 const active = state.productions.find((entry) => entry.stationId === player.id);

@@ -40,26 +40,27 @@ function openDatabase(dbName: string, storeName: string): Promise<IDBDatabase> {
   });
 }
 
-function requestAsPromise<T>(request: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
 export function createIdbStore(dbName = 'senderhaus', storeName = 'saves'): KeyValueStore {
   // The connection stays open for the page lifetime: closing it per transaction
   // would invalidate the cached promise for every subsequent operation.
   let dbPromise: Promise<IDBDatabase> | null = null;
   const withDb = <T>(run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> => {
-    dbPromise ??= openDatabase(dbName, storeName);
+    dbPromise ??= openDatabase(dbName, storeName).then((db) => {
+      db.onversionchange = () => { db.close(); dbPromise = null; };
+      db.onclose = () => { dbPromise = null; };
+      return db;
+    }).catch((error) => {
+      dbPromise = null;
+      throw error;
+    });
     return dbPromise.then(
       (db) =>
         new Promise<T>((resolve, reject) => {
           const tx = db.transaction(storeName, 'readwrite');
           const request = run(tx.objectStore(storeName));
-          request.onsuccess = () => resolve(request.result);
-          request.onerror = () => reject(request.error);
+          // A successful put can still be rolled back, e.g. on quota failure.
+          tx.oncomplete = () => resolve(request.result);
+          tx.onabort = () => reject(tx.error ?? new Error('Storage transaction aborted'));
         }),
     );
   };

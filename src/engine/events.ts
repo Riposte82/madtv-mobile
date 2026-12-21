@@ -1,4 +1,5 @@
 import { MARKETING_PUSH_POPULARITY_DELTA } from './config';
+import { addLedgerEntry } from './finance';
 import { topicForKey } from './news';
 import type { BusEvent, Effect, GameEvent, GameState } from './types';
 
@@ -168,7 +169,10 @@ export function applyEffect(state: GameState, effect: Effect): void {
       // Deliberately unclamped: a heavy fine may push a station into the red
       // and the bankruptcy check in resolveDay then decides its fate.
       const station = state.stations[effect.stationId];
-      if (station) station.cash += effect.delta;
+      if (station) {
+        station.cash += effect.delta;
+        addLedgerEntry(state, station.id, state.day, 'Sonderbuchung', effect.delta);
+      }
       break;
     }
     case 'adjustCoverage': {

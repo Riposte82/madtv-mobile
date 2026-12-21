@@ -11,7 +11,7 @@ const BRASS = 'rgb(74, 64, 52)'; // #4a4034
 
 test('restyles the app shell with the retro palette', async ({ page }) => {
   mkdirSync(SHOT_DIR, { recursive: true });
-  await page.goto('/');
+  await page.goto('./');
 
   await expect(page.locator('.app-nav')).toHaveCSS('background-color', PANEL);
   await expect(page.locator('.app-header')).toHaveCSS('border-bottom-color', BRASS);
@@ -23,7 +23,7 @@ test('restyles the app shell with the retro palette', async ({ page }) => {
 });
 
 test('market screen rows use the retro panel treatment', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
   await page.getByRole('button', { name: 'Lizenzen' }).click();
 
   await expect(page.locator('.filter-chip')).not.toHaveCount(0);
@@ -34,7 +34,7 @@ test('market screen rows use the retro panel treatment', async ({ page }) => {
 });
 
 test('ads and finance screens render with the retro palette', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
 
   await page.getByRole('button', { name: 'Werbung' }).click();
   await expect(page.getByText('Vertragsangebote')).toBeVisible();
@@ -47,7 +47,7 @@ test('ads and finance screens render with the retro palette', async ({ page }) =
 });
 
 test('rivals screen shows retro station cards and badges', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
   await page.getByRole('button', { name: 'Rivale' }).click();
 
   await expect(page.getByText('Marktübersicht')).toBeVisible();
@@ -61,7 +61,7 @@ test('rivals screen shows retro station cards and badges', async ({ page }) => {
 
 test('keeps every retro-restyled screen free of page overflow at 320 px', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
-  await page.goto('/');
+  await page.goto('./');
 
   for (const nav of ['Lizenzen', 'Werbung', 'Finanzen', 'Rivale']) {
     await page.getByRole('button', { name: nav }).click();
@@ -76,7 +76,7 @@ test('keeps every retro-restyled screen free of page overflow at 320 px', async 
 
 test('captures a desktop-size screenshot of the retro shell', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('/');
+  await page.goto('./');
   await page.getByRole('button', { name: 'Lizenzen' }).click();
 
   await expect(page.locator('.item-row').first()).toBeVisible();

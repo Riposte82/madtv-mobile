@@ -1372,3 +1372,7 @@ block fulfils, so contract obligations are visible while planning.
    coordinates, remaining illustrated rooms and any fixes his review
    requests.
 3. Real-device iPhone PWA testing (offline add-to-home-screen flow).
+
+## 2026-12-21 · Senderhaus browser release candidate
+
+The release work on `astra/mobile-release-20261221` supersedes the earlier generated-scene integration. The production build uses original inline harbour artwork and includes only approved public files. The working event batch brings the registry to 88. See [the release review](ASTRA_RELEASE_REVIEW.md) for gameplay changes, evidence and open checks and [deployment](DEPLOYMENT.md) for the web installation procedure.

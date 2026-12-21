@@ -2,7 +2,7 @@ import { SaveFormatError, decodeSave, encodeSave } from '../engine/serialize';
 import type { GameState, SaveDocument } from '../engine/types';
 import type { KeyValueStore } from './storage';
 
-// Slot written automatically after every resolved day; overwriting in place.
+// Reserved for the current game.
 export const AUTO_SAVE_KEY = 'auto';
 
 export interface SaveSlotInfo {
@@ -34,6 +34,10 @@ export class SaveSlots {
     return { key, day: state.day, seed: doc.seed, savedAt };
   }
 
+  async hasAutosave(): Promise<boolean> {
+    return (await this.store.keys()).includes(AUTO_SAVE_KEY);
+  }
+
   async load(key: string): Promise<GameState> {
     const text = await this.store.get(key);
     if (text === null) throw new SaveFormatError(`Save slot "${key}" does not exist`);
@@ -54,7 +58,7 @@ export class SaveSlots {
       if (text === null) continue;
       try {
         const record = JSON.parse(text) as SaveRecord;
-        if (typeof record.day === 'number' && typeof record.seed === 'number') {
+        if (typeof record.day === 'number' && typeof record.seed === 'number' && typeof record.savedAt === 'string') {
           infos.push({ key, day: record.day, seed: record.seed, savedAt: record.savedAt });
         }
       } catch {

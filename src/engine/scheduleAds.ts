@@ -1,4 +1,5 @@
 import { activeContractsFor, contractQualifies } from './ads';
+import { canBroadcastLicence } from './licensing';
 import { forecast } from './audience';
 import { blocksInSchedule } from './schedule';
 import type { Contract, GameState } from './types';
@@ -18,20 +19,22 @@ export function scheduleAdBlockKey(channel: number, startCell: number): string {
   return `${channel}:${startCell}`;
 }
 
-export function scheduleAdPlan(state: GameState, stationId: number): ScheduleAdPlan {
+export function scheduleAdPlan(state: GameState, stationId: number, contracts = activeContractsFor(state, stationId)): ScheduleAdPlan {
   const qualifyingByBlock = new Map<string, Contract[]>();
   const blocksPerContract = new Map<number, number>();
   const station = state.stations[stationId];
   if (!station) return { qualifyingByBlock, blocksPerContract };
   // Contracts past their fulfil deadline are judged as failed at the next day
   // resolution, so they must not show up as deliverable coverage.
-  const open = activeContractsFor(state, stationId).filter(
+  const open = contracts.filter(
     (contract) =>
       contract.broadcastsDone < contract.requiredBroadcasts &&
-      contract.deadlineDay > state.day,
+      contract.deadlineDay >= state.day,
   );
   if (open.length === 0) return { qualifyingByBlock, blocksPerContract };
-  for (const block of blocksInSchedule(station.schedule)) {
+  for (const block of blocksInSchedule(station.schedule, state.catalogue)) {
+    const programme = state.catalogue[block.programmeId];
+    if (!programme || !canBroadcastLicence(state, stationId, programme)) continue;
     const audience = forecast(
       state,
       stationId,

@@ -1831,3 +1831,7 @@ migration (SAVE_VERSION stays 1).
   or captures (only engine defs and news-feed strings), and no visual package
   is marked accepted. Real iPhone device testing remains pending hardware
   evidence.
+
+## 2026-12-21 · Senderhaus release checks
+
+`npm run typecheck`, `npm test` (366 tests in 42 files), `npm run test:balance` (7), `npm run build`, `npm run test:pwa` (3 Node checks) and `npm run audit:licenses` (150 packages) passed. Balance now runs separately from unit tests. Playwright discovered 47 Chromium cases. No E2E case ran because the sandbox refused the local preview port. See [release review](ASTRA_RELEASE_REVIEW.md) for the remaining browser and device verification.

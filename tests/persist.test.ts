@@ -89,6 +89,8 @@ describe('GameStore autosave', () => {
     expect(ok).toBe(true);
     expect(snapshot(store.state)).toBe(before);
 
+    expect(store.speed).toBe(0);
+    store.setSpeed(1);
     // A further day resolves overwrites the auto slot in place.
     tickUntilDay(store, startDay + 2);
     const updated = (await slots.list()).find((info) => info.key === AUTO_SAVE_KEY);

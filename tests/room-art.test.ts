@@ -1,16 +1,11 @@
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
-  ROOM_ART,
   ROOM_GIMMICKS,
-  TOWER_ART,
   TOWER_ART_LAYOUT,
   floorBand,
   floorBaselinePct,
   roomArtForFloor,
   roomArtLabel,
-  roomArtPath,
   roofBand,
 } from '../src/ui/tower/roomArt';
 import type { RoomArtKey } from '../src/ui/tower/roomArt';
@@ -53,12 +48,12 @@ function floor(kind: TowerFloor['kind'], overrides: Partial<TowerFloor> = {}): T
   };
 }
 
-const ROOM_KEYS: RoomArtKey[] = ['player-office', 'boss-office', 'archive', 'schedule'];
+const ROOM_KEYS: RoomArtKey[] = ['player-office', 'boss-office', 'archive', 'schedule', 'studio'];
 
 describe('roomArtForFloor', () => {
-  it('maps lobby and studio to the player office', () => {
+  it('uses distinct lobby and production rooms', () => {
     expect(roomArtForFloor(floor('lobby'))).toBe('player-office');
-    expect(roomArtForFloor(floor('studio'))).toBe('player-office');
+    expect(roomArtForFloor(floor('studio'))).toBe('studio');
   });
 
   it('maps owned channels to schedule, archive and boss office in order', () => {
@@ -90,44 +85,12 @@ describe('roomArtForFloor', () => {
   });
 });
 
-describe('art paths and manifest', () => {
-  interface ManifestEntry {
-    file: string;
-    dimensions: [number, number];
-  }
-  const manifest = JSON.parse(
-    readFileSync(fileURLToPath(new URL('../public/assets/generated/manifest.json', import.meta.url)), 'utf8'),
-  ) as Record<string, ManifestEntry>;
-
-  it('points roomArtPath at the supplied generated files', () => {
-    const scenes = ['tower', ...ROOM_KEYS] as const;
-    for (const scene of scenes) {
-      expect(roomArtPath(scene)).toBe(`/assets/generated/${scene}.webp`);
-      expect(manifest[scene]?.file).toBe(`${scene}.webp`);
-    }
-  });
-
-  it('keeps the coded artwork dimensions in sync with the manifest', () => {
-    expect(manifest['tower']?.dimensions).toEqual([TOWER_ART.width, TOWER_ART.height]);
-    for (const key of ROOM_KEYS) {
-      expect(manifest[key]?.dimensions).toEqual([ROOM_ART.width, ROOM_ART.height]);
-    }
-  });
-
-  it('ships every referenced artwork file', () => {
-    const dir = fileURLToPath(new URL('../public/assets/generated/', import.meta.url));
-    const scenes = ['tower', ...ROOM_KEYS];
-    for (const scene of scenes) {
-      expect(() => readFileSync(`${dir}${scene}.webp`)).not.toThrow();
-    }
-  });
-});
-
 describe('tower artwork layout', () => {
   it('keeps floor bands inside the artwork', () => {
     const model = buildTowerModel(makeStation(MAX_CHANNELS));
     for (const towerFloor of model.floors) {
-      const band = floorBand(towerFloor.level);
+      const band = towerFloor.kind === 'mast' ? roofBand(model.maxLevel) : floorBand(towerFloor.level);
+      expect(band.h * 3).toBeGreaterThanOrEqual(44);
       expect(band.x).toBeGreaterThanOrEqual(0);
       expect(band.y).toBeGreaterThanOrEqual(0);
       expect(band.x + band.w).toBeLessThanOrEqual(100);

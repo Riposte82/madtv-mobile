@@ -4,3 +4,6 @@ dist/
 playwright-report/
 test-results/
 artifacts/
+public/assets/generated/
+tests/tmp-*.test.ts
+references/mad-tv/private-research/

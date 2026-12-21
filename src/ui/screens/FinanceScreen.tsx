@@ -95,7 +95,8 @@ export function FinanceScreen() {
             </span>
           </div>
           <div className="item-meta">
-            {t('finance.share')}: {formatPercent(report.marketShare)} · {t('finance.cashShort')}:{' '}
+            {t('finance.revenue')} {formatMoney(report.adRevenue)} · {t('market.cost')} {formatMoney(report.costs)}
+            <br />{t('finance.share')}: {formatPercent(report.marketShare)} · {t('finance.cashShort')}:{' '}
             {formatMoney(report.cash)}
           </div>
         </div>
@@ -107,7 +108,7 @@ export function FinanceScreen() {
         <div className="item-row" key={`${entry.day}-${index}`}>
           <div className="row">
             <span className="muted">
-              {t('common.day')} {entry.day}
+              {t('common.day')} {entry.day} · {entry.label}
             </span>
             <span className={entry.amount >= 0 ? 'positive' : 'negative'}>
               {formatMoney(entry.amount)}

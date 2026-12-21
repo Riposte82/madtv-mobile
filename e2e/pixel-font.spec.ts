@@ -6,7 +6,7 @@ const SHOT_DIR = 'artifacts/visual';
 test('the pixel font loads and is applied to display text only', async ({ page }) => {
   mkdirSync(SHOT_DIR, { recursive: true });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
+  await page.goto('./');
 
   // The OFL font actually loads (not just a fallback declaration).
   await expect
@@ -29,7 +29,7 @@ test('the pixel font loads and is applied to display text only', async ({ page }
 test('the building HUD uses the pixel font without overflow at 320px', async ({ page }) => {
   mkdirSync(SHOT_DIR, { recursive: true });
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.goto('/');
+  await page.goto('./');
   await expect
     .poll(() => page.evaluate(() => document.fonts.check('9px "Press Start 2P"')), {
       timeout: 10_000,

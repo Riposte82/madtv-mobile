@@ -10,25 +10,15 @@ const NAV_BUTTONS = ['Sendeplan', 'Lizenzen', 'Werbung', 'Finanzen', 'Ausbau', '
  * Touch-target audit (MASTER_SPEC §19): every rendered button/select must be
  * at least 44×44 CSS px and must not be clipped by the viewport.
  *
- * Documented allowlist:
- * - `.cell` / `.block` — the schedule board is a dense 48-slot grid of
- *   26×32 px cells inside a horizontally scrolling container. Enlarging them
- *   to 44 px would destroy the time-axis layout; selection works via
- *   tap-to-select plus the detail sheet (see MASTER_SPEC §7).
- * - `.room-hotspot` — optional decorative gag props sized to regions of the
- *   room artwork (6–10 % width); they are never required for progression.
- *
  * The clipping check only applies to controls outside horizontally
  * scrollable ancestors (e.g. the filter-chip row): those are reachable by
  * scrolling, so extending past the viewport edge is not a defect.
  */
 async function auditTouchTargets(page: Page): Promise<string[]> {
   return page.evaluate(() => {
-    const allowlist = '.cell, .block, .room-hotspot';
     const problems: string[] = [];
     const els = Array.from(document.querySelectorAll('button, select'));
     for (const el of els) {
-      if (el.closest(allowlist) !== null) continue;
       const style = getComputedStyle(el);
       if (style.display === 'none' || style.visibility === 'hidden') continue;
       const rect = el.getBoundingClientRect();
@@ -65,7 +55,7 @@ async function auditTouchTargets(page: Page): Promise<string[]> {
 
 test('every control meets the 44 px touch minimum on all screens', async ({ page }) => {
   mkdirSync(SHOT_DIR, { recursive: true });
-  await page.goto('/');
+  await page.goto('./');
 
   for (const nav of NAV_BUTTONS) {
     await page.getByRole('button', { name: nav }).click();
@@ -86,7 +76,7 @@ test('every control meets the 44 px touch minimum on all screens', async ({ page
 test('keeps every screen free of overflow and clipping at 320 px', async ({ page }) => {
   mkdirSync(SHOT_DIR, { recursive: true });
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.goto('/');
+  await page.goto('./');
 
   for (const nav of NAV_BUTTONS) {
     await page.getByRole('button', { name: nav }).click();
@@ -104,7 +94,7 @@ test('keeps every screen free of overflow and clipping at 320 px', async ({ page
 test('supports landscape orientation without breaking the layout', async ({ page }) => {
   mkdirSync(SHOT_DIR, { recursive: true });
   await page.setViewportSize({ width: 844, height: 390 });
-  await page.goto('/');
+  await page.goto('./');
 
   await expect(page.locator('.app-header')).toBeVisible();
   await expect(page.locator('.app-nav')).toBeVisible();

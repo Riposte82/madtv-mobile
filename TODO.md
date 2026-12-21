@@ -190,3 +190,10 @@
 - [x] Localization plumbing (German default, English secondary), runtime language switch (done in Milestone 5; i18n date bugs fixed in Milestone 7).
 - [ ] Mobile/offline device testing pass; performance tuning for low-end iPhones.
 - [ ] Production deployment (separate approval required).
+
+## 2026-12-21 · Browser release follow-up
+
+- [x] Day-one ad campaign, direct film booking, automatic recovery, original tower and studio art, scoped worker, Pages pipeline and install guide.
+- [ ] Run the [release checks](ASTRA_RELEASE_REVIEW.md) in Chromium and WebKit with local preview access, then verify Home Screen install, storage, transitions, touch targets, orientation changes, updates and offline restart on a physical iPhone.
+- [ ] Publish through the reviewed Pages workflow and check its HTTPS URL. Keep generated local references out of public releases.
+- [ ] 88 event definitions are available. Longer-term milestones remain in MASTER_SPEC.

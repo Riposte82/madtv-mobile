@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useGame } from '../app/GameProvider';
 import { playerStation, randomSeedText } from '../app/gameStore';
 import type { Speed } from '../app/gameStore';
@@ -16,7 +16,7 @@ import { RivalsScreen } from './screens/RivalsScreen';
 import { StatsScreen } from './screens/StatsScreen';
 import { SaveMenu } from './SaveMenu';
 
-type ScreenId = 'schedule' | 'market' | 'ads' | 'finance' | 'building' | 'rivals' | 'stats';
+export type ScreenId = 'schedule' | 'market' | 'ads' | 'finance' | 'building' | 'rivals' | 'stats';
 
 const SCREENS: { id: ScreenId; navKey: string }[] = [
   { id: 'schedule', navKey: 'nav.schedule' },
@@ -28,7 +28,7 @@ const SCREENS: { id: ScreenId; navKey: string }[] = [
   { id: 'stats', navKey: 'nav.stats' },
 ];
 
-const SPEEDS: Speed[] = [0, 1, 2, 4];
+const SPEEDS: Speed[] = [0, 1, 2, 4, 8];
 
 export default function App() {
   const { store, state, lang, setLang, t } = useGame();
@@ -37,11 +37,16 @@ export default function App() {
   const [screen, setScreen] = useState<ScreenId>('schedule');
   const [menuOpen, setMenuOpen] = useState(false);
   const [placing, setPlacing] = useState<number | null>(null);
+  const [stationId, setStationId] = useState(player.id);
+  const station = state.stations.find((s) => s.id === stationId && s.isPlayer && s.alive) ?? player;
+  const [focusCell, setFocusCell] = useState<number | null>(null);
+  const [target, setTarget] = useState<{ channel: number; cell: number } | null>(null);
+  const main = useRef<HTMLElement>(null);
   const [toast, setToast] = useState<{ id: number; reason: CommandError } | null>(null);
 
   const notice = store.notice;
   useEffect(() => {
-    if (!notice) return;
+    if (!notice) { setToast(null); return; }
     setToast(notice);
     const timer = window.setTimeout(() => setToast(null), 2600);
     return () => window.clearTimeout(timer);
@@ -49,9 +54,28 @@ export default function App() {
 
   const placingProgramme = placing !== null ? state.catalogue[placing] : undefined;
 
+  const navigate = (id: ScreenId): void => {
+    setPlacing(null);
+    setTarget(null);
+    setFocusCell(null);
+    setScreen(id);
+    main.current?.scrollTo(0, 0);
+    main.current?.focus({ preventScroll: true });
+  };
+
   const startPlacing = (programmeId: number): void => {
-    setPlacing(programmeId);
-    setScreen('schedule');
+    if (target) {
+      const result = store.dispatch({ type: 'placeProgramme', programmeId, ...target, stationId: station.id });
+      if (!result.ok) return;
+    }
+    navigate('schedule');
+    if (target) setFocusCell(target.cell);
+    else setPlacing(programmeId);
+  };
+
+  const openMenu = (): void => {
+    store.setMenuOpen(true);
+    setMenuOpen(true);
   };
 
   const gameOver = !player.alive;
@@ -80,6 +104,7 @@ export default function App() {
                   key={speed}
                   type="button"
                   className={`speed-btn${store.speed === speed ? ' active' : ''}`}
+                  aria-pressed={store.speed === speed}
                   onClick={() => store.setSpeed(speed)}
                 >
                   {speed === 0 ? t('speed.pause') : `${speed}×`}
@@ -90,13 +115,14 @@ export default function App() {
               type="button"
               className="lang-btn"
               data-testid="menu-open"
-              onClick={() => setMenuOpen(true)}
+              onClick={openMenu}
             >
               {t('menu.open')}
             </button>
             <button
               type="button"
               className="lang-btn"
+              aria-label={lang === 'de' ? 'English' : 'Deutsch'}
               onClick={() => setLang(lang === 'de' ? 'en' : 'de')}
             >
               {t('lang.switch')}
@@ -105,20 +131,32 @@ export default function App() {
         </div>
       </header>
 
-      <main className="app-main">
+      {store.storageError && <div role="alert" className="warning">{t('menu.error')}</div>}
+      <main className="app-main" tabIndex={-1} ref={main} aria-label={t(`nav.${screen}`)} key={store.session}>
         {screen === 'schedule' && (
-          <ScheduleScreen placing={placing} onPlaced={() => setPlacing(null)} />
+          <ScheduleScreen
+            station={station}
+            onStation={(id) => { setStationId(id); setPlacing(null); setFocusCell(null); }}
+            focusCell={focusCell}
+            placing={placing}
+            onPlaced={(cell) => { setFocusCell(cell); setPlacing(null); }}
+            onPick={(channel, cell) => {
+              navigate('market');
+              setTarget({ channel, cell });
+            }}
+            navigate={navigate}
+          />
         )}
-        {screen === 'market' && <MarketScreen onPlan={startPlacing} />}
+        {screen === 'market' && <MarketScreen station={station} target={target} onPlan={startPlacing} />}
         {screen === 'ads' && <AdsScreen />}
         {screen === 'finance' && <FinanceScreen />}
-        {screen === 'building' && <BuildingScreen />}
+        {screen === 'building' && <BuildingScreen navigate={navigate} />}
         {screen === 'rivals' && <RivalsScreen />}
         {screen === 'stats' && <StatsScreen />}
       </main>
 
       {placing !== null && placingProgramme && (
-        <div className="placing-banner">
+        <div className="placing-banner" role="status">
           <span>{t('schedule.placing', { title: placingProgramme.title })}</span>
           <button type="button" onClick={() => setPlacing(null)}>
             {t('schedule.cancel')}
@@ -126,13 +164,14 @@ export default function App() {
         </div>
       )}
 
-      <nav className="app-nav">
+      <nav className="app-nav" aria-label={t('nav.title')}>
         {SCREENS.map(({ id, navKey }) => (
           <button
             key={id}
             type="button"
             className={`nav-btn${screen === id ? ' active' : ''}`}
-            onClick={() => setScreen(id)}
+            aria-current={screen === id ? 'page' : undefined}
+            onClick={() => navigate(id)}
           >
             {t(navKey)}
           </button>
@@ -140,38 +179,44 @@ export default function App() {
       </nav>
 
       {toast && (
-        <div key={toast.id} className="toast">
+        <div key={toast.id} className="toast" role="alert">
           {t(`error.${toast.reason}`)}
         </div>
       )}
 
       {menuOpen && (
         <SaveMenu
-          onClose={() => {
+          onClose={(changed) => {
+            store.setMenuOpen(false);
             setMenuOpen(false);
-            setPlacing(null);
+            if (changed) {
+              setStationId(player.id);
+              navigate('schedule');
+            }
           }}
         />
       )}
 
-      {gameOver && (
-        <div className="overlay">
+      {gameOver && !menuOpen && (
+        <dialog className="overlay" aria-labelledby="gameover" onCancel={(event) => event.preventDefault()}
+          ref={(dialog) => { if (dialog && !dialog.open) dialog.showModal(); }}>
           <div className="overlay-card">
-            <h2>{t('gameover.title')}</h2>
+            <h2 id="gameover">{t('gameover.title')}</h2>
             <p>{t('gameover.text')}</p>
+            <button className="btn" type="button" onClick={openMenu}>{t('menu.load')}</button>
             <button
               type="button"
               className="btn primary"
               onClick={() => {
                 store.newGame(randomSeedText(), state.classic);
-                setPlacing(null);
-                setScreen('schedule');
+                setStationId(player.id);
+                navigate('schedule');
               }}
             >
               {t('gameover.restart')}
             </button>
           </div>
-        </div>
+        </dialog>
       )}
     </div>
   );

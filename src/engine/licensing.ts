@@ -1,3 +1,4 @@
+import { addLedgerEntry } from './finance';
 import type { GameState, GameEvent, Programme } from './types';
 
 export const YEAR_SCOPE_DAYS = 365;
@@ -43,6 +44,7 @@ export function acquireLicence(state: GameState, stationId: number, programme: P
   const station = state.stations[stationId];
   if (!station || station.cash < acquisitionCost(programme)) return false;
   station.cash -= acquisitionCost(programme);
+  addLedgerEntry(state, station.id, state.day, `Lizenz · ${programme.title}`, -acquisitionCost(programme));
   programme.heldBy = stationId;
   programme.licenceExpiryDay = licenceExpiryFor(state.day, programme);
   return true;
@@ -58,12 +60,12 @@ export interface ExpiredLicence {
 }
 
 // Clears flat licences whose term ended; caller turns the results into events.
-export function checkExpiries(state: GameState): ExpiredLicence[] {
+export function checkExpiries(state: GameState, asOfDay = state.day): ExpiredLicence[] {
   const expired: ExpiredLicence[] = [];
   for (const programme of state.catalogue) {
     if (programme.licenceType !== 'flat' || programme.heldBy === null) continue;
     const expiry = programme.licenceExpiryDay;
-    if (expiry !== null && expiry <= state.day) {
+    if (expiry !== null && expiry <= asOfDay) {
       expired.push({ programmeId: programme.id, stationId: programme.heldBy });
       programme.heldBy = null;
       programme.licenceExpiryDay = null;

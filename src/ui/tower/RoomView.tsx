@@ -1,41 +1,37 @@
-// Illustrated room interior for a floor, opened only after the character has
-// crossed the door on the tower view. Uses the supplied generated artwork as
-// background with hotspot overlays for small interactive gimmicks. Overlay
-// coordinates are provisional (see roomArt.ts header).
+import { Prop, StudioArt } from './StudioArt';
+import type { ScreenId } from '../App';
 import { useState } from 'react';
 import { useGame } from '../../app/GameProvider';
 import type { TowerFloor } from './towerModel';
-import { ROOM_GIMMICKS, roomArtForFloor, roomArtLabel, roomArtPath } from './roomArt';
+import { ROOM_GIMMICKS, roomArtForFloor, roomArtLabel } from './roomArt';
 
 interface RoomViewProps {
   floor: TowerFloor;
   onExit: () => void;
+  navigate: (id: ScreenId) => void;
 }
 
-export function RoomView({ floor, onExit }: RoomViewProps) {
-  const { t } = useGame();
+export function RoomView({ floor, onExit, navigate }: RoomViewProps) {
+  const { t, state } = useGame();
   const artKey = roomArtForFloor(floor);
   const [activated, setActivated] = useState<Record<string, boolean>>({});
-  const [artFailed, setArtFailed] = useState(false);
+
 
   if (artKey === null) return null;
   const gimmicks = ROOM_GIMMICKS[artKey];
+  const routes: Record<typeof artKey, ScreenId[]> = {
+    'player-office': ['ads', 'finance', 'rivals'],
+    'boss-office': ['finance', 'stats'],
+    archive: ['market', 'schedule'],
+    schedule: ['schedule', 'ads'],
+    studio: ['market', 'stats'],
+  };
 
   return (
     <section className="tower-panel room-panel" data-testid="room-panel">
       <p className="muted tower-hint">{roomArtLabel(t, artKey)}</p>
       <div className="room-art" data-testid="room-view" data-room={artKey}>
-        {artFailed ? (
-          <div className="room-art-missing" />
-        ) : (
-          <img
-            className="room-art-bg"
-            src={roomArtPath(artKey)}
-            alt=""
-            draggable={false}
-            onError={() => setArtFailed(true)}
-          />
-        )}
+        <StudioArt room={artKey} night={state.cell < 14 || state.cell >= 40} />
         {gimmicks.map((g) => {
           const on = activated[g.id] === true;
           return (
@@ -56,10 +52,14 @@ export function RoomView({ floor, onExit }: RoomViewProps) {
               onClick={() =>
                 setActivated((a) => ({ ...a, [g.id]: a[g.id] !== true }))
               }
-            />
+            ><Prop id={g.id} /></button>
           );
         })}
-        <button type="button" className="btn room-exit" data-testid="room-exit" onClick={onExit}>
+      </div>
+      <div className="plan-actions">
+        {routes[artKey].map((id) => <button key={id} type="button" className="btn primary"
+          data-testid={`room-go-${id}`} onClick={() => navigate(id)}>{t(`nav.${id}`)}</button>)}
+        <button type="button" autoFocus className="btn" data-testid="room-exit" onClick={onExit}>
           {t('room.exit')}
         </button>
       </div>

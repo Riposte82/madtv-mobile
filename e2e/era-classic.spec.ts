@@ -5,7 +5,7 @@ const SHOT_DIR = 'artifacts/visual';
 
 test('the header shows the current era badge', async ({ page }) => {
   mkdirSync(SHOT_DIR, { recursive: true });
-  await page.goto('/');
+  await page.goto('./');
 
   const badge = page.getByTestId('era-badge');
   await expect(badge).toBeVisible();
@@ -15,11 +15,12 @@ test('the header shows the current era badge', async ({ page }) => {
 });
 
 test('classic mode starts a permanent 1990s game', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
   await page.getByTestId('menu-open').click();
   await expect(page.getByTestId('save-menu')).toBeVisible();
 
   await page.getByTestId('classic-toggle').check();
+  page.once('dialog', (dialog) => dialog.accept());
   await page.getByTestId('new-game').click();
   await expect(page.getByTestId('save-menu')).toBeHidden();
 
@@ -31,7 +32,7 @@ test('classic mode starts a permanent 1990s game', async ({ page }) => {
 test('keeps the header free of page overflow at 320 px with the era badge', async ({ page }) => {
   mkdirSync(SHOT_DIR, { recursive: true });
   await page.setViewportSize({ width: 320, height: 700 });
-  await page.goto('/');
+  await page.goto('./');
 
   await expect(page.getByTestId('era-badge')).toBeVisible();
   await expect

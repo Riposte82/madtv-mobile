@@ -1,3 +1,4 @@
+import { CELLS_PER_DAY } from '../engine/config';
 import { advance, applyCommand, createGame } from '../engine/sim';
 import type { Command, CommandError, CommandResult, GameState, Station } from '../engine/types';
 import { AUTO_SAVE_KEY, SaveSlots } from '../persist/saveSlots';
@@ -6,7 +7,7 @@ import type { SaveSlotInfo } from '../persist/saveSlots';
 // Speed 0 pauses. 1x plays one 30-minute cell per real second, so a game day
 // takes 48 s. The engine stays deterministic; only this UI-side accumulator is
 // wall-clock driven.
-export type Speed = 0 | 1 | 2 | 4;
+export type Speed = 0 | 1 | 2 | 4 | 8;
 
 export const MS_PER_CELL_AT_1X = 1000;
 const MAX_FRAME_DELTA_MS = 250;
@@ -37,12 +38,14 @@ export class GameStore {
   private pausedByVisibility = false;
   private noticeSeq = 0;
   private slots: SaveSlots | null;
-  private lastDay: number;
+  private menuOpen = false;
+  private protectAutosave = false;
+  storageError = false;
+  session = 0;
 
   constructor(seedText: string, slots?: SaveSlots) {
     this.state = createGame(seedText);
     this.slots = slots ?? null;
-    this.lastDay = this.state.day;
   }
 
   newGame(seedText: string, classic = false): void {
@@ -50,7 +53,53 @@ export class GameStore {
     this.accumulator = 0;
     this.speed = 1;
     this.notice = null;
-    this.lastDay = this.state.day;
+    this.session++;
+    this.protectAutosave = false;
+    this.autosave();
+    this.notify();
+  }
+
+  // Finish recovery before starting the timer or allowing user commands.
+  async restore(): Promise<void> {
+    if (!this.slots) return;
+    try {
+      if (await this.slots.hasAutosave()) {
+        this.state = await this.slots.load(AUTO_SAVE_KEY);
+        this.speed = 0;
+      }
+    } catch {
+      // Preserve an unreadable or newer save until explicit new game/load.
+      this.speed = 0;
+      this.storageError = true;
+      this.protectAutosave = true;
+    }
+    this.notify();
+  }
+
+  autosave(): void {
+    if (!this.slots || this.protectAutosave) return;
+    void this.slots.save(AUTO_SAVE_KEY, this.state).then(
+      () => this.setStorageError(false),
+      () => this.setStorageError(true),
+    );
+  }
+
+  private setStorageError(error: boolean): void {
+    if (error === this.storageError) return;
+    this.storageError = error;
+    this.notify();
+  }
+
+  setMenuOpen(open: boolean): void {
+    this.menuOpen = open;
+  }
+
+  finishDay(): void {
+    if (!playerStation(this.state).alive || this.menuOpen) return;
+    this.speed = 0;
+    this.accumulator = 0;
+    advance(this.state, CELLS_PER_DAY - this.state.cell);
+    this.autosave();
     this.notify();
   }
 
@@ -64,15 +113,17 @@ export class GameStore {
   getVersion = (): number => this.version;
 
   isRunning(): boolean {
-    return this.speed > 0 && !this.pausedByVisibility;
+    return this.speed > 0 && !this.pausedByVisibility && !this.menuOpen && playerStation(this.state).alive;
   }
 
   setSpeed(speed: Speed): void {
     this.speed = speed;
+    if (speed === 0) this.autosave();
     this.notify();
   }
 
   setPausedByVisibility(hidden: boolean): void {
+    if (hidden && !this.pausedByVisibility) this.autosave();
     this.pausedByVisibility = hidden;
     this.accumulator = 0;
     this.notify();
@@ -84,11 +135,13 @@ export class GameStore {
     this.accumulator += Math.min(deltaMs, MAX_FRAME_DELTA_MS) * this.speed;
     const steps = Math.floor(this.accumulator / MS_PER_CELL_AT_1X);
     if (steps <= 0) return;
-    this.accumulator -= steps * MS_PER_CELL_AT_1X;
-    advance(this.state, steps);
-    if (this.state.day !== this.lastDay) {
-      this.lastDay = this.state.day;
-      if (this.slots) void this.slots.save(AUTO_SAVE_KEY, this.state);
+    const previousDay = this.state.day;
+    const ticks = Math.min(steps, CELLS_PER_DAY - this.state.cell);
+    this.accumulator -= ticks * MS_PER_CELL_AT_1X;
+    advance(this.state, ticks);
+    if (this.state.day !== previousDay) {
+      if (!playerStation(this.state).alive) this.speed = 0;
+      this.autosave();
     }
     this.notify();
   }
@@ -110,9 +163,11 @@ export class GameStore {
       return false;
     }
     this.accumulator = 0;
-    this.speed = 1;
+    this.speed = 0;
     this.notice = null;
-    this.lastDay = this.state.day;
+    this.session++;
+    this.protectAutosave = false;
+    this.autosave();
     this.notify();
     return true;
   }
@@ -126,6 +181,8 @@ export class GameStore {
     if (!result.ok) {
       this.noticeSeq += 1;
       this.notice = { id: this.noticeSeq, reason: result.reason };
+    } else {
+      this.autosave();
     }
     this.notify();
     return result;

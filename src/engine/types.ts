@@ -280,6 +280,7 @@ export interface SaveDocument {
 }
 
 export type Command =
+  | { type: 'fillSchedule'; stationId: number }
   | { type: 'placeProgramme'; programmeId: number; channel: number; cell: number; stationId?: number }
   | { type: 'clearSlot'; channel: number; cell: number; stationId?: number }
   | { type: 'acquireLicence'; programmeId: number }

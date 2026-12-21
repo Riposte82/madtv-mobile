@@ -25,9 +25,9 @@ describe('ads', () => {
 
   it('refreshOffers waits for nextContractDay then tops up', () => {
     const state = createGame('ads-refresh');
-    // Day 1 is before CONTRACT_OFFER_MIN_DAY, so nothing is generated yet.
+    // Only the introductory campaign is available before the regular market.
     refreshOffers(state);
-    expect(state.offers).toHaveLength(0);
+    expect(state.offers).toHaveLength(1);
     state.day = 3;
     state.nextContractDay = 3;
     refreshOffers(state);

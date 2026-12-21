@@ -60,9 +60,9 @@ export function reachFor(station: Station): number {
   return station.coverage * (1 + station.reputation / 200);
 }
 
-export function countSameDayBroadcasts(schedule: readonly number[][], programmeId: number): number {
+export function countSameDayBroadcasts(schedule: readonly number[][], programmeId: number, catalogue?: readonly Programme[]): number {
   let count = 0;
-  for (const block of blocksInSchedule(schedule)) {
+  for (const block of blocksInSchedule(schedule, catalogue)) {
     if (block.programmeId === programmeId) count += 1;
   }
   return count;
@@ -77,6 +77,8 @@ export function competitionFor(
   let draw = 0;
   for (const station of state.stations) {
     if (station.id === stationId || !station.alive) continue;
+    // A continuous run of the same show is one competing choice. Count
+    // individual airings separately for fatigue, licence fees and ads.
     for (const block of blocksInSchedule(station.schedule)) {
       if (block.programmeId === DEAD_AIR) continue;
       if (daypartForCell(block.startCell) !== daypart) continue;
@@ -160,7 +162,7 @@ export function forecast(
       },
     };
   }
-  const sameDayCount = Math.max(1, countSameDayBroadcasts(station.schedule, programme.id));
+  const sameDayCount = Math.max(1, countSameDayBroadcasts(station.schedule, programme.id, state.catalogue));
   const audience = broadcastAudience(state, station, programme, daypart, sameDayCount);
   return {
     day: state.day,

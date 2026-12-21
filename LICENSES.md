@@ -49,13 +49,16 @@ exit 0.
   "Press Start 2P") under the **SIL Open Font License 1.1**, added 2026-12-12 as the display/HUD
   font. Provenance: `https://github.com/google/fonts/tree/main/ofl/pressstart2p` (fetched
   2026-12-12). The licence text ships in `public/assets/fonts/OFL-PressStart2P.txt`; the font
-  binary is bundled by Vite from `src/ui/fonts/PressStart2P-Regular.ttf` (hashed asset, cached by
-  the service worker's cache-first runtime fill after the first online load). Body copy remains on
-  the system font stack. OFL is GPL-3.0-compatible for bundling; the reserved font name is not
-  used to market the product.
-- Artwork: original pixel art created for this project, or CC0/CC-BY assets with attribution in
-  `public/assets/CREDITS.md`.
-- Audio: original or CC0/CC-BY, same attribution rule.
+  binary is bundled by Vite from `src/ui/fonts/PressStart2P-Regular.ttf` (hashed asset, cached by the
+  versioned offline worker during installation). Body copy uses system fonts.
+- The release uses the original Senderhaus signal icon and its 180, 192 and 512 px PNG
+  renditions rasterized with GDK Pixbuf. The harbour studio, building and props are
+  hand-authored inline SVG in `src/ui/tower/StudioArt.tsx`. The employee sprite is in
+  `TowerView.tsx`. The station jingle is an original two-voice Web Audio sequence
+  in `src/ui/StationJingle.tsx`. These project contributions use the repository licence.
+- Vite copies only reviewed public files. The locally supplied generated scenes, notes,
+  references, tests and captures are excluded. The build assembles `NOTICE.txt` from the
+  project GPL, the shared React/React DOM/Scheduler MIT notice and the font's OFL.
 
 ## Reference material
 

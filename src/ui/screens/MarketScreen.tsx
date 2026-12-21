@@ -1,182 +1,105 @@
 import { useState } from 'react';
 import { useGame } from '../../app/GameProvider';
-import { playerStation } from '../../app/gameStore';
 import { GENRES } from '../../engine/config';
+import { isFeatureFilm } from '../../engine/catalog';
+import { cellLabel } from '../../engine/clock';
 import { forecast } from '../../engine/audience';
-import { marketOfferIds } from '../../engine/licensing';
-import type { Genre, Programme } from '../../engine/types';
+import { canBroadcastLicence, isMarketOffer, perBroadcastFee } from '../../engine/licensing';
+import { canPlaceAt, cellsForDuration } from '../../engine/schedule';
+import type { Genre, Station } from '../../engine/types';
 import { formatMoney, formatViewers } from '../format';
 import { genreLabel, licenceLabel, scopeLabel } from '../labels';
 
 interface Props {
+  station: Station;
+  target: { channel: number; cell: number } | null;
   onPlan: (programmeId: number) => void;
 }
 
-type LibraryFilter = 'all' | 'free' | 'perBroadcast' | 'mine';
+const filters = ['all', 'free', 'films', 'offers', 'mine', 'perBroadcast'] as const;
+type Filter = typeof filters[number];
+const PAGE_SIZE = 12;
 
-const PAGE_SIZE = 40;
-const PRIME_CELL = 34;
-
-const FILTER_KEYS: { id: LibraryFilter; key: string }[] = [
-  { id: 'all', key: 'market.filter.all' },
-  { id: 'free', key: 'market.filter.free' },
-  { id: 'perBroadcast', key: 'market.filter.perBroadcast' },
-  { id: 'mine', key: 'market.filter.mine' },
-];
-
-function inLibraryPool(programme: Programme, filter: LibraryFilter, playerId: number): boolean {
-  switch (filter) {
-    case 'free':
-      return programme.licenceType === 'free';
-    case 'perBroadcast':
-      return programme.licenceType === 'perBroadcast';
-    case 'mine':
-      return programme.licenceType === 'flat' && programme.heldBy === playerId;
-    default:
-      return (
-        programme.licenceType === 'free' ||
-        programme.licenceType === 'perBroadcast' ||
-        (programme.licenceType === 'flat' && programme.heldBy === null)
-      );
-  }
-}
-
-export function MarketScreen({ onPlan }: Props) {
+export function MarketScreen({ station, target, onPlan }: Props) {
   const { store, state, t } = useGame();
-  const player = playerStation(state);
-  const [filter, setFilter] = useState<LibraryFilter>('all');
-  const [genreFilter, setGenreFilter] = useState<Genre | 'all'>('all');
-  const [displayCount, setDisplayCount] = useState(PAGE_SIZE);
-
-  const offers = marketOfferIds(state)
-    .map((id) => state.catalogue[id])
-    .filter((p): p is Programme => p !== undefined)
-    .sort((a, b) => a.licenceCost - b.licenceCost);
-
-  const mine = state.catalogue.filter(
-    (p) => p.licenceType === 'flat' && p.heldBy === player.id,
-  );
-
-  const library = state.catalogue
-    .filter((p) => inLibraryPool(p, filter, player.id))
-    .filter((p) => genreFilter === 'all' || p.genre === genreFilter)
-    .sort((a, b) => b.popularity - a.popularity);
-
-  const visible = library.slice(0, displayCount);
+  const [filter, setFilter] = useState<Filter>('all');
+  const [genre, setGenre] = useState<Genre | 'all'>('all');
+  const [search, setSearch] = useState('');
+  const [count, setCount] = useState(PAGE_SIZE);
+  const buying = filter === 'offers' || filter === 'films';
+  const query = search.trim().toLowerCase();
+  const titles = state.catalogue.filter((p) => {
+    if (genre !== 'all' && p.genre !== genre) return false;
+    if (query && !p.title.toLowerCase().includes(query)) return false;
+    if (target && !canPlaceAt(station.schedule, target.channel, target.cell, cellsForDuration(p.durationMin)).ok) return false;
+    if (buying) return isMarketOffer(p) && (filter !== 'films' || isFeatureFilm(p));
+    if (!canBroadcastLicence(state, station.id, p)) return false;
+    if (filter === 'mine') return p.heldBy === station.id;
+    return filter === 'all' || p.licenceType === filter;
+  });
+  titles.sort((a, b) => buying
+    ? a.licenceCost - b.licenceCost
+    : Number(b.heldBy === station.id) - Number(a.heldBy === station.id) ||
+      perBroadcastFee(a) - perBroadcastFee(b) || b.popularity - a.popularity);
 
   return (
     <div>
-      <h2 className="section-title">{t('market.offers')}</h2>
-      {offers.length === 0 && <p className="empty">{t('market.none')}</p>}
-      {offers.map((programme) => {
-        const expected = forecast(state, player.id, programme.id, 0, PRIME_CELL).totalViewers;
-        return (
-          <div className="item-row" key={programme.id}>
-            <div className="item-title">{programme.title}</div>
-            <div className="item-meta">
-              {genreLabel(t, programme.genre)} · {licenceLabel(t, programme.licenceType)} ·{' '}
-              {scopeLabel(t, programme.licenceScope)} · {t('market.expected')}:{' '}
-              {formatViewers(expected)}
-            </div>
-            <div className="item-actions">
-              <span className="grow muted">
-                {t('market.cost')}: {formatMoney(programme.licenceCost)}
-              </span>
-              <button
-                type="button"
-                className="btn small primary"
-                disabled={player.cash < programme.licenceCost}
-                onClick={() => store.dispatch({ type: 'acquireLicence', programmeId: programme.id })}
-              >
-                {t('market.buy')}
-              </button>
-            </div>
-          </div>
-        );
-      })}
-
-      {mine.length > 0 && (
-        <>
-          <h2 className="section-title">{t('market.mine')}</h2>
-          {mine.map((programme) => (
-            <div className="item-row" key={programme.id}>
-              <div className="item-title">{programme.title}</div>
-              <div className="item-meta">
-                {genreLabel(t, programme.genre)} ·{' '}
-                {programme.licenceScope === 'year' && programme.licenceExpiryDay !== null
-                  ? t('market.expires', { day: programme.licenceExpiryDay })
-                  : scopeLabel(t, programme.licenceScope)}
-              </div>
-              <div className="item-actions">
-                <span className="grow" />
-                <button type="button" className="btn small" onClick={() => onPlan(programme.id)}>
-                  {t('market.plan')}
-                </button>
-              </div>
-            </div>
-          ))}
-        </>
-      )}
-
-      <h2 className="section-title">{t('market.library')}</h2>
-      <div className="filter-row">
-        {FILTER_KEYS.map(({ id, key }) => (
-          <button
-            key={id}
-            type="button"
-            className={`filter-chip${filter === id ? ' active' : ''}`}
-            onClick={() => {
-              setFilter(id);
-              setDisplayCount(PAGE_SIZE);
-            }}
-          >
-            {t(key)}
+      <h2 className="section-title">{t('market.library')} · {station.name}</h2>
+      {target && <p className="hint">{t('schedule.channel')} {target.channel + 1} · {cellLabel(target.cell)} · {t('market.fits')}</p>}
+      <div className="filter-row market-filters">
+        {filters.map((id) => ((id !== 'offers' && id !== 'films') || station.id === 0) && (
+          <button key={id} type="button" className={`filter-chip${filter === id ? ' active' : ''}`}
+            aria-pressed={filter === id} onClick={() => { setFilter(id); setCount(PAGE_SIZE); }}>
+            {t(id === 'offers' ? 'market.offers' : `market.filter.${id}`)}
           </button>
         ))}
-        <select
-          className="filter-chip"
-          value={genreFilter}
-          onChange={(event) => {
-            setGenreFilter(event.target.value as Genre | 'all');
-            setDisplayCount(PAGE_SIZE);
-          }}
-        >
-          <option value="all">{t('market.filter.all')}</option>
-          {GENRES.map((genre) => (
-            <option key={genre} value={genre}>
-              {genreLabel(t, genre)}
-            </option>
-          ))}
+      </div>
+      <div className="filter-row search-row">
+        <input type="search" placeholder={t('market.search')} aria-label={t('market.search')} value={search}
+          onChange={(e) => { setSearch(e.target.value); setCount(PAGE_SIZE); }} />
+        <select className="filter-chip" value={genre} aria-label={t('ads.genre')}
+          onChange={(e) => { setGenre(e.target.value as Genre | 'all'); setCount(PAGE_SIZE); }}>
+          <option value="all">{t('ads.genre')} · {t('market.filter.all')}</option>
+          {GENRES.map((g) => <option key={g} value={g}>{genreLabel(t, g)}</option>)}
         </select>
       </div>
-      {visible.length === 0 && <p className="empty">{t('market.none')}</p>}
-      {visible.map((programme) => (
-        <div className="item-row" key={programme.id}>
-          <div className="item-title">{programme.title}</div>
-          <div className="item-meta">
-            {genreLabel(t, programme.genre)} · {licenceLabel(t, programme.licenceType)} ·{' '}
-            {programme.productionYear} · {programme.country} ·{' '}
-            {t('market.popularity')}: {programme.popularity}
-          </div>
-          <div className="item-actions">
-            <span className="grow" />
-            <button type="button" className="btn small" onClick={() => onPlan(programme.id)}>
-              {t('market.plan')}
-            </button>
-          </div>
-        </div>
-      ))}
-      {library.length > displayCount && (
-        <div className="item-actions" style={{ padding: '4px 12px' }}>
-          <button
-            type="button"
-            className="btn small"
-            onClick={() => setDisplayCount((count) => count + PAGE_SIZE)}
-          >
-            {t('market.more')}
-          </button>
-        </div>
-      )}
+      {titles.length === 0 && <p className="empty">{t('market.none')}</p>}
+      <div className="catalogue">
+        {titles.slice(0, count).map((p) => {
+          const expected = forecast(state, station.id, p.id, target?.channel ?? 0, target?.cell ?? 34);
+          const price = buying ? p.licenceCost : perBroadcastFee(p);
+          return (
+            <article className="item-row" key={p.id} data-testid="market-title">
+              <div className="item-title">{p.title}</div>
+              <div className="item-meta">
+                {isFeatureFilm(p) && t('market.film') + ' · '}{genreLabel(t, p.genre)} · {t('schedule.minutes', { n: p.durationMin })} · {p.productionYear} · {p.country}
+              </div>
+              <div className="item-meta">
+                {t('market.quality')} {p.quality} · {t('market.popularity')} {p.popularity} ·{' '}
+                {t(target ? 'schedule.expected' : 'market.expected')} {formatViewers(expected.totalViewers)}
+              </div>
+              <div className="item-actions">
+                <span className="grow">
+                  {licenceLabel(t, p.licenceType)}
+                  {p.licenceType === 'flat' && <> · {p.licenceExpiryDay
+                    ? t('market.expires', { day: p.licenceExpiryDay }) : scopeLabel(t, p.licenceScope)}</>}
+                  {price > 0 && <strong> · {formatMoney(price)}</strong>}
+                </span>
+                <button className="btn primary" type="button" disabled={buying && station.cash < price}
+                  onClick={() => {
+                    if (buying && !store.dispatch({ type: 'acquireLicence', programmeId: p.id }).ok) return;
+                    onPlan(p.id);
+                  }}>
+                  {t(buying ? 'market.buy' : 'market.plan')}
+                </button>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+      {titles.length > count && <button className="btn more" type="button" onClick={() => setCount(count + PAGE_SIZE)}>
+        {t('market.more')} · {count}/{titles.length}
+      </button>}
     </div>
   );
 }

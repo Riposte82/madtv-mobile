@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 const DAY2_HEADER = 'Mittwoch, 2. Januar 1991';
 
 test('boots with the German UI and navigates between screens', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.locator('.app-name')).toHaveText('Senderhaus');
   await expect(page.locator('.header-date')).toHaveText('Dienstag, 1. Januar 1991');
 
@@ -15,7 +15,7 @@ test('boots with the German UI and navigates between screens', async ({ page }) 
 });
 
 test('the game clock advances at 1x and freezes on pause', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
   const clock = page.locator('.header-clock');
   const initial = await clock.textContent();
   expect(initial).not.toBeNull();
@@ -28,7 +28,7 @@ test('the game clock advances at 1x and freezes on pause', async ({ page }) => {
 });
 
 test('saves a slot, reloads and restores the game state', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
   // 4x speed resolves a full game day in ~12 s of wall clock.
   await page.getByRole('button', { name: '4×' }).click();
   await expect(page.locator('.header-date')).toHaveText(DAY2_HEADER, { timeout: 40_000 });
@@ -36,10 +36,12 @@ test('saves a slot, reloads and restores the game state', async ({ page }) => {
   await page.getByTestId('menu-open').click();
   await page.getByTestId('save-slot').click();
   await expect(page.locator('[data-slot-key^="save-"]')).toBeVisible();
-  await page.getByRole('button', { name: 'Schließen' }).click();
+  await page.getByTestId('save-menu').getByRole('button', { name: 'Schließen', exact: true }).click();
 
   await page.reload();
-  await expect(page.locator('.header-date')).toHaveText('Dienstag, 1. Januar 1991');
+  await expect(page.locator('.header-date')).toHaveText(DAY2_HEADER);
+  await page.getByTestId('finish-day').click();
+  await expect(page.locator('.header-date')).not.toHaveText(DAY2_HEADER);
 
   await page.getByTestId('menu-open').click();
   const savedRow = page.locator('[data-slot-key^="save-"]').first();
@@ -52,7 +54,7 @@ test('saves a slot, reloads and restores the game state', async ({ page }) => {
 });
 
 test('the app keeps working offline via the service worker', async ({ page, context }) => {
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.locator('.app-name')).toHaveText('Senderhaus');
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute(
     'href',

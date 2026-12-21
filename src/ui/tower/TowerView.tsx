@@ -1,8 +1,4 @@
-// Senderhaus tower view driven by the supplied generated artwork (tower.webp,
-// closed doors only) with HTML overlay layers: floor hitboxes, lift car and
-// the walking employee. Tapping a floor plans walk → lift → walk-to-door →
-// door crossing; BuildingScreen opens the room artwork once the character
-// has crossed the door (onArrive).
+import { TowerArt } from './StudioArt';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGame } from '../../app/GameProvider';
 import { playerStation } from '../../app/gameStore';
@@ -21,7 +17,6 @@ import {
   roofBand,
   floorBaselinePct,
   roomArtForFloor,
-  roomArtPath,
 } from './roomArt';
 
 const SCREEN_PALETTE = ['#e2574c', '#4c8fe2', '#4ce28a', '#e2c14c', '#b04ce2', '#4cd6e2'];
@@ -120,7 +115,6 @@ export function TowerView({ selectedId, onSelect, onArrive, onPhaseChange }: Tow
   });
   const [rideMs, setRideMs] = useState(0);
   const [atDoor, setAtDoor] = useState(true);
-  const [artFailed, setArtFailed] = useState(false);
   const levelRef = useRef(0);
   const atDoorRef = useRef(true);
   const timersRef = useRef<number[]>([]);
@@ -155,9 +149,9 @@ export function TowerView({ selectedId, onSelect, onArrive, onPhaseChange }: Tow
       if (steps.length === 0) {
         // Reduced motion: jump straight to the floor and door.
         levelRef.current = floor.level;
-        atDoorRef.current = true;
-        setAtDoor(true);
-        setChar({ level: floor.level, xPct: TOWER_ART_LAYOUT.doorX, inLift: false, facing: 1 });
+        atDoorRef.current = enterable;
+        setAtDoor(enterable);
+        setChar({ level: floor.level, xPct: enterable ? TOWER_ART_LAYOUT.doorX : TOWER_ART_LAYOUT.liftX, inLift: !enterable, facing: 1 });
         applyPhase('idle');
         onArrive(floor.id);
         return;
@@ -179,10 +173,9 @@ export function TowerView({ selectedId, onSelect, onArrive, onPhaseChange }: Tow
         }
         applyPhase(step.phase);
       };
-      applyPhase(steps[0]!.phase);
       atDoorRef.current = false;
       setAtDoor(false);
-      setChar((c) => ({ ...c, facing: TOWER_ART_LAYOUT.liftX > c.xPct ? 1 : -1 }));
+      applyStep(steps[0]!);
       const timers = timersRef.current;
       let acc = 0;
       for (let i = 1; i < steps.length; i += 1) {
@@ -215,17 +208,7 @@ export function TowerView({ selectedId, onSelect, onArrive, onPhaseChange }: Tow
 
   return (
     <div className="tower-art" data-testid="tower-view" aria-label={t('tower.title')}>
-      {artFailed ? (
-        <div className="tower-art-missing" />
-      ) : (
-        <img
-          className="tower-art-bg"
-          src={roomArtPath('tower')}
-          alt=""
-          draggable={false}
-          onError={() => setArtFailed(true)}
-        />
-      )}
+      <TowerArt night={state.cell < 14 || state.cell >= 40} />
 
       {model.floors.map((floor) => {
         const box = floor.kind === 'mast' ? roofBand(model.maxLevel) : floorBand(floor.level);
@@ -241,15 +224,18 @@ export function TowerView({ selectedId, onSelect, onArrive, onPhaseChange }: Tow
             aria-pressed={selectedId === floor.id}
             style={{
               left: `${box.x}%`,
-              top: `${box.y + box.h / 2}%`,
+              top: `${box.y}%`,
               width: `${box.w}%`,
               height: `${box.h}%`,
             }}
+            disabled={phase !== 'idle'}
             onClick={() => {
               onSelect(floor.id);
               startJourney(floor);
             }}
-          />
+          >
+            <span>{floorLabel(t, floor)}</span>
+          </button>
         );
       })}
 

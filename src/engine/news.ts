@@ -104,6 +104,14 @@ const NEWS_TOPIC_BY_KEY: Record<string, NewsTopic> = {
   investorGrant: 'finance',
   fatigueLevy: 'finance',
   adWar: 'market',
+  genreGlut: 'market',
+  freshReboot: 'production',
+  debtForgiveness: 'finance',
+  badPressSympathy: 'rivals',
+  adBoycottScandal: 'market',
+  qualityPurge: 'world',
+  spectrumTax: 'finance',
+  sponsorIncentive: 'production',
 };
 
 export function topicForKey(key: string): NewsTopic {

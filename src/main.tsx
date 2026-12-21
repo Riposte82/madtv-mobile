@@ -12,8 +12,9 @@ createRoot(container).render(
   </GameProvider>,
 );
 
-if ('serviceWorker' in navigator) {
+if (import.meta.env.PROD && !document.getElementById('desktop-notices') && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => undefined);
+    navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
+      .catch(() => console.warn('Senderhaus offline installation failed'));
   });
 }

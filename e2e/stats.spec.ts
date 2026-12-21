@@ -5,7 +5,7 @@ const SHOT_DIR = 'artifacts/visual';
 const DAY2_HEADER = 'Mittwoch, 2. Januar 1991';
 
 test('shows the empty state before the first day is resolved', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
   await page.getByRole('button', { name: 'Statistik' }).click();
   await expect(page.getByRole('heading', { name: 'Statistiken' })).toBeVisible();
   await expect(page.getByText('Senderwert')).toBeVisible();
@@ -14,7 +14,7 @@ test('shows the empty state before the first day is resolved', async ({ page }) 
 });
 
 test('plots charts after the first resolved day and the range chips toggle', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
   // 4x speed resolves a full game day in ~12 s of wall clock.
   await page.getByRole('button', { name: '4×' }).click();
   await expect(page.locator('.header-date')).toHaveText(DAY2_HEADER, { timeout: 40_000 });
@@ -51,7 +51,7 @@ test('plots charts after the first resolved day and the range chips toggle', asy
 test('fits the 320 px viewport with charts rendered', async ({ page }) => {
   mkdirSync(SHOT_DIR, { recursive: true });
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.goto('/');
+  await page.goto('./');
   await page.getByRole('button', { name: '4×' }).click();
   await expect(page.locator('.header-date')).toHaveText(DAY2_HEADER, { timeout: 40_000 });
 

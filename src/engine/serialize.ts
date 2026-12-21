@@ -1,4 +1,4 @@
-import { SAVE_VERSION } from './config';
+import { CELLS_PER_DAY, SAVE_VERSION } from './config';
 import { yearForDay } from './clock';
 import { eraForYear } from './history';
 import { topicForKey } from './news';
@@ -51,7 +51,17 @@ export function decodeSave(doc: SaveDocument): GameState {
   }
   if (typeof doc.seed !== 'number') throw new SaveFormatError('Save document has no numeric seed');
   const state = JSON.parse(JSON.stringify(doc.state), reviver) as GameState;
-  if (typeof state.day !== 'number' || !Array.isArray(state.stations) || !Array.isArray(state.catalogue)) {
+  if (!state || !Number.isInteger(state.day) || state.day < 1 ||
+      !Number.isInteger(state.cell) || state.cell < 0 || state.cell >= CELLS_PER_DAY ||
+      !Array.isArray(state.stations) || !state.stations[0]?.isPlayer ||
+      !Array.isArray(state.catalogue) || !state.catalogue.length ||
+      !Number.isFinite(state.rng?.state) || !state.genrePopularity ||
+      ![state.offers, state.contracts, state.reports, state.ledger, state.loans,
+        state.events, state.commandLog].every(Array.isArray) ||
+      state.stations.some((station, id) => station?.id !== id || !Number.isFinite(station.cash) ||
+        !Array.isArray(station.schedule) || station.schedule.length !== station.channels ||
+        station.schedule.some((row) => !Array.isArray(row) || row.length !== CELLS_PER_DAY ||
+          row.some((value) => value !== -1 && !state.catalogue[value])))) {
     throw new SaveFormatError('Save state is incomplete');
   }
   if (!(state.catalogueByTitleId instanceof Map)) {

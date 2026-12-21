@@ -20,5 +20,6 @@
     "composite": true,
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo"
   },
+  "exclude": ["tests/tmp-*.test.ts"],
   "include": ["src", "tests", "e2e"]
 }

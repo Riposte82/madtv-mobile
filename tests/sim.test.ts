@@ -24,7 +24,8 @@ describe('sim: createGame', () => {
     expect(player.channels).toBe(2);
     expect(player.alive).toBe(true);
     expect(state.stations.every((station) => station.alive)).toBe(true);
-    expect(state.offers).toHaveLength(0);
+    expect(state.offers).toHaveLength(1);
+    expect(state.offers[0]!.advertiser).toBe('Kiosk Komet');
     expect(state.contracts).toHaveLength(0);
   });
 });
@@ -124,7 +125,7 @@ describe('sim: commands', () => {
 
   it('signs contract offers after the market opens', () => {
     const state = createGame('sim-contract');
-    expect(applyCommand(state, { type: 'signContract', offerId: 1 })).toEqual({ ok: false, reason: 'unknownOffer' });
+    expect(applyCommand(state, { type: 'signContract', offerId: 9999 })).toEqual({ ok: false, reason: 'unknownOffer' });
     advanceTicks(state, 3 * CELLS_PER_DAY);
     const offer = state.offers[0]!;
     expect(applyCommand(state, { type: 'signContract', offerId: offer.id }).ok).toBe(true);

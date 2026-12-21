@@ -281,7 +281,7 @@ function contractValue(contract: Contract): number {
 // offer's segments, using the engine's own (pure) forecast.
 function expectedSegmentViewers(state: GameState, station: Station, offer: Contract): number {
   let best = 0;
-  for (const block of blocksInSchedule(station.schedule)) {
+  for (const block of blocksInSchedule(station.schedule, state.catalogue)) {
     const view = forecast(state, station.id, block.programmeId, block.channel, block.startCell);
     let sum = 0;
     for (const result of view.segments) {
@@ -480,7 +480,7 @@ function contractProtectedIds(state: GameState, station: Station): Set<number> {
   const protectedIds = new Set<number>();
   const active = state.contracts.filter((contract) => contract.stationId === station.id);
   if (active.length === 0) return protectedIds;
-  for (const block of blocksInSchedule(station.schedule)) {
+  for (const block of blocksInSchedule(station.schedule, state.catalogue)) {
     for (const contract of active) {
       const view = forecast(state, station.id, block.programmeId, block.channel, block.startCell);
       let sum = 0;
@@ -507,7 +507,7 @@ function rivalRotatesSchedule(state: GameState, station: Station): void {
   if (state.day <= START_DAY) return;
   if (state.day % SCHEDULE_ROTATION_DAYS !== 0) return;
   const protectedIds = contractProtectedIds(state, station);
-  for (const block of blocksInSchedule(station.schedule)) {
+  for (const block of blocksInSchedule(station.schedule, state.catalogue)) {
     if (protectedIds.has(block.programmeId)) continue;
     clearRange(station.schedule, block.channel, block.startCell, block.cellCount);
   }

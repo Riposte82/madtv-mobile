@@ -13,6 +13,12 @@ import type { AgeRating, Genre, LicenceScope, LicenceType, Programme, RngBox, Se
 
 const GERMAN_MARKETS = new Set(['DE', 'AT', 'CH']);
 
+const FILM_GENRES = new Set<Genre>(['action', 'drama', 'thriller', 'scifi', 'horror', 'comedy']);
+
+export function isFeatureFilm(p: Programme): boolean {
+  return FILM_GENRES.has(p.genre) && p.durationMin >= 90;
+}
+
 const GERMEN_NOUN_POOL = TITLE_NOUNS_DE;
 
 interface GenreProfile {
@@ -136,6 +142,9 @@ export function generateProgramme(box: RngBox, id: number, currentYear: number, 
   const popularity = clampInt(gaussian(box, 48, 24), 0, 100);
   const durationMin = Math.max(10, profile.durationMin + nextRange(box, -5, 5));
   const terms = licenceTerms(box, quality, popularity);
+  // Give part of the rights market a feature-length cut. Keep the RNG
+  // sequence and all already saved runtimes unchanged.
+  const film = terms.licenceType === 'flat' && FILM_GENRES.has(genre) && id % 3 === 0;
   const productionYear = clampInt(currentYear - nextRange(box, 0, 14), 1950, currentYear);
   return {
     id,
@@ -147,7 +156,7 @@ export function generateProgramme(box: RngBox, id: number, currentYear: number, 
     popularity,
     targetSegments: targetSegmentsFor(genre),
     ageRating: profile.ageRating,
-    durationMin,
+    durationMin: film ? (id % 2 ? 90 : 120) : durationMin,
     licenceType: terms.licenceType as LicenceType,
     licenceCost: terms.licenceCost,
     perBroadcastCost: terms.perBroadcastCost,
