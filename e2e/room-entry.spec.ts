@@ -1,3 +1,4 @@
+import { german } from './station';
 // Room-entry behaviour required by Simon: selecting a door sends the character
 // via walk → lift → walk-to-door, and the illustrated room opens ONLY after the
 // door crossing completes. Exiting puts the character back at the doorway.
@@ -40,8 +41,7 @@ async function readCharPhases(page: Page): Promise<string[]> {
 test('opens the room only after walking to the door and crossing it', async ({ page }) => {
   mkdirSync(SHOT_DIR, { recursive: true });
   await page.addInitScript(observeCharPhases);
-  await page.goto('./');
-  await page.getByRole('button', { name: 'Ausbau' }).click();
+  await german(page);
 
   await page.locator('[data-floor-id="channel-0"]').click();
 
@@ -69,8 +69,7 @@ test('opens the room only after walking to the door and crossing it', async ({ p
 });
 
 test('exiting the room leaves the character at the door on the same floor', async ({ page }) => {
-  await page.goto('./');
-  await page.getByRole('button', { name: 'Ausbau' }).click();
+  await german(page);
 
   await page.locator('[data-floor-id="channel-0"]').click();
   await expect(page.getByTestId('room-view')).toBeVisible({ timeout: 8_000 });
@@ -87,8 +86,7 @@ test('exiting the room leaves the character at the door on the same floor', asyn
 
 test('re-tapping the floor at the door only crosses the door again', async ({ page }) => {
   await page.addInitScript(observeCharPhases);
-  await page.goto('./');
-  await page.getByRole('button', { name: 'Ausbau' }).click();
+  await german(page);
 
   await page.locator('[data-floor-id="channel-0"]').click();
   await expect(page.getByTestId('room-view')).toBeVisible({ timeout: 8_000 });
@@ -107,8 +105,7 @@ test('a locked floor delivers to the lift without a room and ignores re-taps', a
   page,
 }) => {
   await page.addInitScript(observeCharPhases);
-  await page.goto('./');
-  await page.getByRole('button', { name: 'Ausbau' }).click();
+  await german(page);
 
   // A new game owns two channels; channel-2 is locked and has no room.
   await page.locator('[data-floor-id="channel-2"]').click();
@@ -130,8 +127,7 @@ test('a locked floor delivers to the lift without a room and ignores re-taps', a
 
 test('reduced motion jumps straight into the room', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('./');
-  await page.getByRole('button', { name: 'Ausbau' }).click();
+  await german(page);
 
   await page.locator('[data-floor-id="channel-0"]').click();
   await expect(page.getByTestId('room-view')).toBeVisible({ timeout: 2_000 });
@@ -143,8 +139,7 @@ test('reduced motion jumps straight into the room', async ({ page }) => {
 });
 
 test('the studio opens a dedicated interior while the mast stays outside', async ({ page }) => {
-  await page.goto('./');
-  await page.getByRole('button', { name: 'Ausbau' }).click();
+  await german(page);
 
   await page.locator('[data-floor-id="studio"]').click();
   await expect(page.getByTestId('room-view')).toBeVisible({ timeout: 8_000 });
@@ -161,8 +156,7 @@ test('the studio opens a dedicated interior while the mast stays outside', async
 });
 
 test('room gimmicks toggle on and off', async ({ page }) => {
-  await page.goto('./');
-  await page.getByRole('button', { name: 'Ausbau' }).click();
+  await german(page);
 
   // Channel 2 (owned) opens the archive interior.
   await page.locator('[data-floor-id="channel-1"]').click();

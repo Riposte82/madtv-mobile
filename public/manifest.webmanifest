@@ -1,8 +1,8 @@
 {
   "name": "Broadcast Madness — TV Management Simulator",
   "short_name": "Broadcast Madness",
-  "description": "Leite deinen eigenen Fernsehsender – auch offline.",
-  "lang": "de",
+  "description": "Run your own TV station, even offline.",
+  "lang": "en",
   "dir": "ltr",
   "start_url": "./",
   "scope": "./",

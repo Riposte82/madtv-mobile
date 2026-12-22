@@ -1,3 +1,4 @@
+import { german, visit } from './station';
 import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
@@ -5,7 +6,8 @@ const SHOT_DIR = 'artifacts/visual';
 
 test('shows the retro schedule board with daypart band and meter', async ({ page }) => {
   mkdirSync(SHOT_DIR, { recursive: true });
-  await page.goto('./');
+  await german(page);
+  await visit(page, 'Sendeplan');
 
   await expect(page.getByTestId('sched-board')).toBeVisible();
   await expect(page.locator('.daypart')).toHaveCount(4);
@@ -18,8 +20,8 @@ test('shows the retro schedule board with daypart band and meter', async ({ page
 });
 
 test('places a free programme from the market and opens its sheet', async ({ page }) => {
-  await page.goto('./');
-  await page.getByRole('button', { name: 'Lizenzen' }).click();
+  await german(page);
+  await visit(page, 'Lizenzen');
   await page.getByRole('button', { name: 'Gratis' }).click();
   await page.getByRole('button', { name: 'Planen' }).first().click();
 
@@ -42,8 +44,8 @@ test('places a free programme from the market and opens its sheet', async ({ pag
 });
 
 test('marks scheduled blocks with an ad-slot badge attribute', async ({ page }) => {
-  await page.goto('./');
-  await page.getByRole('button', { name: 'Lizenzen' }).click();
+  await german(page);
+  await visit(page, 'Lizenzen');
   await page.getByRole('button', { name: 'Gratis' }).click();
   await page.getByRole('button', { name: 'Planen' }).first().click();
 
@@ -55,7 +57,8 @@ test('marks scheduled blocks with an ad-slot badge attribute', async ({ page }) 
 
 test('previews signed ad contracts on the schedule screen', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.goto('./');
+  await german(page);
+  await visit(page, 'Sendeplan');
   for (let day = 0; day < 3; day++) await page.getByTestId('finish-day').click();
   // Regular contract offers appear on day 4 (nextContractDay = 3, refreshed at day end).
   await expect(page.locator('.header-date')).toHaveText('Freitag, 4. Januar 1991', {
@@ -63,14 +66,14 @@ test('previews signed ad contracts on the schedule screen', async ({ page }) => 
   });
   await page.getByRole('button', { name: 'Pause' }).click();
 
-  await page.getByRole('button', { name: 'Werbung' }).click();
+  await visit(page, 'Werbung');
   const offerRow = page.locator('.item-row').first();
   await expect(offerRow).toBeVisible();
   const advertiser = await offerRow.locator('.item-title').textContent();
   expect(advertiser).toBeTruthy();
   await page.getByRole('button', { name: 'Kontrahieren' }).first().click();
 
-  await page.getByRole('button', { name: 'Sendeplan' }).click();
+  await visit(page, 'Sendeplan');
   const strip = page.getByTestId('sched-ad-plan');
   await expect(strip).toBeVisible();
   await expect(strip).toContainText(advertiser ?? '');
@@ -81,7 +84,8 @@ test('previews signed ad contracts on the schedule screen', async ({ page }) => 
 
 test('captures a desktop-size screenshot of the schedule board', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('./');
+  await german(page);
+  await visit(page, 'Sendeplan');
 
   await expect(page.getByTestId('sched-board')).toBeVisible();
   await page.screenshot({ path: `${SHOT_DIR}/schedule-desktop.png`, fullPage: true });
@@ -89,7 +93,8 @@ test('captures a desktop-size screenshot of the schedule board', async ({ page }
 
 test('keeps the schedule board scrollable without page overflow at 320 px', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
-  await page.goto('./');
+  await german(page);
+  await visit(page, 'Sendeplan');
 
   const board = page.getByTestId('sched-board');
   await expect(board).toBeVisible();

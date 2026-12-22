@@ -1,29 +1,23 @@
-// Locale-aware display formatting. UI-side only; the engine keeps raw numbers.
-const money = new Intl.NumberFormat('de-DE', {
-  style: 'currency',
-  currency: 'EUR',
-  maximumFractionDigits: 0,
-});
+import { useGame } from '../app/GameProvider';
+import { content } from './i18n/content';
 
-const number = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 });
-
-const compact = new Intl.NumberFormat('de-DE', {
-  notation: 'compact',
-  maximumFractionDigits: 1,
-});
-
-export function formatMoney(value: number): string {
-  return money.format(value);
+function numbers(locale: string) {
+  return {
+    formatMoney: new Intl.NumberFormat(locale, {
+      style: 'currency', currency: 'EUR', maximumFractionDigits: 0,
+    }).format,
+    formatNumber: new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format,
+    formatViewers: new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format,
+    formatPercent: new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format,
+  };
 }
 
-export function formatNumber(value: number): string {
-  return number.format(value);
-}
+const display = {
+  en: { ...numbers('en-GB'), ...content.en },
+  de: { ...numbers('de-DE'), ...content.de },
+};
 
-export function formatViewers(value: number): string {
-  return compact.format(value);
-}
-
-export function formatPercent(fraction: number): string {
-  return `${Math.round(fraction * 100)} %`;
+export function useDisplay() {
+  const { lang } = useGame();
+  return display[lang];
 }

@@ -2,14 +2,14 @@ import { useGame } from '../../app/GameProvider';
 import { MAX_PLAYER_STATIONS } from '../../engine/config';
 import { takeoverPriceFor } from '../../engine/finance';
 import { topicForKey } from '../../engine/news';
-import type { Genre } from '../../engine/types';
-import { formatMoney, formatPercent } from '../format';
-import { genreLabel } from '../labels';
+import { newsParams } from '../i18n/content';
+import { useDisplay } from '../format';
 
 const NEWS_FEED_SIZE = 24;
 
 export function RivalsScreen() {
-  const { store, state, t } = useGame();
+  const { store, state, lang, t } = useGame();
+  const { formatMoney, formatPercent, label } = useDisplay();
 
   const lastReport = state.reports[state.reports.length - 1];
   const news = state.news.slice(-NEWS_FEED_SIZE).reverse();
@@ -31,7 +31,7 @@ export function RivalsScreen() {
       {state.stations.map((station) => (
         <div className="item-row station-card" key={station.id}>
           <div className="item-title">
-            {station.name}
+            {label(station.name)}
             {station.isPlayer && <span className="badge you">{t('rivals.you')}</span>}
             <span className={`badge ${station.alive ? 'alive' : 'dead'}`}>
               {station.alive ? t('rivals.alive') : t('rivals.dead')}
@@ -60,15 +60,7 @@ export function RivalsScreen() {
       <h2 className="section-title">{t('rivals.news')}</h2>
       {news.length === 0 && <p className="empty">{t('rivals.none.news')}</p>}
       {news.map((item, index) => {
-        // World events carry genre ids in params (genre, genreUp, genreDown);
-        // translate them at render time so the engine stays i18n-free and
-        // saves stay locale-neutral.
-        const params = { ...item.params };
-        for (const key of ['genre', 'genreUp', 'genreDown'] as const) {
-          if (typeof params[key] === 'string') {
-            params[key] = genreLabel(t, params[key] as Genre);
-          }
-        }
+        const params = newsParams(lang, t, item.params);
         // Migrated saves may lack the topic field; derive it like decodeSave.
         const topic = item.topic ?? topicForKey(item.key);
         return (

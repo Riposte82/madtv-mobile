@@ -1,7 +1,8 @@
 import { existsSync } from 'node:fs';
 import { defineConfig, devices, webkit } from '@playwright/test';
 
-const baseURL = 'http://127.0.0.1:4173/madtv-mobile/';
+const port = Number(process.env.E2E_PORT ?? 4173);
+const baseURL = `http://127.0.0.1:${port}/madtv-mobile/`;
 const launchOptions = {
   executablePath: process.env.E2E_EXECUTABLE ??
     (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
@@ -23,17 +24,17 @@ export default defineConfig({
     },
     {
       name: 'desktop-chromium',
-      testMatch: '**/release.spec.ts',
+      testMatch: ['**/release.spec.ts', '**/graphics.spec.ts'],
       use: { ...devices['Desktop Chrome'], launchOptions },
     },
     ...(existsSync(webkit.executablePath()) ? [{
       name: 'mobile-webkit',
-      testMatch: '**/release.spec.ts',
+      testMatch: ['**/release.spec.ts', '**/graphics.spec.ts'],
       use: { ...devices['iPhone 12'] },
     }] : []),
   ],
   webServer: {
-    command: 'npm run preview -- --host 127.0.0.1 --port 4173 --strictPort --base /madtv-mobile/',
+    command: `npm run preview -- --host 127.0.0.1 --port ${port} --strictPort --base /madtv-mobile/`,
     url: baseURL,
     reuseExistingServer: false,
     timeout: 60_000,

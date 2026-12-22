@@ -100,11 +100,11 @@ export interface JourneyStep {
   durationMs: number;
 }
 
-export const WALK_STEP_MS = 450;
+export const WALK_STEP_MS = 760;
 export const RIDE_STEP_MS_PER_FLOOR = 220;
 export const MIN_RIDE_STEP_MS = 260;
-export const WALK_TO_DOOR_MS = 400;
-export const CROSS_DOOR_MS = 520;
+export const WALK_TO_DOOR_MS = 720;
+export const CROSS_DOOR_MS = 800;
 
 export interface JourneyOrigin {
   level: number;

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Offline mobile TV-station management game (original assets, German-first).",
+  "description": "Offline mobile TV-station management game (original assets, English and German).",
   "license": "GPL-3.0-or-later",
   "engines": {
     "node": ">=20"

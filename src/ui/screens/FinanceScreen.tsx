@@ -2,10 +2,11 @@ import { useGame } from '../../app/GameProvider';
 import { playerStation } from '../../app/gameStore';
 import { LOAN_MAX, LOAN_MIN } from '../../engine/config';
 import { loanCapacity, valuationFor } from '../../engine/finance';
-import { formatMoney, formatPercent } from '../format';
+import { useDisplay } from '../format';
 
 export function FinanceScreen() {
   const { store, state, t } = useGame();
+  const { formatMoney, formatPercent, label } = useDisplay();
   const player = playerStation(state);
 
   const capacity = loanCapacity(state, player);
@@ -108,7 +109,7 @@ export function FinanceScreen() {
         <div className="item-row" key={`${entry.day}-${index}`}>
           <div className="row">
             <span className="muted">
-              {t('common.day')} {entry.day} · {entry.label}
+              {t('common.day')} {entry.day} · {label(entry.label)}
             </span>
             <span className={entry.amount >= 0 ? 'positive' : 'negative'}>
               {formatMoney(entry.amount)}

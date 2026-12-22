@@ -1,3 +1,4 @@
+import { german } from './station';
 import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
@@ -5,8 +6,7 @@ const SHOT_DIR = 'artifacts/visual';
 
 test('shows the tower, HUD and lobby details on the building screen', async ({ page }) => {
   mkdirSync(SHOT_DIR, { recursive: true });
-  await page.goto('./');
-  await page.getByRole('button', { name: 'Ausbau' }).click();
+  await german(page);
 
   await expect(page.getByTestId('building-screen')).toBeVisible();
   await expect(page.getByTestId('tower-view')).toBeVisible();
@@ -31,8 +31,7 @@ test('shows the tower, HUD and lobby details on the building screen', async ({ p
 });
 
 test('selecting a floor moves the character and updates the detail panel', async ({ page }) => {
-  await page.goto('./');
-  await page.getByRole('button', { name: 'Ausbau' }).click();
+  await german(page);
   const character = page.getByTestId('tower-char');
   await expect(character).toHaveAttribute('data-level', '0');
 
@@ -73,8 +72,7 @@ test('selecting a floor moves the character and updates the detail panel', async
 });
 
 test('every floor tap target is at least 44 px tall on a phone viewport', async ({ page }) => {
-  await page.goto('./');
-  await page.getByRole('button', { name: 'Ausbau' }).click();
+  await german(page);
   const floors = page.locator('.tower-floor');
   await expect(floors).toHaveCount(6);
   const heights = await floors.evaluateAll((nodes) =>
@@ -87,8 +85,7 @@ test('every floor tap target is at least 44 px tall on a phone viewport', async 
 
 test('captures a desktop-size screenshot for visual comparison', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('./');
-  await page.getByRole('button', { name: 'Ausbau' }).click();
+  await german(page);
 
   await expect(page.getByTestId('tower-view')).toBeVisible();
   await page.screenshot({ path: `${SHOT_DIR}/building-desktop.png`, fullPage: true });
@@ -96,8 +93,7 @@ test('captures a desktop-size screenshot for visual comparison', async ({ page }
 
 test('keeps the tower layout usable at a 320 px viewport', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
-  await page.goto('./');
-  await page.getByRole('button', { name: 'Ausbau' }).click();
+  await german(page);
 
   await expect(page.getByTestId('tower-view')).toBeVisible();
   await expect(page.getByTestId('tower-hud')).toBeVisible();
@@ -115,9 +111,8 @@ test('keeps the tower layout usable at a 320 px viewport', async ({ page }) => {
 });
 // Both live clocks must show the exact same minute, not a half-hour block.
 test('keeps the tower HUD and header synchronized minute by minute', async ({ page }) => {
-  await page.goto('./');
+  await german(page);
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
-  await page.getByRole('button', { name: 'Ausbau' }).click();
   const header = page.locator('.header-clock');
   const hud = page.getByTestId('hud-clock');
   const before = await header.innerText();

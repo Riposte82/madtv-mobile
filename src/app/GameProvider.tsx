@@ -36,8 +36,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const [ready, setReady] = useState(false);
   const [lang, setLang] = useState<Lang>(() => {
-    try { return localStorage.getItem('senderhaus.lang') === 'en' ? 'en' : 'de'; }
-    catch { return 'de'; }
+    try { return localStorage.getItem('senderhaus.lang') === 'de' ? 'de' : 'en'; }
+    catch { return 'en'; }
   });
   useEffect(() => {
     document.documentElement.lang = lang;

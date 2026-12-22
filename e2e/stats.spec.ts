@@ -1,3 +1,4 @@
+import { german, visit } from './station';
 import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
@@ -5,8 +6,8 @@ const SHOT_DIR = 'artifacts/visual';
 const DAY2_HEADER = 'Mittwoch, 2. Januar 1991';
 
 test('shows the empty state before the first day is resolved', async ({ page }) => {
-  await page.goto('./');
-  await page.getByRole('button', { name: 'Statistik' }).click();
+  await german(page);
+  await visit(page, 'Statistik');
   await expect(page.getByRole('heading', { name: 'Statistiken' })).toBeVisible();
   await expect(page.getByText('Senderwert')).toBeVisible();
   await expect(page.getByText('Noch keine Tageswerte')).toBeVisible();
@@ -14,11 +15,12 @@ test('shows the empty state before the first day is resolved', async ({ page }) 
 });
 
 test('plots charts after the first resolved day and the range chips toggle', async ({ page }) => {
-  await page.goto('./');
+  await german(page);
+  await visit(page, 'Sendeplan');
   await page.getByTestId('finish-day').click();
   await expect(page.locator('.header-date')).toHaveText(DAY2_HEADER, { timeout: 40_000 });
 
-  await page.getByRole('button', { name: 'Statistik' }).click();
+  await visit(page, 'Statistik');
   // One data point: markers render, the line appears from day 2 on.
   await expect(
     page.locator('[data-testid="chart-viewers"] .chart-svg circle').first(),
@@ -50,11 +52,12 @@ test('plots charts after the first resolved day and the range chips toggle', asy
 test('fits the 320 px viewport with charts rendered', async ({ page }) => {
   mkdirSync(SHOT_DIR, { recursive: true });
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.goto('./');
+  await german(page);
+  await visit(page, 'Sendeplan');
   await page.getByTestId('finish-day').click();
   await expect(page.locator('.header-date')).toHaveText(DAY2_HEADER, { timeout: 40_000 });
 
-  await page.getByRole('button', { name: 'Statistik' }).click();
+  await visit(page, 'Statistik');
   const fits = await page.evaluate(
     () => document.documentElement.scrollWidth <= window.innerWidth + 1,
   );

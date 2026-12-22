@@ -1,3 +1,4 @@
+import { german } from './station';
 import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
@@ -5,8 +6,7 @@ const SHOT_DIR = 'artifacts/visual';
 
 test('the tower view renders a self-contained station scene', async ({ page }) => {
   mkdirSync(SHOT_DIR, { recursive: true });
-  await page.goto('./');
-  await page.getByRole('button', { name: 'Ausbau' }).click();
+  await german(page);
 
   const art = page.locator('.tower-art-bg');
   await expect(art).toBeVisible();
@@ -20,8 +20,7 @@ test('the tower view renders a self-contained station scene', async ({ page }) =
 test('the employee switches to the walk cycle while moving and idles afterwards', async ({
   page,
 }) => {
-  await page.goto('./');
-  await page.getByRole('button', { name: 'Ausbau' }).click();
+  await german(page);
 
   const character = page.getByTestId('tower-char');
   await expect(character).toHaveAttribute('data-phase', 'idle');

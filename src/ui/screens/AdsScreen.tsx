@@ -1,13 +1,15 @@
+import { newsParams } from '../i18n/content';
 import { useGame } from '../../app/GameProvider';
 import { scheduleAdPlan } from '../../engine/scheduleAds';
 import { FULFIL_DAYS } from '../../engine/ads';
 import { playerStation } from '../../app/gameStore';
 import type { Contract } from '../../engine/types';
-import { formatMoney, formatNumber } from '../format';
+import { useDisplay } from '../format';
 import { genreLabel, segmentLabel } from '../labels';
 
 export function AdsScreen() {
-  const { store, state, t } = useGame();
+  const { store, state, lang, t } = useGame();
+
   const player = playerStation(state);
 
   const offers = state.offers.filter((offer) => offer.deadlineDay >= state.day);
@@ -24,7 +26,7 @@ export function AdsScreen() {
           <div className="item-title">{t('ads.market')}</div>
           {marketEvents.map((entry) => (
             <div className="item-meta" key={entry.defId}>
-              {t(`news.${entry.defId}`, entry.params)} · {t('ads.daysLeft', { n: entry.endsDay - state.day })}
+              {t(`news.${entry.defId}`, newsParams(lang, t, entry.params))} · {t('ads.daysLeft', { n: entry.endsDay - state.day })}
             </div>
           ))}
         </div>
@@ -53,12 +55,13 @@ function ContractRow({ contract, onSign, covered, day }: {
   contract: Contract; onSign: () => void; covered: number; day: number;
 }) {
   const { t } = useGame();
+  const { formatMoney, formatNumber, label } = useDisplay();
   const daysLeft = contract.deadlineDay - day;
   return (
     <div className="item-row">
-      <div className="item-title">{contract.advertiser}</div>
+      <div className="item-title">{label(contract.advertiser)}</div>
       <div className="item-meta">
-        {t('ads.category')}: {contract.category} ·{' '}
+        {t('ads.category')}: {label(contract.category)} ·{' '}
         {contract.genre ? genreLabel(t, contract.genre) : t('ads.any')}
       </div>
       <div className="item-meta">
@@ -89,6 +92,7 @@ function ContractRow({ contract, onSign, covered, day }: {
 
 function ActiveContractRow({ contract, day }: { contract: Contract; day: number }) {
   const { t } = useGame();
+  const { formatMoney, formatNumber, label } = useDisplay();
   const daysLeft = contract.deadlineDay - day;
   const progress =
     contract.requiredBroadcasts > 0
@@ -96,7 +100,7 @@ function ActiveContractRow({ contract, day }: { contract: Contract; day: number 
       : 0;
   return (
     <div className="item-row" data-testid="active-contract">
-      <div className="item-title">{contract.advertiser}</div>
+      <div className="item-title">{label(contract.advertiser)}</div>
       <div className="item-meta">
         {formatMoney(contract.amount)} {t(contract.paymentKind === 'perBroadcast' ? 'ads.perAiring' : 'ads.lumpSum')}
         {' · '}{contract.segments.map((s) => segmentLabel(t, s)).join(', ')} ≥ {formatNumber(contract.minSegmentViewers)}

@@ -17,12 +17,12 @@ export function roomArtForFloor(floor: TowerFloor): RoomArtKey | null {
 export const TOWER_ART_LAYOUT = {
   groundPct: 172 / 1.8,
   bandHeightPct: 28 / 1.8,
-  facade: { x: 2, w: 96 },
-  shaft: { x: 47.5, w: 5 },
-  door: { x: 59, w: 10 },
-  liftCar: { w: 6, h: 10 },
-  liftX: 50,
-  doorX: 63.5,
+  facade: { x: 6 / 1.8, w: 168 / 1.8 },
+  shaft: { x: 19 / 1.8, w: 23 / 1.8 },
+  door: { x: 92 / 1.8, w: 16 / 1.8, h: 19 / 1.8 },
+  liftCar: { w: 21 / 1.8, h: 24 / 1.8 },
+  liftX: 30.5 / 1.8,
+  doorX: 100 / 1.8,
 } as const;
 
 export interface TowerArtBox {
@@ -54,14 +54,32 @@ export function roofBand(studioLevel: number): TowerArtBox {
 /** Percent from the bottom where a floor's walking line sits. */
 export function floorBaselinePct(level: number): number {
   const band = floorBand(level);
-  return 100 - (band.y + band.h);
+  return 100 - (band.y + band.h) + 3 / 1.8;
 }
+
+// Painted work objects, centred in the same 160 × 96 grid as the props.
+// [route, x, y, width, height]. The label sits on the object's lower edge.
+type WorkObject = readonly [
+  Exclude<import('../App').ScreenId, 'building' | 'transmission'>, number, number, number, number,
+];
+export const WORK_OBJECTS: Record<RoomArtKey, WorkObject[]> = {
+  'player-office': [
+    ['stats', 24, 22, 40, 32], ['rivals', 73, 24, 40, 32],
+    ['finance', 59, 74, 40, 32], ['ads', 101, 58, 40, 34],
+  ],
+  schedule: [['schedule', 80, 30, 76, 44], ['ads', 131, 72, 42, 38]],
+  archive: [['market', 31, 23, 50, 36], ['schedule', 110, 28, 60, 40]],
+  'boss-office': [['finance', 116, 67, 42, 30], ['stats', 72, 79, 40, 32]],
+  studio: [['production', 66, 66, 44, 36], ['stats', 105, 76, 32, 32], ['market', 140, 74, 37, 36]],
+};
 
 export type GimmickFx = 'wobble' | 'pop' | 'shake' | 'spin';
 
 export interface RoomGimmick {
   id: string;
   fx: GimmickFx;
+  x: number;
+  y: number;
   /** Centre position in percent of the room artwork. */
   cx: number;
   cy: number;
@@ -70,29 +88,18 @@ export interface RoomGimmick {
   labelKey: string;
 }
 
+// The SVG and each touch target share a single centre in 160 × 96 pixels.
+function prop(id: string, fx: GimmickFx, x: number, y: number): RoomGimmick {
+  return { id, fx, x, y, cx: x / 1.6, cy: y / 0.96, w: 26 / 1.6, h: 26 / 0.96,
+    labelKey: 'room.gimmick.' + id };
+}
 
 export const ROOM_GIMMICKS: Record<RoomArtKey, RoomGimmick[]> = {
-  'player-office': [
-    { id: 'mug', fx: 'wobble', cx: 22, cy: 60, w: 7, h: 12, labelKey: 'room.gimmick.mug' },
-    { id: 'plant', fx: 'pop', cx: 76, cy: 55, w: 9, h: 16, labelKey: 'room.gimmick.plant' },
-  ],
-  schedule: [
-    { id: 'calendar', fx: 'shake', cx: 18, cy: 26, w: 9, h: 14, labelKey: 'room.gimmick.calendar' },
-    { id: 'clock', fx: 'spin', cx: 82, cy: 16, w: 7, h: 12, labelKey: 'room.gimmick.clock' },
-  ],
-  studio: [
-    { id: 'camera', fx: 'wobble', cx: 28, cy: 60, w: 10, h: 12, labelKey: 'room.gimmick.camera' },
-    { id: 'light', fx: 'pop', cx: 65, cy: 22, w: 9, h: 14, labelKey: 'room.gimmick.light' },
-  ],
-  archive: [
-    { id: 'drawer', fx: 'shake', cx: 28, cy: 48, w: 10, h: 12, labelKey: 'room.gimmick.drawer' },
-    // cy kept clear of the room-exit button at 320 px width.
-    { id: 'stamp', fx: 'pop', cx: 64, cy: 58, w: 6, h: 10, labelKey: 'room.gimmick.stamp' },
-  ],
-  'boss-office': [
-    { id: 'safe', fx: 'spin', cx: 78, cy: 55, w: 10, h: 14, labelKey: 'room.gimmick.safe' },
-    { id: 'trophy', fx: 'wobble', cx: 20, cy: 34, w: 7, h: 12, labelKey: 'room.gimmick.trophy' },
-  ],
+  'player-office': [prop('mug', 'wobble', 19, 56), prop('plant', 'pop', 137, 54)],
+  schedule: [prop('calendar', 'shake', 16, 24), prop('clock', 'pop', 144, 24)],
+  studio: [prop('camera', 'wobble', 30, 52), prop('light', 'pop', 63, 16)],
+  archive: [prop('drawer', 'shake', 29, 60), prop('stamp', 'pop', 112, 62)],
+  'boss-office': [prop('safe', 'spin', 136, 37), prop('trophy', 'wobble', 23, 32)],
 };
 
 const ROOM_LABEL_KEY: Record<RoomArtKey, string> = {

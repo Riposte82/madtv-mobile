@@ -1,10 +1,11 @@
+import { german, visit } from './station';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
 const SHOT_DIR = 'artifacts/visual';
 
-const NAV_BUTTONS = ['Sendeplan', 'Lizenzen', 'Werbung', 'Finanzen', 'Ausbau', 'Rivale', 'Statistik'];
+const NAV_BUTTONS = ['Sendeplan', 'Lizenzen', 'Werbung', 'Finanzen', 'Ausbau', 'Rivale', 'Statistik', 'Produktion'];
 
 /**
  * Touch-target audit (MASTER_SPEC §19): every rendered button/select must be
@@ -55,10 +56,10 @@ async function auditTouchTargets(page: Page): Promise<string[]> {
 
 test('every control meets the 44 px touch minimum on all screens', async ({ page }) => {
   mkdirSync(SHOT_DIR, { recursive: true });
-  await page.goto('./');
+  await german(page);
 
   for (const nav of NAV_BUTTONS) {
-    await page.getByRole('button', { name: nav }).click();
+    await visit(page, nav);
     const problems = await auditTouchTargets(page);
     expect(problems, `touch targets on the ${nav} screen`).toEqual([]);
   }
@@ -76,10 +77,10 @@ test('every control meets the 44 px touch minimum on all screens', async ({ page
 test('keeps every screen free of overflow and clipping at 320 px', async ({ page }) => {
   mkdirSync(SHOT_DIR, { recursive: true });
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.goto('./');
+  await german(page);
 
   for (const nav of NAV_BUTTONS) {
-    await page.getByRole('button', { name: nav }).click();
+    await visit(page, nav);
     const fits = await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth + 1,
     );
@@ -94,13 +95,13 @@ test('keeps every screen free of overflow and clipping at 320 px', async ({ page
 test('supports landscape orientation without breaking the layout', async ({ page }) => {
   mkdirSync(SHOT_DIR, { recursive: true });
   await page.setViewportSize({ width: 844, height: 390 });
-  await page.goto('./');
+  await german(page);
 
   await expect(page.locator('.app-header')).toBeVisible();
-  await expect(page.locator('.app-nav')).toBeVisible();
+  await expect(page.getByTestId('tower-view')).toBeVisible();
 
   for (const nav of NAV_BUTTONS) {
-    await page.getByRole('button', { name: nav }).click();
+    await visit(page, nav);
     const fits = await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth + 1,
     );

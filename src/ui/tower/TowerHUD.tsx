@@ -4,12 +4,13 @@ import { useGame } from '../../app/GameProvider';
 import { playerStation } from '../../app/gameStore';
 import { gameClockLabel } from '../../engine/clock';
 import { formatDateShort } from '../i18n';
-import { formatMoney, formatViewers } from '../format';
+import { useDisplay } from '../format';
 import { onAirProgramme } from './towerModel';
 import { screenColourFor } from './TowerView';
 
 export function TowerHUD() {
   const { state, t, lang } = useGame();
+  const { formatMoney, formatViewers, title } = useDisplay();
   const player = playerStation(state);
   const report = state.reports.length > 0 ? state.reports[state.reports.length - 1] : null;
 
@@ -18,7 +19,7 @@ export function TowerHUD() {
   for (let channel = 0; channel < player.channels; channel += 1) {
     const programme = onAirProgramme(state, player, channel);
     if (programme) {
-      onAirTitle = programme.title;
+      onAirTitle = title(programme.title);
       onAirColour = screenColourFor(programme.id);
       break;
     }

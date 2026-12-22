@@ -6,7 +6,7 @@ import { gameClockLabel } from '../engine/clock';
 import { eraForState } from '../engine/history';
 import type { CommandError } from '../engine/types';
 import { formatDate } from './i18n';
-import { formatMoney } from './format';
+import { useDisplay } from './format';
 import { ScheduleScreen } from './screens/ScheduleScreen';
 import { MarketScreen } from './screens/MarketScreen';
 import { AdsScreen } from './screens/AdsScreen';
@@ -16,25 +16,16 @@ import { RivalsScreen } from './screens/RivalsScreen';
 import { StatsScreen } from './screens/StatsScreen';
 import { SaveMenu } from './SaveMenu';
 
-export type ScreenId = 'schedule' | 'market' | 'ads' | 'finance' | 'building' | 'rivals' | 'stats';
-
-const SCREENS: { id: ScreenId; navKey: string }[] = [
-  { id: 'schedule', navKey: 'nav.schedule' },
-  { id: 'market', navKey: 'nav.market' },
-  { id: 'ads', navKey: 'nav.ads' },
-  { id: 'finance', navKey: 'nav.finance' },
-  { id: 'building', navKey: 'nav.building' },
-  { id: 'rivals', navKey: 'nav.rivals' },
-  { id: 'stats', navKey: 'nav.stats' },
-];
+export type ScreenId = 'schedule' | 'market' | 'ads' | 'finance' | 'building' | 'rivals' | 'stats' | 'production' | 'transmission';
 
 const SPEEDS: Speed[] = [0, 1, 2, 4, 8];
 
 export default function App() {
   const { store, state, lang, setLang, t } = useGame();
+  const { formatMoney, title } = useDisplay();
   const player = playerStation(state);
 
-  const [screen, setScreen] = useState<ScreenId>('schedule');
+  const [screen, setScreen] = useState<ScreenId>('building');
   const [menuOpen, setMenuOpen] = useState(false);
   const [placing, setPlacing] = useState<number | null>(null);
   const [stationId, setStationId] = useState(player.id);
@@ -54,13 +45,20 @@ export default function App() {
 
   const placingProgramme = placing !== null ? state.catalogue[placing] : undefined;
 
+  // Keep the tower mounted while a workflow is open, including a trip
+  // from the schedule to the catalogue and back for a placement.
+  const source = useRef<HTMLElement | null>(null);
   const navigate = (id: ScreenId): void => {
+    if (screen === 'building') source.current = document.activeElement as HTMLElement;
     setPlacing(null);
     setTarget(null);
     setFocusCell(null);
     setScreen(id);
     main.current?.scrollTo(0, 0);
     main.current?.focus({ preventScroll: true });
+    if (id === 'building') requestAnimationFrame(() => {
+      if (source.current?.isConnected) source.current.focus({ preventScroll: true });
+    });
   };
 
   const startPlacing = (programmeId: number): void => {
@@ -81,7 +79,10 @@ export default function App() {
   const gameOver = !player.alive;
 
   return (
-    <div className="app">
+    <div className="app" onKeyDown={event => {
+      if (event.key === 'Escape' && screen !== 'building' && !menuOpen && !gameOver &&
+          !event.defaultPrevented && !(event.target as Element).closest('dialog')) navigate('building');
+    }}>
       <header className="app-header">
         <div className="header-row">
           <div className="header-title">
@@ -132,7 +133,16 @@ export default function App() {
       </header>
 
       {store.storageError && <div role="alert" className="warning">{t('menu.error')}</div>}
+      {screen !== 'building' && <div className="workflow-header">
+        <button type="button" className="btn" data-testid="workflow-back" onClick={() => navigate('building')}>
+          ← {t('common.back')}
+        </button>
+        <strong>{t(`nav.${screen}`)}</strong>
+      </div>}
       <main className="app-main" tabIndex={-1} ref={main} aria-label={t(`nav.${screen}`)} key={store.session}>
+        <div hidden={!['building', 'production', 'transmission'].includes(screen)}>
+          <BuildingScreen navigate={navigate} screen={screen} />
+        </div>
         {screen === 'schedule' && (
           <ScheduleScreen
             station={station}
@@ -150,33 +160,18 @@ export default function App() {
         {screen === 'market' && <MarketScreen station={station} target={target} onPlan={startPlacing} />}
         {screen === 'ads' && <AdsScreen />}
         {screen === 'finance' && <FinanceScreen />}
-        {screen === 'building' && <BuildingScreen navigate={navigate} />}
         {screen === 'rivals' && <RivalsScreen />}
         {screen === 'stats' && <StatsScreen />}
       </main>
 
       {placing !== null && placingProgramme && (
         <div className="placing-banner" role="status">
-          <span>{t('schedule.placing', { title: placingProgramme.title })}</span>
+          <span>{t('schedule.placing', { title: title(placingProgramme.title) })}</span>
           <button type="button" onClick={() => setPlacing(null)}>
             {t('schedule.cancel')}
           </button>
         </div>
       )}
-
-      <nav className="app-nav" aria-label={t('nav.title')}>
-        {SCREENS.map(({ id, navKey }) => (
-          <button
-            key={id}
-            type="button"
-            className={`nav-btn${screen === id ? ' active' : ''}`}
-            aria-current={screen === id ? 'page' : undefined}
-            onClick={() => navigate(id)}
-          >
-            {t(navKey)}
-          </button>
-        ))}
-      </nav>
 
       {toast && (
         <div key={toast.id} className="toast" role="alert">
@@ -191,7 +186,7 @@ export default function App() {
             setMenuOpen(false);
             if (changed) {
               setStationId(player.id);
-              navigate('schedule');
+              navigate('building');
             }
           }}
         />
@@ -210,7 +205,7 @@ export default function App() {
               onClick={() => {
                 store.newGame(randomSeedText(), state.classic);
                 setStationId(player.id);
-                navigate('schedule');
+                navigate('building');
               }}
             >
               {t('gameover.restart')}

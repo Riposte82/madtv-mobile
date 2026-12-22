@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useGame } from '../../app/GameProvider';
 import { GENRES } from '../../engine/config';
 import { isFeatureFilm } from '../../engine/catalog';
@@ -7,7 +7,7 @@ import { forecast } from '../../engine/audience';
 import { canBroadcastLicence, isMarketOffer, perBroadcastFee } from '../../engine/licensing';
 import { canPlaceAt, cellsForDuration } from '../../engine/schedule';
 import type { Genre, Station } from '../../engine/types';
-import { formatMoney, formatViewers } from '../format';
+import { useDisplay } from '../format';
 import { genreLabel, licenceLabel, scopeLabel } from '../labels';
 
 interface Props {
@@ -22,15 +22,17 @@ const PAGE_SIZE = 12;
 
 export function MarketScreen({ station, target, onPlan }: Props) {
   const { store, state, t } = useGame();
+  const { formatMoney, formatViewers, label, title } = useDisplay();
   const [filter, setFilter] = useState<Filter>('all');
   const [genre, setGenre] = useState<Genre | 'all'>('all');
   const [search, setSearch] = useState('');
+  useEffect(() => { setSearch(''); }, [title]);
   const [count, setCount] = useState(PAGE_SIZE);
   const buying = filter === 'offers' || filter === 'films';
   const query = search.trim().toLowerCase();
   const titles = state.catalogue.filter((p) => {
     if (genre !== 'all' && p.genre !== genre) return false;
-    if (query && !p.title.toLowerCase().includes(query)) return false;
+    if (query && !title(p.title).toLowerCase().includes(query)) return false;
     if (target && !canPlaceAt(station.schedule, target.channel, target.cell, cellsForDuration(p.durationMin)).ok) return false;
     if (buying) return isMarketOffer(p) && (filter !== 'films' || isFeatureFilm(p));
     if (!canBroadcastLicence(state, station.id, p)) return false;
@@ -44,7 +46,7 @@ export function MarketScreen({ station, target, onPlan }: Props) {
 
   return (
     <div>
-      <h2 className="section-title">{t('market.library')} · {station.name}</h2>
+      <h2 className="section-title">{t('market.library')} · {label(station.name)}</h2>
       {target && <p className="hint">{t('schedule.channel')} {target.channel + 1} · {cellLabel(target.cell)} · {t('market.fits')}</p>}
       <div className="filter-row market-filters">
         {filters.map((id) => ((id !== 'offers' && id !== 'films') || station.id === 0) && (
@@ -70,7 +72,7 @@ export function MarketScreen({ station, target, onPlan }: Props) {
           const price = buying ? p.licenceCost : perBroadcastFee(p);
           return (
             <article className="item-row" key={p.id} data-testid="market-title">
-              <div className="item-title">{p.title}</div>
+              <div className="item-title">{title(p.title)}</div>
               <div className="item-meta">
                 {isFeatureFilm(p) && t('market.film') + ' · '}{genreLabel(t, p.genre)} · {t('schedule.minutes', { n: p.durationMin })} · {p.productionYear} · {p.country}
               </div>

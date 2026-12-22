@@ -1,4 +1,4 @@
-import { TowerArt } from './StudioArt';
+import { TowerArt, Car, Door, Employee } from './TowerArt';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGame } from '../../app/GameProvider';
 import { playerStation } from '../../app/gameStore';
@@ -17,6 +17,7 @@ import {
   roofBand,
   floorBaselinePct,
   roomArtForFloor,
+  roomArtLabel,
 } from './roomArt';
 
 const SCREEN_PALETTE = ['#e2574c', '#4c8fe2', '#4ce28a', '#e2c14c', '#b04ce2', '#4cd6e2'];
@@ -26,66 +27,14 @@ export function screenColourFor(programmeId: number): string {
   return SCREEN_PALETTE[Math.abs(programmeId) % SCREEN_PALETTE.length] ?? '#e2574c';
 }
 
-const CHAR_H = 18;
-
-interface EmployeePalette {
-  hair: string;
-  shirt: string;
-  shirtDark: string;
-  pants: string;
-}
-
-const EMPLOYEE_PALETTE: EmployeePalette = {
-  hair: '#5a3a1e',
-  shirt: '#d94f3d',
-  shirtDark: '#b23a2b',
-  pants: '#2b3a55',
-};
-
-// Rect-based pixel employee. walking=true activates the CSS leg/arm walk
-// cycle; idle only bobs and blinks.
-function EmployeeSprite({ palette, walking }: { palette: EmployeePalette; walking: boolean }) {
-  return (
-    <g className={walking ? 'tower-employee tower-employee-walking' : 'tower-employee'}>
-      <g className="tower-char-bob">
-        <rect x={-3} y={-CHAR_H} width={6} height={3} fill={palette.hair} />
-        <rect x={-3} y={-CHAR_H + 3} width={6} height={4} fill="#f0c8a0" />
-        <rect
-          className="tower-emp-eye"
-          x={1}
-          y={-CHAR_H + 4}
-          width={1}
-          height={1}
-          fill="#2b2333"
-        />
-        <rect x={-4} y={-CHAR_H + 7} width={8} height={6} fill={palette.shirt} />
-        <rect x={-4} y={-CHAR_H + 8} width={1} height={4} fill={palette.shirtDark} />
-        <rect
-          className="tower-emp-arm"
-          x={3}
-          y={-CHAR_H + 8}
-          width={1}
-          height={4}
-          fill={palette.shirtDark}
-        />
-        <g className="tower-emp-leg-l">
-          <rect x={-4} y={-CHAR_H + 13} width={3} height={4} fill={palette.pants} />
-          <rect x={-4} y={-1} width={3} height={1} fill="#14161c" />
-        </g>
-        <g className="tower-emp-leg-r">
-          <rect x={1} y={-CHAR_H + 13} width={3} height={4} fill={palette.pants} />
-          <rect x={1} y={-1} width={3} height={1} fill="#14161c" />
-        </g>
-      </g>
-    </g>
-  );
-}
+// Stand beside the door. The crossing animation covers the last 14 grid pixels.
+const waitingX = TOWER_ART_LAYOUT.doorX - 14 / 1.8;
+const staff = [['runner', 1], ['editor', 2], ['sound', 4]] as const;
 
 interface CharState {
   level: number;
   // Horizontal position in percent of the artwork.
   xPct: number;
-  inLift: boolean;
   facing: 1 | -1;
 }
 
@@ -103,17 +52,14 @@ export function TowerView({ selectedId, onSelect, onArrive, onPhaseChange }: Tow
   const player = playerStation(state);
   const model = buildTowerModel(player);
 
-  const [reducedMotion] = useState(
-    () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-  );
   const [phase, setPhase] = useState<'idle' | JourneyPhase>('idle');
   const [char, setChar] = useState<CharState>({
     level: 0,
-    xPct: TOWER_ART_LAYOUT.doorX,
-    inLift: false,
-    facing: -1,
+    xPct: waitingX,
+    facing: 1,
   });
   const [rideMs, setRideMs] = useState(0);
+  const [returning, setReturning] = useState(false);
   const [atDoor, setAtDoor] = useState(true);
   const levelRef = useRef(0);
   const atDoorRef = useRef(true);
@@ -138,6 +84,8 @@ export function TowerView({ selectedId, onSelect, onArrive, onPhaseChange }: Tow
     (floor: TowerFloor): void => {
       if (!floor.walkable) return;
       clearTimers();
+      setReturning(false);
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const enterable = roomArtForFloor(floor) !== null;
       const steps = planRoomEntry(
         { level: levelRef.current, atDoor: atDoorRef.current },
@@ -151,7 +99,7 @@ export function TowerView({ selectedId, onSelect, onArrive, onPhaseChange }: Tow
         levelRef.current = floor.level;
         atDoorRef.current = enterable;
         setAtDoor(enterable);
-        setChar({ level: floor.level, xPct: enterable ? TOWER_ART_LAYOUT.doorX : TOWER_ART_LAYOUT.liftX, inLift: !enterable, facing: 1 });
+        setChar({ level: floor.level, xPct: enterable ? waitingX : TOWER_ART_LAYOUT.liftX, facing: 1 });
         applyPhase('idle');
         onArrive(floor.id);
         return;
@@ -161,15 +109,15 @@ export function TowerView({ selectedId, onSelect, onArrive, onPhaseChange }: Tow
         if (step.phase === 'ride') {
           setRideMs(step.durationMs);
           levelRef.current = floor.level;
-          setChar((c) => ({ level: floor.level, xPct: layout.liftX, inLift: true, facing: c.facing }));
+          setChar((c) => ({ level: floor.level, xPct: layout.liftX, facing: c.facing }));
         } else if (step.phase === 'walkToDoor') {
-          setChar((c) => ({ ...c, xPct: layout.doorX, inLift: false, facing: 1 }));
+          setChar((c) => ({ ...c, xPct: waitingX, facing: 1 }));
         } else if (step.phase === 'crossDoor') {
           atDoorRef.current = true;
           setAtDoor(true);
-          setChar((c) => ({ ...c, xPct: layout.doorX + 2.5, inLift: false, facing: 1 }));
+          setChar((c) => ({ ...c, xPct: waitingX, facing: 1 }));
         } else {
-          setChar((c) => ({ ...c, xPct: layout.liftX, inLift: false, facing: layout.liftX > c.xPct ? 1 : -1 }));
+          setChar((c) => ({ ...c, xPct: layout.liftX, facing: layout.liftX > c.xPct ? 1 : -1 }));
         }
         applyPhase(step.phase);
       };
@@ -187,10 +135,11 @@ export function TowerView({ selectedId, onSelect, onArrive, onPhaseChange }: Tow
       const targetId = floor.id;
       timers.push(window.setTimeout(() => {
         applyPhase('idle');
+        setReturning(enterable);
         onArrive(targetId);
       }, acc));
     },
-    [reducedMotion, onArrive, applyPhase],
+    [onArrive, applyPhase],
   );
 
   const isWalking = phase === 'walkIn' || phase === 'walkToDoor';
@@ -204,14 +153,33 @@ export function TowerView({ selectedId, onSelect, onArrive, onPhaseChange }: Tow
           : phase === 'crossDoor'
             ? CROSS_DOOR_MS
             : 0;
-  const car = TOWER_ART_LAYOUT.liftCar;
+  const { liftCar: car, door } = TOWER_ART_LAYOUT;
 
   return (
-    <div className="tower-art" data-testid="tower-view" aria-label={t('tower.title')}>
-      <TowerArt night={state.cell < 14 || state.cell >= 40} />
+    <div className="tower-art" role="group" data-testid="tower-view" aria-label={t('tower.title')}>
+      <TowerArt night={state.cell < 14 || state.cell >= 40} channels={player.channels} />
+      {model.floors.filter(f => f.walkable).map(f => (
+        <div key={f.id} aria-hidden="true" className="tower-door" data-door={f.id}
+          data-motion={f.level !== char.level ? 'closed' :
+            phase === 'crossDoor' ? 'enter' : returning ? 'exit' : 'closed'}
+          onAnimationEnd={() => { if (returning) setReturning(false); }}
+          style={{ left: `${door.x}%`, bottom: `${floorBaselinePct(f.level)}%`,
+            width: `${door.w}%`, height: `${door.h}%`, animationDuration: `${CROSS_DOOR_MS}ms` }}>
+          <Door locked={!f.owned} />
+        </div>
+      ))}
+      {staff.map(([role, level]) => (
+        <div key={role} aria-hidden="true" className={`crew stride ${role}`}
+          style={{ bottom: `${floorBaselinePct(level)}%` }}>
+          <Employee role={role} />
+        </div>
+      ))}
 
       {model.floors.map((floor) => {
         const box = floor.kind === 'mast' ? roofBand(model.maxLevel) : floorBand(floor.level);
+        const room = roomArtForFloor(floor);
+        const name = floorLabel(t, floor);
+        const label = room ? roomArtLabel(t, room) : name;
         return (
           <button
             key={floor.id}
@@ -220,7 +188,7 @@ export function TowerView({ selectedId, onSelect, onArrive, onPhaseChange }: Tow
             data-testid={`tower-floor-${floor.kind}`}
             data-floor-id={floor.id}
             data-selected={selectedId === floor.id}
-            aria-label={floorLabel(t, floor)}
+            aria-label={name === label ? name : `${name} · ${label}`}
             aria-pressed={selectedId === floor.id}
             style={{
               left: `${box.x}%`,
@@ -234,7 +202,8 @@ export function TowerView({ selectedId, onSelect, onArrive, onPhaseChange }: Tow
               startJourney(floor);
             }}
           >
-            <span>{floorLabel(t, floor)}</span>
+            <span>{floor.kind === 'channel' && <small>{t('tower.channelFloor', { n: floor.level })}</small>}
+              {floor.owned ? label : t('tower.locked')}</span>
           </button>
         );
       })}
@@ -250,7 +219,7 @@ export function TowerView({ selectedId, onSelect, onArrive, onPhaseChange }: Tow
           height: `${car.h}%`,
           transitionDuration: phase === 'ride' ? `${rideMs}ms` : '0ms',
         }}
-      />
+      ><Car /></div>
 
       <div
         data-testid="tower-char"
@@ -260,21 +229,21 @@ export function TowerView({ selectedId, onSelect, onArrive, onPhaseChange }: Tow
         aria-hidden="true"
         className={
           isWalking
-            ? 'tower-char tower-char-walking'
-            : `tower-char${phase === 'crossDoor' ? ' tower-char-crossing' : ''}`
+            ? 'tower-char tower-char-walking stride'
+            : `tower-char${phase === 'crossDoor' ? ' tower-char-crossing' : returning ? ' tower-return' : ''}`
         }
         style={{
           left: `${char.xPct}%`,
           bottom: `${floorBaselinePct(char.level)}%`,
-          height: '9%',
+          height: `${20 / 1.8}%`,
+          width: `${16 / 1.8}%`,
+          animationDuration: `${CROSS_DOOR_MS}ms`,
           transitionDuration: `${moveDuration}ms`,
         }}
       >
-        <svg viewBox="-6 -20 12 22" className="tower-char-svg">
-          <g transform={`scale(${char.facing},1)`}>
-            <EmployeeSprite palette={EMPLOYEE_PALETTE} walking={isWalking} />
-          </g>
-        </svg>
+        <div style={{ transform: `scaleX(${char.facing})`, height: '100%' }}>
+          <Employee role="operator" />
+        </div>
       </div>
     </div>
   );

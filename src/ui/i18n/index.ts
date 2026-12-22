@@ -48,6 +48,7 @@ export function formatDate(day: number, lang: Lang): string {
 
 export function formatDateShort(day: number, lang: Lang): string {
   const date = dateForDay(day);
+  if (lang === 'en') return `${date.dayOfMonth} ${MONTHS.en[date.month - 1]!.slice(0, 3)} ${String(date.year).slice(2)}`;
   return `${date.dayOfMonth}.${date.month}.${String(date.year).slice(2)}`;
 }
 

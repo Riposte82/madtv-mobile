@@ -4,7 +4,7 @@ import { playerStation } from '../../app/gameStore';
 import { valuationFor } from '../../engine/finance';
 import { productionRecord, reportSeries, stationSnapshots } from '../../engine/stats';
 import type { Translate } from '../i18n';
-import { formatMoney, formatNumber, formatPercent, formatViewers } from '../format';
+import { useDisplay } from '../format';
 
 // Retro palette hex values for SVG strokes/fills (CSS variables cannot be
 // resolved inside inline SVG attributes without currentColor tricks).
@@ -120,6 +120,7 @@ const RANGES: { days: number | null; key: string }[] = [
 
 export function StatsScreen() {
   const { state, t } = useGame();
+  const { formatMoney, formatNumber, formatPercent, formatViewers, label, title } = useDisplay();
   const player = playerStation(state);
   const [rangeDays, setRangeDays] = useState<number | null>(90);
 
@@ -227,7 +228,7 @@ export function StatsScreen() {
             <span className="muted">{t('stats.bestTitle')}</span>
             <span>
               {record.best
-                ? t('stats.bestValue', { title: record.best.title, quality: record.best.quality })
+                ? t('stats.bestValue', { title: title(record.best.title), quality: record.best.quality })
                 : t('stats.noBest')}
             </span>
           </div>
@@ -238,7 +239,7 @@ export function StatsScreen() {
       {snapshots.map((station) => (
         <div className="item-row station-card" key={station.id}>
           <div className="item-title">
-            {station.name}
+            {label(station.name)}
             {station.isPlayer && <span className="badge you">{t('rivals.you')}</span>}
             <span className={`badge ${station.alive ? 'alive' : 'dead'}`}>
               {station.alive ? t('rivals.alive') : t('rivals.dead')}

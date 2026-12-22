@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ROOM_GIMMICKS,
+  WORK_OBJECTS,
   TOWER_ART_LAYOUT,
   floorBand,
   floorBaselinePct,
@@ -144,13 +145,37 @@ describe('room gimmicks', () => {
     for (const key of ROOM_KEYS) {
       for (const g of ROOM_GIMMICKS[key]) {
         expect(fx).toContain(g.fx);
-        expect(g.cx).toBeGreaterThanOrEqual(0);
-        expect(g.cy).toBeGreaterThanOrEqual(0);
-        expect(g.cx + g.w).toBeLessThanOrEqual(100);
-        expect(g.cy + g.h).toBeLessThanOrEqual(100);
+        expect(g.cx - g.w / 2).toBeGreaterThanOrEqual(0);
+        expect(g.cy - g.h / 2).toBeGreaterThanOrEqual(0);
+        expect(g.cx + g.w / 2).toBeLessThanOrEqual(100);
+        expect(g.cy + g.h / 2).toBeLessThanOrEqual(100);
         expect(g.w).toBeGreaterThan(0);
         expect(g.h).toBeGreaterThan(0);
       }
+    }
+  });
+
+  it('centres the hit areas on the painted pixels and keeps them disjoint at 320px', () => {
+    for (const key of ROOM_KEYS) {
+      const boxes = ROOM_GIMMICKS[key].map(g => {
+        expect(g.cx * 1.6).toBeCloseTo(g.x);
+        expect(g.cy * .96).toBeCloseTo(g.y);
+        return { x: g.cx * 3, y: g.cy * 1.8, w: Math.max(g.w * 3, 44), h: Math.max(g.h * 1.8, 44) };
+      });
+      for (const [, x, y, w, h] of WORK_OBJECTS[key]) {
+        const scale = 300 / 160;
+        boxes.push({ x: x * scale, y: y * scale, w: Math.max(w * scale, 44), h: Math.max(h * scale, 44) });
+      }
+      boxes.forEach((box, i) => {
+        expect(box.x - box.w / 2).toBeGreaterThanOrEqual(0);
+        expect(box.y - box.h / 2).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.w / 2).toBeLessThanOrEqual(300);
+        expect(box.y + box.h / 2).toBeLessThanOrEqual(180);
+        for (const other of boxes.slice(0, i)) {
+          expect(Math.abs(other.x - box.x) >= (box.w + other.w) / 2 ||
+            Math.abs(other.y - box.y) >= (box.h + other.h) / 2, `${key} box ${i} overlaps ${boxes.indexOf(other)}`).toBe(true);
+        }
+      });
     }
   });
 

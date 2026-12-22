@@ -31,7 +31,7 @@ describe.each(['de', 'en'] as const)('rendered screens in %s', (locale) => {
     expect(market).not.toContain(translate(lang, 'licence.flat'));
     store.dispatch({ type: 'fillSchedule', stationId: 0 });
     const offers = renderToStaticMarkup(createElement(AdsScreen));
-    expect(offers).toContain('Kiosk Komet');
+    expect(offers).toContain(locale === 'en' ? 'Comet Corner' : 'Kiosk Komet');
     expect(offers).toContain('950');
     store.dispatch({ type: 'signContract', offerId: 1 });
     const schedule = () => renderToStaticMarkup(createElement(ScheduleScreen, {
@@ -41,7 +41,7 @@ describe.each(['de', 'en'] as const)('rendered screens in %s', (locale) => {
     store.finishDay();
     expect(schedule()).toContain('data-testid="last-result"');
     const ledger = renderToStaticMarkup(createElement(FinanceScreen));
-    expect(ledger).toContain('Kiosk Komet');
+    expect(ledger).toContain(locale === 'en' ? 'Comet Corner' : 'Kiosk Komet');
     expect(ledger).toContain(translate(lang, 'finance.revenue'));
   });
 
