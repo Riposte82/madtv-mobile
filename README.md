@@ -9,7 +9,7 @@ An original, unofficial project. Not affiliated with or endorsed by the creators
 New installations start in English. Use **DE** or **EN** in the header to change languages. The browser remembers the choice separately from your saves.
 
 1. Press **Pause** and tap the **Schedule** door. Select the wall planner, then **Fill with free shows**. You can also buy a film from the **Licences** shelf in the **Archive** and choose a start time.
-2. **Back** returns to the room you entered. The red exit door leads to the corridor. The TV marked **Ads** opens contracts. Sign the Comet Corner campaign and check how many shows qualify.
+2. **Back** returns to the room you entered. The red exit door leads to the corridor. Enter **Advertising** on the top floor and select **Ads**. Sign the Comet Corner campaign and check how many shows qualify.
 3. Return to the planner and **Settle day**. Check **Finance** in **Your office** for payments. The studio clapperboard starts a production and the rooftop mast controls transmission.
 4. Save through **Menu → Save**. Loaded games start paused. At **1×** each real second advances the game by one minute.
 
@@ -24,7 +24,7 @@ Mit **DE** oben im Spiel wechselst du auf Deutsch. Du leitest Nordsee TV. Plane 
 ## Der erste Sendetag
 
 1. Drücke **Pause**. Öffne die Tür zum **Archiv**. Wähle am Regal unter **Lizenzen → Spielfilme** einen Film aus und kaufe ihn. Tippe im Sendeplan auf Kanal 1 um 16 Uhr. Über **Gratis** kannst du auch ohne Startinvestition senden.
-2. Gehe mit **Zurück** zum Raum und durch die rote Tür in den Flur. Wähle im Büro am Fernseher unter **Werbung** den Auftrag von Kiosk Komet. Die Vorschau zeigt, wie viele Ausstrahlungen voraussichtlich passen. Mit **Kontrahieren** nimmst du den Auftrag an.
+2. Gehe mit **Zurück** zum Raum und durch die rote Tür in den Flur. Wähle im **Werbebüro** ganz oben unter **Werbung** den Auftrag von Kiosk Komet. Die Vorschau zeigt, wie viele Ausstrahlungen voraussichtlich passen. Mit **Kontrahieren** nimmst du den Auftrag an.
 3. Wähle **Sendeplan → Tag abschließen**. Bei ausreichender Reichweite zahlt der Kiosk 950 € je Sendung, höchstens viermal. Unter **Finanzen** siehst du die Buchungen. Verträge mit Einmalzahlung zahlen erst nach der letzten erforderlichen Ausstrahlung.
 4. Mit **Kostenlos auffüllen** deckst du freie Zeiten bis zur Pflichtsendezeit ab. Der Plan wiederholt sich täglich. Achte auf Gebühren pro Sendung, Ermüdung und Fristen. Ab Tag 4 konkurrierst du um reguläre Aufträge.
 5. Die Studioklappe öffnet die Produktion. Tippe auf den Sendemast, um die Reichweite auszubauen. Ein Fingertipp auf einen belegten Block zeigt die Zuschauerprognose. Mit **Menü → Sichern** legst du einen zusätzlichen Spielstand an. Nach dem Laden läuft die Uhr erst wieder, wenn du ein Tempo wählst.

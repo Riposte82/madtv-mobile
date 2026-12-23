@@ -11,8 +11,8 @@ const { ink, plum, wood, red, poppy, peach, gold, cream, teal, mint, ice, blue, 
 function Portrait({ job, x, y }: { job: RoomArtKey; x: number; y: number }) {
   const boss = job === 'boss-office', host = job === 'studio', archivist = job === 'archive';
   const skin = boss || job === 'schedule' ? '#cb774f' : peach;
-  const hair = boss ? ice : host ? red : job === 'schedule' ? gold : plum;
-  const coat = boss ? teal : host ? iris : archivist ? mint : poppy;
+  const hair = job === 'sales' ? gold : boss ? ice : host ? red : job === 'schedule' ? gold : plum;
+  const coat = job === 'sales' ? pink : boss ? teal : host ? iris : archivist ? mint : poppy;
   return <g transform={`translate(${x} ${y})`}>
     <path fill={ink} d="M-19 0v-9h3v-4h7v-4h-4v-15h2v-5h5v-2H8v3h4v5h2v13h-3v3H6v2h9v3h3V0z"/>
     <path fill={coat} d="M-17 0v-8h3v-3h27v3h3v8z"/>
@@ -70,6 +70,27 @@ function Office() {
     <Crt x={80} y={39}/>
     <path fill={cream} d="M49 66h27v5H49zM70 67h12v4H70z"/>
     <path fill={steel} d="M52 67h19v1H52zM54 69h15v1H54z"/>
+  </>;
+}
+
+function Sales() {
+  return <>
+    <path fill={plum} d="M0 0h160v96H0z"/>
+    <path fill={iris} d="M0 5h160v2H0zM0 56h160v2H0z"/>
+    <path fill={ink} d="M9 10h39v42H9zM66 10h83v53H66z"/>
+    <path fill={pink} d="M12 13h33v34H12z"/>
+    <path fill={red} d="M19 22h7v-3h6v-3h5v20h-5v-3h-6v-3h-1v9h-5v-9h-3v-8z"/>
+    <path fill={peach} d="M69 13h77v47H69z"/>
+    <path fill={wood} d="M83 18h42v40H83z"/>
+    <path fill={cream} d="M86 20h36v34H86z"/>
+    <path fill={steel} d="M96 16h16v6H96zM91 27h26v3H91zM91 33h18v2H91zM91 38h15v2H91z"/>
+    <path fill={red} d="M110 46h3v2h2v-3h2v-3h2v5h-2v3h-5v-2h-2z"/>
+    <path fill={gold} d="M129 37h13v13h-13zM73 25h8v8h-8z"/>
+    <path fill={wood} d="M0 66h160v30H0z"/>
+    <path fill={peach} d="M0 66h160v15H0z"/>
+    <path fill={ink} d="M0 82h160v3H0zM6 88h50v8H6zM104 88h50v8h-50z"/>
+    <Portrait job="sales" x={58} y={68}/>
+    <path fill={cream} d="M79 69h36v8H79z"/><path fill={blue} d="M81 71h23v2H81z"/>
   </>;
 }
 
@@ -178,6 +199,17 @@ function Studio() {
 // Props are painted at the anchors used by the transparent HTML controls.
 function Prop({ id, on, minutes }: { id: string; on: boolean; minutes: number }) {
   switch (id) {
+    case 'phone': return <>
+      <path fill={ink} d="M-12-9h24v7H8v5h3v7h-22V3h3v-5h-4z"/>
+      <path fill={on ? mint : poppy} d="M-11-8h22v5H7v-2H-7v2h-4zM-7-2H7v6h3v5h-20V4h3z"/>
+      <path fill={cream} d="M-5 0H5v6H-5z"/><path fill={red} d="M-2 2h4v2h-4z"/>
+    </>;
+    case 'sample': return <>
+      <path fill={ink} d="M-7-9H7v19H-7z"/>
+      <path fill={on ? mint : red} d="M-6-8H6V9H-6z"/>
+      <path fill={ice} d="M-5-10H5v2H-5zM-6-2H6v5H-6z"/>
+      <path fill={gold} d="M-2-3h5v7h-5z"/>
+    </>;
     case 'mug': return <>
       <path fill={cream} d="M-9-5H5v2h5v9H5v3H-9z"/>
       <path fill={wood} d="M-7-4H3v2H-7zM5-1h3v5H5z"/>
@@ -252,6 +284,7 @@ export function StudioArt({ room, station, active }: {
     </g>
     {room === 'player-office' && <Office/>}
     {room === 'boss-office' && <Executive/>}
+    {room === 'sales' && <Sales/>}
     {room === 'archive' && <Archive/>}
     {room === 'schedule' && <Planner station={station ?? playerStation(state)} cell={state.cell}/>}
     {room === 'studio' && <Studio/>}

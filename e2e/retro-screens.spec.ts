@@ -4,20 +4,20 @@ import { mkdirSync } from 'node:fs';
 
 const SHOT_DIR = 'artifacts/visual';
 
-// Warm retro palette shared with the tower v2 panel and the schedule board.
+// Department panels and the tower use different trim.
 const PANEL = 'rgb(36, 29, 21)'; // #241d15
-const BACKDROP = 'rgb(20, 16, 12)'; // #14100c
 const GOLD = 'rgb(255, 211, 94)'; // #ffd35e
-const BRASS = 'rgb(74, 64, 52)'; // #4a4034
+const TRIM = 'rgb(73, 72, 117)';
 
 test('restyles the app shell with the retro palette', async ({ page }) => {
   mkdirSync(SHOT_DIR, { recursive: true });
   await german(page);
 
-  await expect(page.locator('.tower-panel')).toHaveCSS('background-color', PANEL);
-  await expect(page.locator('.app-header')).toHaveCSS('border-bottom-color', BRASS);
-  await expect(page.locator('.header-clock')).toHaveCSS('background-color', BACKDROP);
-  await expect(page.locator('.header-cash')).toHaveCSS('background-color', BACKDROP);
+  await expect(page.locator('.harbour')).toBeVisible();
+  await expect(page.locator('.tower-panel')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(page.locator('.app-header')).toHaveCSS('border-bottom-color', TRIM);
+  await expect(page.locator('.header-clock')).toHaveCSS('background-color', 'rgb(16, 17, 37)');
+  await expect(page.locator('.header-cash')).toHaveCSS('background-color', 'rgb(16, 17, 37)');
   await expect(page.locator('.app-name')).toHaveCSS('color', GOLD);
 
   await page.screenshot({ path: `${SHOT_DIR}/retro-shell-mobile.png` });

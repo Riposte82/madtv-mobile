@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { HEIGHT, floorY, landing } from './roomArt';
 
 // Signal House. Integer coordinates, stepped silhouettes and a shared ink.
 export const palette = {
@@ -35,54 +36,149 @@ export function Signal({ x, y }: { x: number; y: number }) {
   </g>;
 }
 
-export const TowerArt = memo(function TowerArt({ night, channels }: { night: boolean; channels: number }) {
-  return <svg className="tower-art-bg" viewBox="0 0 180 180" preserveAspectRatio="none" aria-hidden="true" shapeRendering="crispEdges">
-    <Coast night={night}/>
-    {/* Asymmetric radio gantry and backlit enamel marquee */}
-    <path fill={ink} d="M6 32h6v-9h9V13h5v-2h3V4h3v7h4v2h4v10h6V9h3V6h83v3h3v18h27v5h12v140H6z"/>
-    <path fill={cream} d="M23 15h15v3H23zM25 19h11v4H25z"/>
-    <path fill={red} d="M22 13h17v2H22zM24 19h13v2H24z"/>
-    <path className="beacon" fill={poppy} d="M28 2h5v5h-5z"/>
-    <path fill={cream} d="M22 3h2v5h-2zM17 1h2v9h-2zM37 3h2v5h-2zM42 1h2v9h-2z"/>
-    <path fill={steel} d="M14 25h30v6H14zM48 9h85v19H48z"/>
-    <path fill={ink} d="M49 10h83v17H49z"/>
-    <Signal x={53} y={12}/>
-    <g fontFamily="'Press Start 2P',monospace" fontSize="6" textAnchor="middle">
-      <text fill={cream} x="99" y="17">BROADCAST</text>
-      <text fill={gold} x="99" y="25" letterSpacing="2">MADNESS</text>
+// The opposite wing is a window into the department on each landing.
+function Workshop({ level, locked, width }: { level: number; locked: boolean; width: number }) {
+  const color = trims[level]!;
+  return <g>
+    <rect x={-width/2} y="3" width={width} height="21" fill={ink}/>
+    <rect x={-width/2+1} y="4" width={width-2} height="17" fill={plum}/>
+    <rect x={-width/2} y="22" width={width} height="1" fill={color}/>
+    {locked ? <>
+      {[-14, 0, 14].map(x => <g key={x} transform={`translate(${x} 0)`}>
+        <path fill={wood} d="M-6 10H6v11H-6z"/><path fill={peach} d="M-6 10H6v2H-6zM-1 12h2v9h-2z"/>
+      </g>)}
+      <rect x={-width/2} y="16" width={width} height="3" fill="url(#hazard)"/>
+    </> : level === 5 ? <>
+      <path fill={red} d="M-17 8h4V6h6v2h4v11h-14z"/>
+      <path fill={cream} d="M-16 12h12v3h-12zM0 10h4V8h5V6h4v12h-3v-2H7v-2H4v4H2v-4H0zM15 10h2v3h-2z"/>
+      <path fill={gold} d="M-15 9h3v2h-3zM-8 16h3v2h-3zM15 6h2v2h-2z"/>
+    </> : level === 4 ? <>
+      <path fill={red} d="M-18 4h7v10h-3v7h-4zM11 4h7v17h-4v-7h-3z"/>
+      <path fill={ice} d="M-8 7H4v9H-8zM4 10h2V8h3v7H6v-2H4z"/>
+      <path fill={steel} d="M-6 9h7v4h-7zM-4 16h3v5h-3zM0 16h2v3h2v2H0z"/>
+      <path fill={poppy} className="beacon" d="M-6 5h4v2h-4z"/>
+    </> : level === 3 ? <>
+      <path fill={wood} d="M-17 17h34v4h-34z"/>
+      <path fill={gold} d="M-9 6H9v2H7v4H5v2H2v3h4v1H-6v-1h4v-3h-3v-2h-2V8h-2z"/>
+      <path fill={cream} d="M-4 7h3v5h-3z"/>
+    </> : level === 2 ? <>
+      {[-16,-12,-8,-4,0,4,8,12].map((x,i) => <g key={x}>
+        <rect x={x} y="6" width="3" height="14" fill={[teal,iris,wood,blue][i%4]}/>
+        <rect x={x} y={7+(i%2)} width="2" height="5" fill={cream}/>
+      </g>)}
+      <path fill={fog} d="M1 15h2v-3h3v-2h6v2h3v3h2v6H1z"/>
+      <path fill={ink} d="M7 12h4v3H7zM4 16h3v3H4zM11 16h3v3h-3z"/>
+    </> : level === 1 ? <>
+      <path fill={steel} d="M-17 5h34v15h-34z"/>
+      {[gold,ice,pink].map((c,i)=><path key={c} transform={`translate(-15 ${7+i*4})`} fill={c}
+        d={i===1 ? 'M0 0h8v3H0zM10 0h20v3H10z' : 'M0 0h13v3H0zM15 0h8v3h-8zM25 0h5v3h-5z'}/>)}
+    </> : <>
+      <path fill={wood} d="M-16 7h31v13h-31z"/>
+      <path fill={peach} d="M-15 8h29v11h-29z"/>
+      <path fill={cream} d="M-12 9h9v8h-9zM0 11h7v6H0z"/>
+      <path fill={red} d="M-10 9h3v2h-3zM2 10h3v2H2z"/>
+      <path fill={mint} d="M8 16h3v-6h2v4h4v3h-3v3H9z"/>
+    </>}
+    {width > 68 && [-1,1].map(side => <g key={side} transform={`translate(${side*(width/2-9)} 0)`}>
+      <path fill={steel} d="M-5 6H5v15H-5z"/>
+      <path fill={color} d="M-4 8h8v1h-8zM-4 11h8v1h-8zM-4 14h5v1h-5z"/>
+    </g>)}
+  </g>;
+}
+
+export const trims = [mint, gold, ice, pink, poppy, '#d7aeff'];
+const walls = ['#538189','#606b99','#7d5571','#4d5574','#934e61','#725294'];
+
+function Bay({ width, level, locked, night }: {
+  width: number; level: number; locked: boolean; night: boolean;
+}) {
+  const centre = width/2;
+  const { door, windowX } = landing(width, level);
+  const c = locked ? fog : trims[level]!;
+  const wing = centre - 20;
+  const monitor = Math.max(40, Math.min(87, wing));
+  const ledge = Math.min(8, Math.floor((width - 112)/24)) * (level === 5 ? 2 : level > 2 ? 1 : 0);
+  return <g transform={`translate(0 ${floorY(level)})`}>
+    <rect x={ledge} width={width-2*ledge} height="30" fill={ink}/>
+    <rect x={ledge+3} y="1" width={width-2*ledge-6} height="26" fill={locked ? steel : walls[level]}/>
+    <rect x={ledge+3} y="3" width={width-2*ledge-6} height="16" fill={locked ? steel : c} opacity=".35"/>
+    <rect x={ledge+2} y="23" width={width-2*ledge-4} height="4" fill={locked ? plum : '#714961'}/>
+    <rect x={ledge+1} y="27" width={width-2*ledge-2} height="1" fill={c}/>
+    {[ledge+1,width-ledge-3].map(x => <path key={x} transform={`translate(${x} 0)`}
+      fill={steel} d="M0 1h2v26H0z"/>)}
+    {/* Side windows grow into a glazed promenade on wide displays. */}
+    {[0,1].map(side => <g key={side} transform={side ? `translate(${width} 0) scale(-1 1)` : undefined}>
+      {[ledge+6, centre-17-Math.floor(width*.085)].map((x,i) => {
+        const w = Math.floor(width*.085);
+        if (w < 13 || (i===0 && x+w > width*.245-16)) return null;
+        return <g key={x} transform={`translate(${x} 5)`}>
+          <rect width={w} height="15" fill={ink}/>
+          <rect x="1" y="1" width={w-2} height="12" fill={night ? '#424880' : ice}/>
+          <path fill={night ? iris : blue} d={`M1 10h3V6h3v2h3v2h${w-11}v3H1z`}/>
+          <path fill={fog} d={`M${Math.floor(w/2)} 1h1v12h-1zM0 15h${w}v1H0z`}/>
+          <path fill={gold} d="M5 8h1v1H5zM7 11h1v1H7z"/>
+        </g>;
+      })}
+    </g>)}
+    <g transform={`translate(${windowX} 0)`}><Workshop width={monitor} level={level} locked={locked}/></g>
+    <g transform={`translate(${door} 0)`}>
+      <path fill={ink} d="M-11 7h22v20h-22zM-15 12h3v6h-3z"/>
+      <path fill={c} d="M-10 8h20v1h-20zM-10 9h1v18h-1zM9 9h1v18H9z"/>
+      <path fill={locked ? poppy : mint} d="M-14 13h1v3h-1z"/>
+      {width >= 186 && <g transform="translate(15 0)">
+        <path fill={teal} d="M0 20h-4v-4h3v-5h3v7h2v-4h3v5H4v3H0z"/>
+        <path fill={peach} d="M-2 21h7v5h-7z"/><path fill={cream} d="M-3 21h9v2h-9z"/>
+      </g>}
     </g>
-    <path fill={fog} d="M6 31h168v2H6zM6 172h168v3H6z"/>
-    <path fill={steel} d="M2 175h176v5H2zM8 34h9v138H8zM167 34h5v138h-5z"/>
-    <path fill={plum} d="M19 33h23v139H19z"/>
-    <path fill={ink} d="M23 33h2v139h-2zM36 33h2v139h-2z"/>
-    <path fill={fog} d="M29 33h1v139h-1zM32 33h1v139h-1z"/>
-    {[mint, gold, pink, ice, poppy].map((c, level) => {
-      const locked = level > channels && level < 4;
-      return <g key={level} transform={`translate(0 ${144-level*28})`}>
-        <path fill={locked ? steel : '#d09a85'} d="M43 1h123v25H43z"/>
-        <path fill={locked ? fog : '#ffd19c'} d="M44 4h121v15H44z"/>
-        <path fill={locked ? plum : wood} d="M43 20h123v5H43z"/>
-        <path fill={ink} d="M43 0h123v2H43zM49 5h31v13H49zM89 3h22v23H89zM114 5h49v15h-49z"/>
-        <path fill={night ? steel : blue} d="M50 6h29v10H50z"/>
-        <path fill={night ? iris : ice} d="M50 6h29v5H50z"/>
-        <path fill={steel} d="M50 14h7v-4h4v3h7v-2h5v3h6v2H50z"/>
-        <path fill={cream} d="M64 6h1v10h-1zM48 17h33v1H48zM56 2h17v1H56z"/>
-        <path fill={c} d="M9 4h7v4H9zM9 10h7v2H9zM90 4h20v2H90zM115 6h2v13h-2z"/>
-        <path fill={ink} d="M43 26h124v2H43zM83 11h4v6h-4zM44 13h3v4h-3z"/>
-        <path fill={locked ? poppy : mint} d="M84 12h2v2h-2z"/>
-        <path fill={fog} d="M43 25h123v1H43zM9 25h8v1H9z"/>
-        {level % 2 === 0 ? <>
-          <path fill={teal} d="M52 24v-7h-5v-3h4v2h2v-6h3v7h2v-3h4v4h-6v6z"/>
-          <path fill={poppy} d="M50 20h8v5h-8z"/>
-          <path fill={cream} d="M49 19h10v2H49z"/>
-        </> : <>
-          <path fill={ink} d="M50 17h9v8h-9z"/>
-          <path fill={blue} d="M51 12h7v6h-7z"/>
-          <path fill={ice} d="M52 12h4v2h-4zM51 18h7v6h-7z"/>
-          <path fill={red} d="M53 19h2v2h-2z"/>
-        </>}
-      </g>;
-    })}
+    <g transform={`translate(${centre} 0)`}>
+      <path fill={ink} d="M-14 0h28v30h-28z"/>
+      <path fill={steel} d="M-13 0h2v30h-2zM11 0h2v30h-2zM-8 0h1v30h-1zM7 0h1v30H7z"/>
+      <path fill={fog} d="M-2 0h1v30h-1zM1 0h1v30H1z"/>
+      <path fill={c} d="M-13 23h2v4h-2zM11 23h2v4h-2z"/>
+    </g>
+  </g>;
+}
+
+export const TowerArt = memo(function TowerArt({ night, channels, width }: {
+  night: boolean; channels: number; width: number;
+}) {
+  const centre = width/2;
+  const signWidth = Math.min(1.15, width/150);
+  return <svg className="tower-art-bg" viewBox={`0 0 ${width} ${HEIGHT}`} aria-hidden="true" shapeRendering="crispEdges">
+    <defs>
+      <pattern id="hazard" width="8" height="3" patternUnits="userSpaceOnUse">
+        <path fill={gold} d="M0 0h8v3H0z"/><path fill={ink} d="M3 0h4L4 3H0z"/>
+      </pattern>
+    </defs>
+    {/* Pylon, rooftop lightbox and aerial. */}
+    <g transform={`translate(${centre} 32) scale(${signWidth})`}>
+      <path fill={ink} d="M-51 0v-22h3v-4h96v4h3V0z"/>
+      <path fill={steel} d="M-48-23h96v21h-96z"/>
+      <path fill={ink} d="M-47-22h94v19h-94z"/>
+      <path fill={mint} d="M-39-26h78v1h-78zM-48-3h96v1h-96z"/>
+      <Signal x={-42} y={-19}/>
+      <g fontFamily="'Press Start 2P',monospace" fontSize="7" textAnchor="middle">
+        <text fill={cream} x="8" y="-14">BROADCAST</text>
+        <text fill={gold} x="9" y="-5" letterSpacing="2.5">MADNESS</text>
+      </g>
+    </g>
+    <g transform={`translate(${Math.round(width*.892)} 0)`}>
+      <path fill={ink} d="M-8 32v-8h3V14h3V3h4v11h3v10h3v8z"/>
+      <path fill={fog} d="M-6 31V21h2v10zM4 31V21h2v10zM-8 29H8v2H-8z"/>
+      <path fill={cream} d="M-1 5h2v17h-2zM-4 15h8v3h-8zM-5 21H5v3H-5z"/>
+      <path fill={red} d="M-3 18h6v3h-6z"/>
+      <path fill={poppy} className="beacon" d="M-2 2h4v4h-4z"/>
+      <path fill={ice} d="M-7 5h2v5h-2zM-10 3h1v9h-1zM5 5h2v5H5zM9 3h1v9H9z"/>
+    </g>
+    {width > 200 && <g transform={`translate(${Math.round(width*.14)} 0)`}>
+      <path fill={ink} d="M-18 32V21h26v11zM-9 21V10h1v11zM-15 10H0v2h-15zM-13 14h10v1h-10z"/>
+      <path fill={steel} d="M-17 22H7v8h-24z"/>
+      <path fill={fog} d="M-15 24h18v1h-18zM-15 27h18v1h-18z"/>
+    </g>}
+    <path fill={fog} d={`M0 31h${width}v2H0zM0 212h${width}v2H0z`}/>
+    {trims.map((c, level) => <Bay key={c} width={width} level={level} night={night}
+      locked={level > channels && level < 4}/>)}
+    <rect y="214" width={width} height="2" fill={steel}/>
   </svg>;
 });
 

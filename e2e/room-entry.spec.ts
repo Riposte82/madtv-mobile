@@ -45,7 +45,7 @@ test('opens the room only after walking to the door and crossing it', async ({ p
 
   await page.locator('[data-floor-id="channel-0"]').click();
 
-  // While travelling the detail panel shows the travelling hint, not the room.
+  // While travelling the broadcast strip shows the travelling hint, not the room.
   await expect(page.locator('.tower-traveling')).toBeVisible();
   await expect(page.getByTestId('room-panel')).toHaveCount(0);
 
@@ -101,7 +101,7 @@ test('re-tapping the floor at the door only crosses the door again', async ({ pa
   expect(phases.slice(-3)).toEqual(['idle', 'crossDoor', 'idle']);
 });
 
-test('a locked floor delivers to the lift without a room and ignores re-taps', async ({
+test('a locked floor delivers to the lift and reopens its offer without travelling', async ({
   page,
 }) => {
   await page.addInitScript(observeCharPhases);
@@ -117,8 +117,16 @@ test('a locked floor delivers to the lift without a room and ignores re-taps', a
   await expect(page.getByTestId('room-panel')).toHaveCount(0);
   expect(await readCharPhases(page)).toEqual(['walkIn', 'ride', 'idle']);
 
-  // Re-tapping the same locked floor plans nothing at all.
-  await page.locator('[data-floor-id="channel-2"]').click();
+  const offer = page.getByRole('dialog');
+  await expect(offer).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(offer).toHaveCount(0);
+  const door = page.locator('[data-floor-id="channel-2"]');
+  await expect(door).toBeFocused();
+  await door.click();
+  await expect(offer).toBeVisible();
+  await offer.getByRole('button', { name: 'Zurück' }).click();
+  await expect(offer).toHaveCount(0);
   await expect(character).toHaveAttribute('data-phase', 'idle');
   await expect(character).toHaveAttribute('data-atdoor', 'false');
   await expect(page.getByTestId('room-panel')).toHaveCount(0);

@@ -2,12 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   ROOM_GIMMICKS,
   WORK_OBJECTS,
-  TOWER_ART_LAYOUT,
-  floorBand,
+  facadeSize, floorY, landing, HEIGHT, ROOF, STOREY,
   floorBaselinePct,
   roomArtForFloor,
   roomArtLabel,
-  roofBand,
 } from '../src/ui/tower/roomArt';
 import type { RoomArtKey } from '../src/ui/tower/roomArt';
 import { buildTowerModel } from '../src/ui/tower/towerModel';
@@ -49,7 +47,7 @@ function floor(kind: TowerFloor['kind'], overrides: Partial<TowerFloor> = {}): T
   };
 }
 
-const ROOM_KEYS: RoomArtKey[] = ['player-office', 'boss-office', 'archive', 'schedule', 'studio'];
+const ROOM_KEYS: RoomArtKey[] = ['player-office', 'boss-office', 'archive', 'schedule', 'studio', 'sales'];
 
 describe('roomArtForFloor', () => {
   it('uses distinct lobby and production rooms', () => {
@@ -87,46 +85,46 @@ describe('roomArtForFloor', () => {
 });
 
 describe('tower artwork layout', () => {
-  it('keeps floor bands inside the artwork', () => {
-    const model = buildTowerModel(makeStation(MAX_CHANNELS));
-    for (const towerFloor of model.floors) {
-      const band = towerFloor.kind === 'mast' ? roofBand(model.maxLevel) : floorBand(towerFloor.level);
-      expect(band.h * 3).toBeGreaterThanOrEqual(44);
-      expect(band.x).toBeGreaterThanOrEqual(0);
-      expect(band.y).toBeGreaterThanOrEqual(0);
-      expect(band.x + band.w).toBeLessThanOrEqual(100);
-      expect(band.y + band.h).toBeLessThanOrEqual(100);
-      expect(floorBaselinePct(towerFloor.level)).toBeGreaterThan(0);
-      expect(floorBaselinePct(towerFloor.level)).toBeLessThan(100);
+  it('extends the corridors and keeps the aspect of the doors and actors', () => {
+    for (const [width, height] of [[320, 454], [390, 728], [844, 316], [1280, 638]] as const) {
+      const facade = facadeSize(width, height);
+      expect(facade.w).toBeLessThanOrEqual(width);
+      expect(facade.h).toBeLessThanOrEqual(height);
+      expect(facade.w / facade.units).toBeCloseTo(facade.h / HEIGHT);
+      expect(facade.h).toBeGreaterThan(height * .9);
+      expect(facade.w).toBeGreaterThan(width * .78);
     }
   });
 
-  it('stacks bands from the ground upwards without overlap', () => {
-    for (let level = 1; level < 5; level += 1) {
-      const below = floorBand(level - 1);
-      const above = floorBand(level);
-      // Tolerance covers float rounding (e.g. 96 - 2*15.2 + 15.2).
-      expect(above.y + above.h).toBeLessThanOrEqual(below.y + 1e-9);
+  it('stacks all walkable floors below the roof', () => {
+    const model = buildTowerModel(makeStation(MAX_CHANNELS));
+    expect(floorY(model.maxLevel)).toBe(ROOF);
+    for (let level = 1; level <= model.maxLevel; level++) {
+      expect(floorY(level) + STOREY).toBe(floorY(level - 1));
       expect(floorBaselinePct(level)).toBeGreaterThan(floorBaselinePct(level - 1));
     }
   });
 
-  it('puts the roof band above the top floor', () => {
-    const top = floorBand(4);
-    const roof = roofBand(4);
-    expect(roof.y).toBe(0);
-    expect(roof.y + roof.h).toBe(top.y);
+  it('keeps waiting actors on the door side of the lift in both wings', () => {
+    for (const width of [112, 150, 280, 480]) {
+      for (let level = 0; level < 6; level++) {
+        const { wait, door, facing } = landing(width, level);
+        expect(wait + 13 * facing).toBe(door);
+        expect((wait - width/2) * facing).toBeGreaterThan(11);
+        expect(Math.abs(door - width/2)).toBeGreaterThan(21);
+      }
+    }
   });
 
-  it('places the lift shaft between facade edges and the door', () => {
-    const { facade, shaft, door, liftX, doorX } = TOWER_ART_LAYOUT;
-    expect(shaft.x).toBeGreaterThanOrEqual(facade.x);
-    expect(shaft.x + shaft.w).toBeLessThanOrEqual(facade.x + facade.w);
-    expect(door.x).toBeGreaterThanOrEqual(shaft.x + shaft.w);
-    expect(door.x + door.w).toBeLessThanOrEqual(facade.x + facade.w);
-    expect(liftX).toBeGreaterThanOrEqual(shaft.x);
-    expect(doorX).toBeGreaterThanOrEqual(door.x);
-    expect(doorX).toBeLessThanOrEqual(door.x + door.w);
+  it('provides every essential office tool before expansion', () => {
+    const model = buildTowerModel(makeStation(2));
+    const routes = new Set(model.floors.flatMap(f => {
+      const key = roomArtForFloor(f);
+      return key ? WORK_OBJECTS[key].map(([route]) => route) : [];
+    }));
+    expect([...routes].sort()).toEqual(['ads', 'finance', 'market', 'production', 'rivals', 'schedule', 'stats']);
+    expect(model.floors.find(f => f.kind === 'mast')?.owned).toBe(true);
+    expect(model.floors.find(f => f.kind === 'sales')?.owned).toBe(true);
   });
 });
 

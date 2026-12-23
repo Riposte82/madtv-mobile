@@ -7,7 +7,7 @@ import { blockAt } from '../../engine/schedule';
 import type { GameState, Programme, Station } from '../../engine/types';
 import type { Translate } from '../i18n';
 
-export type FloorKind = 'lobby' | 'channel' | 'studio' | 'mast';
+export type FloorKind = 'lobby' | 'channel' | 'studio' | 'sales' | 'mast';
 
 export interface TowerFloor {
   id: string;
@@ -22,7 +22,7 @@ export interface TowerFloor {
 }
 
 export interface TowerModel {
-  // Bottom to top: lobby, channel floors, studio, mast.
+  // Bottom to top: lobby, channel floors, studio, sales, mast.
   floors: TowerFloor[];
   maxLevel: number;
 }
@@ -54,14 +54,18 @@ export function buildTowerModel(station: Station): TowerModel {
     walkable: true,
   });
   floors.push({
+    id: 'sales', kind: 'sales', level: studioLevel + 1,
+    channelIndex: null, owned: true, walkable: true,
+  });
+  floors.push({
     id: MAST_FLOOR_ID,
     kind: 'mast',
-    level: studioLevel + 1,
+    level: studioLevel + 2,
     channelIndex: null,
     owned: true,
     walkable: false,
   });
-  return { floors, maxLevel: studioLevel };
+  return { floors, maxLevel: studioLevel + 1 };
 }
 
 export function floorById(model: TowerModel, id: string): TowerFloor | null {
@@ -75,6 +79,7 @@ export function defaultFloorId(model: TowerModel): string {
 export function floorLabel(t: Translate, floor: TowerFloor): string {
   if (floor.kind === 'lobby') return t('tower.lobby');
   if (floor.kind === 'studio') return t('tower.studio');
+  if (floor.kind === 'sales') return t('room.sales');
   if (floor.kind === 'mast') return t('tower.mast');
   const name = t('tower.channelFloor', { n: (floor.channelIndex ?? 0) + 1 });
   return floor.owned ? name : `${name} · ${t('tower.locked')}`;

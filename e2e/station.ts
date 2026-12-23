@@ -10,7 +10,7 @@ export async function german(page: Page) {
 const departments: Record<string, [string, string]> = {
   Sendeplan: ['channel-0', 'schedule'],
   Lizenzen: ['channel-1', 'market'],
-  Werbung: ['lobby', 'ads'],
+  Werbung: ['sales', 'ads'],
   Finanzen: ['lobby', 'finance'],
   Rivale: ['lobby', 'rivals'],
   Statistik: ['lobby', 'stats'],

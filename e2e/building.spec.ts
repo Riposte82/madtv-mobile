@@ -4,23 +4,24 @@ import { mkdirSync } from 'node:fs';
 
 const SHOT_DIR = 'artifacts/visual';
 
-test('shows the tower, HUD and lobby details on the building screen', async ({ page }) => {
+test('opens in the tower with compact broadcast status and no management cards', async ({ page }) => {
   mkdirSync(SHOT_DIR, { recursive: true });
   await german(page);
 
   await expect(page.getByTestId('building-screen')).toBeVisible();
   await expect(page.getByTestId('tower-view')).toBeVisible();
 
-  // Six floors: lobby, three channel floors, studio, mast.
-  await expect(page.locator('.tower-floor')).toHaveCount(6);
+  // Lobby, three channel floors, studio, advertising and roof.
+  await expect(page.locator('.tower-floor')).toHaveCount(7);
 
-  // The lobby is selected by default and the detail panel describes it.
+  // The lobby is selected by default.
   await expect(page.locator('[data-floor-id="lobby"]')).toHaveAttribute(
     'data-selected',
     'true',
   );
-  await expect(page.getByTestId('tower-detail')).toContainText('Foyer');
-  await expect(page.getByTestId('tower-detail')).toContainText('Tägliche Kosten');
+  await expect(page.getByTestId('tower-detail')).toHaveCount(0);
+  await expect(page.locator('main .card:visible')).toHaveCount(0);
+  await expect(page.locator('[data-floor-id="lobby"]')).toHaveAccessibleName(/Foyer/);
 
   // HUD shows cash and the day-1 "no data yet" viewer fallback.
   await expect(page.getByTestId('hud-cash')).toContainText('€');
@@ -30,7 +31,7 @@ test('shows the tower, HUD and lobby details on the building screen', async ({ p
   await page.screenshot({ path: `${SHOT_DIR}/building-initial.png` });
 });
 
-test('selecting a floor moves the character and updates the detail panel', async ({ page }) => {
+test('selecting a floor moves the character and announces the destination', async ({ page }) => {
   await german(page);
   const character = page.getByTestId('tower-char');
   await expect(character).toHaveAttribute('data-level', '0');
@@ -40,7 +41,7 @@ test('selecting a floor moves the character and updates the detail panel', async
     'data-selected',
     'true',
   );
-  await expect(page.getByTestId('tower-detail')).toContainText('Studio');
+  await expect(page.locator('.tower-traveling')).toContainText('Studio');
   // walkIn → ride → walk-to-door → door crossing; the character ends on the
   // studio floor (level 4) and the office interior opens after the crossing.
   await expect(character).toHaveAttribute('data-level', '4', { timeout: 5_000 });
@@ -53,7 +54,7 @@ test('selecting a floor moves the character and updates the detail panel', async
     'data-selected',
     'true',
   );
-  await expect(page.getByTestId('tower-detail')).toContainText('Kanal 1');
+  await expect(page.locator('.tower-traveling')).toContainText('Kanal 1');
   await expect(character).toHaveAttribute('data-level', '1', { timeout: 5_000 });
   // Channel 1 opens its schedule interior; step back out to the tower.
   await expect(page.getByTestId('room-view')).toBeVisible({ timeout: 5_000 });
@@ -74,7 +75,7 @@ test('selecting a floor moves the character and updates the detail panel', async
 test('every floor tap target is at least 44 px tall on a phone viewport', async ({ page }) => {
   await german(page);
   const floors = page.locator('.tower-floor');
-  await expect(floors).toHaveCount(6);
+  await expect(floors).toHaveCount(7);
   const heights = await floors.evaluateAll((nodes) =>
     nodes.map((node) => node.getBoundingClientRect().height),
   );

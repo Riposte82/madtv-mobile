@@ -1,7 +1,8 @@
 import { useGame } from '../../app/GameProvider';
 import { playerStation } from '../../app/gameStore';
-import { LOAN_MAX, LOAN_MIN } from '../../engine/config';
-import { loanCapacity, valuationFor } from '../../engine/finance';
+import { LOAN_MAX, LOAN_MIN, MAX_CHANNELS } from '../../engine/config';
+import { liveCellsPerDay } from '../../engine/schedule';
+import { dailyCostsFor, loanCapacity, valuationFor } from '../../engine/finance';
 import { useDisplay } from '../format';
 
 export function FinanceScreen() {
@@ -9,6 +10,7 @@ export function FinanceScreen() {
   const { formatMoney, formatPercent, label } = useDisplay();
   const player = playerStation(state);
 
+  const costs = dailyCostsFor(state, player, liveCellsPerDay(player.schedule));
   const capacity = loanCapacity(state, player);
   const loans = state.loans.filter((loan) => loan.stationId === player.id);
   const outstanding = loans.reduce((sum, loan) => sum + loan.remaining, 0);
@@ -83,6 +85,26 @@ export function FinanceScreen() {
       ))}
       {loans.length === 0 && <p className="empty">{t('finance.none.loans')}</p>}
 
+      <h2 className="section-title">{t('tower.management')}</h2>
+      <div className="card">
+        <div className="kv">
+          <span className="muted">{t('building.channels')}</span>
+          <span>{t('building.owned', { n: player.channels, max: MAX_CHANNELS })}</span>
+        </div>
+        <div className="kv">
+          <span className="muted">{t('building.coverage')}</span>
+          <span>{formatPercent(player.coverage)}</span>
+        </div>
+        <div className="kv">
+          <span className="muted">{t('building.reputation')}</span>
+          <span>{Math.round(player.reputation)} / 100</span>
+        </div>
+        <div className="bar">
+          <span style={{ width: `${Math.min(100, player.reputation)}%` }} />
+        </div>
+      </div>
+      <DailyCostsCard costs={costs} />
+
       <h2 className="section-title">{t('finance.recentDays')}</h2>
       {reports.length === 0 && <p className="empty">{t('rivals.noShare')}</p>}
       {reports.map((report) => (
@@ -118,5 +140,37 @@ export function FinanceScreen() {
         </div>
       ))}
     </div>
+  );
+}
+
+function DailyCostsCard({
+  costs,
+}: {
+  costs: { staff: number; transmitter: number; deadAir: number; total: number };
+}) {
+  const { t } = useGame();
+  const { formatMoney } = useDisplay();
+  return (
+    <>
+      <h2 className="section-title">{t('building.dailyCosts')}</h2>
+      <div className="card">
+        <div className="kv">
+          <span className="muted">{t('building.staff')}</span>
+          <span>{formatMoney(costs.staff)}</span>
+        </div>
+        <div className="kv">
+          <span className="muted">{t('building.transmitter')}</span>
+          <span>{formatMoney(costs.transmitter)}</span>
+        </div>
+        <div className="kv">
+          <span className="muted">{t('building.deadAir')}</span>
+          <span>{formatMoney(costs.deadAir)}</span>
+        </div>
+        <div className="kv">
+          <span className="muted">{t('building.total')}</span>
+          <span className="negative">{formatMoney(costs.total)}</span>
+        </div>
+      </div>
+    </>
   );
 }

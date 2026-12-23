@@ -10,9 +10,9 @@ test('the tower view renders a self-contained station scene', async ({ page }) =
 
   const art = page.locator('.tower-art-bg');
   await expect(art).toBeVisible();
-  await expect(art).toHaveAttribute('viewBox', '0 0 180 180');
+  await expect(art).toHaveAttribute('viewBox', /^0 0 \d+ 216$/);
   await expect(art.locator('image')).toHaveCount(0);
-  await expect(page.locator('.tower-hitbox span')).toHaveCount(6);
+  await expect(page.locator('.tower-hitbox span')).toHaveCount(7);
 
   await page.screenshot({ path: `${SHOT_DIR}/tower-artwork.png` });
 });

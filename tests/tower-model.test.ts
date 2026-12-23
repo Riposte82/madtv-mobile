@@ -48,7 +48,7 @@ const stubTranslate: Translate = (key, params) => {
 };
 
 describe('tower model', () => {
-  it('builds lobby, channel floors, studio and mast in stable order', () => {
+  it('builds lobby, channel floors, studio, advertising and mast in stable order', () => {
     const model = buildTowerModel(makeStation(1));
     expect(model.floors.map((floor) => floor.kind)).toEqual([
       'lobby',
@@ -56,9 +56,10 @@ describe('tower model', () => {
       'channel',
       'channel',
       'studio',
+      'sales',
       'mast',
     ]);
-    expect(model.floors.map((floor) => floor.level)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(model.floors.map((floor) => floor.level)).toEqual([0, 1, 2, 3, 4, 5, 6]);
     expect(model.floors.filter((floor) => floor.kind === 'channel' && floor.owned)).toHaveLength(
       1,
     );

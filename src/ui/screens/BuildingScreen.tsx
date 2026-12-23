@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGame } from '../../app/GameProvider';
 import { playerStation } from '../../app/gameStore';
 import {
@@ -7,7 +7,6 @@ import {
   GENRES,
   MARKETING_PUSH_COST,
   MARKETING_PUSH_POPULARITY_DELTA,
-  MAX_CHANNELS,
   MAX_TOWER_LEVEL,
   PRODUCTION_TIERS,
   PRODUCTION_TIER_IDS,
@@ -18,12 +17,12 @@ import {
   TRANSMITTER_COST_PER_LEVEL,
 } from '../../engine/config';
 import { PRODUCTION_HIT_QUALITY } from '../../engine/events';
-import { dailyCostsFor, transmissionUpgradeCostFor } from '../../engine/finance';
-import { liveCellsPerDay } from '../../engine/schedule';
+import { transmissionUpgradeCostFor } from '../../engine/finance';
 import type { Genre } from '../../engine/types';
 import { genreLabel } from '../labels';
 import { useDisplay } from '../format';
 import { TowerView } from '../tower/TowerView';
+import { Harbour } from '../tower/Harbour';
 import { TowerHUD } from '../tower/TowerHUD';
 import { StationJingle } from '../StationJingle';
 import { RoomView } from '../tower/RoomView';
@@ -34,7 +33,6 @@ import {
   defaultFloorId,
   floorById,
   floorLabel,
-  onAirProgramme,
 } from '../tower/towerModel';
 
 import type { ScreenId } from '../App';
@@ -58,15 +56,15 @@ export function BuildingScreen({ navigate, screen }: { screen: ScreenId; navigat
   const insideArt = insideFloor !== null ? roomArtForFloor(insideFloor) : null;
 
   const corridor = useRef<HTMLElement>(null);
-  const detail = useRef<HTMLElement>(null);
+  const [expanding, setExpanding] = useState(false);
+  const expansion = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (expanding) expansion.current?.showModal();
+  }, [expanding]);
   const handleArrive = useCallback((floorId: string): void => {
     const floor = floorById(modelRef.current, floorId);
     if (floor && roomArtForFloor(floor) !== null) setInsideId(floorId);
-    if (floor && !floor.owned) requestAnimationFrame(() => {
-      // The purchase panel can be below the fold on a small phone.
-      detail.current?.querySelector('h2')?.focus({ preventScroll: true });
-      detail.current?.scrollIntoView({ block: 'nearest' });
-    });
+    if (floor && !floor.owned) setExpanding(true);
     setTraveling(false);
   }, []);
   const handlePhaseChange = useCallback((phase: 'idle' | JourneyPhase): void => {
@@ -74,10 +72,10 @@ export function BuildingScreen({ navigate, screen }: { screen: ScreenId; navigat
   }, []);
   const showCorridor = (): void => {
     setInsideId(null);
+    setExpanding(false);
     requestAnimationFrame(() => {
       const door = corridor.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
       door?.focus({ preventScroll: true });
-      door?.scrollIntoView({ block: 'nearest' });
     });
   };
 
@@ -87,9 +85,6 @@ export function BuildingScreen({ navigate, screen }: { screen: ScreenId; navigat
   };
 
   const panel = screen === 'transmission' || screen === 'production';
-  const live = liveCellsPerDay(player.schedule);
-  const costs = dailyCostsFor(state, player, live);
-  const atMax = player.channels >= MAX_CHANNELS;
   const canAfford = player.cash >= BUILDING_UPGRADE_BASE_COST;
   const towerAtMax = player.towerLevel >= MAX_TOWER_LEVEL;
   const upgradeCost = transmissionUpgradeCostFor(player);
@@ -98,8 +93,8 @@ export function BuildingScreen({ navigate, screen }: { screen: ScreenId; navigat
 
   return (
     <div data-testid="building-screen" data-panel={panel}>
+      {!panel && !insideFloor && <Harbour night={state.cell < 14 || state.cell >= 40}/>}
       <section ref={corridor} className="tower-panel" hidden={insideFloor !== null || panel}>
-        <p className="muted tower-hint">{t('tower.hint')}</p>
         <TowerView
           selectedId={selectedId}
           onSelect={id => {
@@ -115,90 +110,20 @@ export function BuildingScreen({ navigate, screen }: { screen: ScreenId; navigat
         <RoomView hidden={panel} navigate={navigate} floor={insideFloor} onExit={showCorridor} />
       )}
 
-      {!panel && <TowerHUD />}
+      {!panel && <TowerHUD traveling={traveling} selected={selected} inside={!!insideFloor} />}
 
-      <section ref={detail} className="tower-detail" data-testid="tower-detail" hidden={!panel && !traveling && (selected.kind === 'mast' || selected.kind === 'studio')}>
-        <h2 className="section-title" tabIndex={-1}>{floorLabel(t, selected)}</h2>
+      {expanding && <dialog className="sheet expansion-sheet" ref={expansion}
+        aria-labelledby="expansion-title" onCancel={showCorridor}>
+        <h2 id="expansion-title">{floorLabel(t, selected)}</h2>
+        <p>{t('tower.lockedHint')}</p>
+        <button type="button" className="btn primary" disabled={!canAfford} onClick={buyChannel}>
+          {t('building.buyChannel')} · {formatMoney(BUILDING_UPGRADE_BASE_COST)}
+        </button>
+        <button type="button" className="btn" onClick={showCorridor}>{t('common.back')}</button>
+      </dialog>}
 
-        {traveling ? (
-          <p className="muted tower-traveling">{t('tower.traveling')}</p>
-        ) : (
-          <>
-        {selected.kind === 'lobby' && (
-          <>
-            <div className="card">
-              <div className="kv">
-                <span className="muted">{t('building.channels')}</span>
-                <span>{t('building.owned', { n: player.channels, max: MAX_CHANNELS })}</span>
-              </div>
-              <div className="kv">
-                <span className="muted">{t('building.coverage')}</span>
-                <span>{formatPercent(player.coverage)}</span>
-              </div>
-              <div className="kv">
-                <span className="muted">{t('building.reputation')}</span>
-                <span>{Math.round(player.reputation)} / 100</span>
-              </div>
-              <div className="bar">
-                <span style={{ width: `${Math.min(100, player.reputation)}%` }} />
-              </div>
-              <div style={{ marginTop: 12 }}>
-                {atMax ? (
-                  <p className="empty" style={{ margin: 0 }}>
-                    {t('building.maxReached', { n: MAX_CHANNELS })}
-                  </p>
-                ) : (
-                  <button
-                    type="button"
-                    className="btn primary"
-                    disabled={!canAfford}
-                    onClick={buyChannel}
-                  >
-                    {t('building.buyChannel')} · {formatMoney(BUILDING_UPGRADE_BASE_COST)}
-                  </button>
-                )}
-              </div>
-            </div>
-            <DailyCostsCard costs={costs} />
-          </>
-        )}
-
-        {selected.kind === 'channel' && (
-          <div className="card">
-            {selected.owned ? (
-              <>
-                <div className="kv">
-                  <span className="muted">{t('tower.nowOnTv')}</span>
-                  <span>
-                    {title(onAirProgramme(state, player, selected.channelIndex ?? 0)?.title ?? t('tower.offAir'))}
-                  </span>
-                </div>
-                <p className="muted" style={{ margin: '8px 0 0' }}>
-                  {t('tower.scheduleHint')}
-                </p>
-              </>
-            ) : atMax ? (
-              <p className="empty" style={{ margin: 0 }}>
-                {t('building.maxReached', { n: MAX_CHANNELS })}
-              </p>
-            ) : (
-              <>
-                <p className="muted" style={{ marginTop: 0 }}>
-                  {t('tower.lockedHint')}
-                </p>
-                <button
-                  type="button"
-                  className="btn primary"
-                  disabled={!canAfford}
-                  onClick={buyChannel}
-                >
-                  {t('building.buyChannel')} · {formatMoney(BUILDING_UPGRADE_BASE_COST)}
-                </button>
-              </>
-            )}
-          </div>
-        )}
-
+      {panel && <section className="department-tool">
+        <h2 className="section-title">{floorLabel(t, selected)}</h2>
         {screen === 'transmission' && (
           <div className="card">
             <div className="kv">
@@ -370,41 +295,7 @@ export function BuildingScreen({ navigate, screen }: { screen: ScreenId; navigat
             </div>
           </>
         )}
-          </>
-        )}
-      </section>
+      </section>}
     </div>
-  );
-}
-
-function DailyCostsCard({
-  costs,
-}: {
-  costs: { staff: number; transmitter: number; deadAir: number; total: number };
-}) {
-  const { t } = useGame();
-  const { formatMoney } = useDisplay();
-  return (
-    <>
-      <h2 className="section-title">{t('building.dailyCosts')}</h2>
-      <div className="card">
-        <div className="kv">
-          <span className="muted">{t('building.staff')}</span>
-          <span>{formatMoney(costs.staff)}</span>
-        </div>
-        <div className="kv">
-          <span className="muted">{t('building.transmitter')}</span>
-          <span>{formatMoney(costs.transmitter)}</span>
-        </div>
-        <div className="kv">
-          <span className="muted">{t('building.deadAir')}</span>
-          <span>{formatMoney(costs.deadAir)}</span>
-        </div>
-        <div className="kv">
-          <span className="muted">{t('building.total')}</span>
-          <span className="negative">{formatMoney(costs.total)}</span>
-        </div>
-      </div>
-    </>
   );
 }

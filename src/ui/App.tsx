@@ -5,7 +5,7 @@ import type { Speed } from '../app/gameStore';
 import { gameClockLabel } from '../engine/clock';
 import { eraForState } from '../engine/history';
 import type { CommandError } from '../engine/types';
-import { formatDate } from './i18n';
+import { formatDate, formatDateShort } from './i18n';
 import { useDisplay } from './format';
 import { ScheduleScreen } from './screens/ScheduleScreen';
 import { MarketScreen } from './screens/MarketScreen';
@@ -79,7 +79,7 @@ export default function App() {
   const gameOver = !player.alive;
 
   return (
-    <div className="app" onKeyDown={event => {
+    <div className="app" data-stage={screen === 'building'} onKeyDown={event => {
       if (event.key === 'Escape' && screen !== 'building' && !menuOpen && !gameOver &&
           !event.defaultPrevented && !(event.target as Element).closest('dialog')) navigate('building');
     }}>
@@ -88,6 +88,7 @@ export default function App() {
           <div className="header-title">
             <span className="app-name">{t('app.name')}</span>
             <span className="header-date">{formatDate(state.day, lang)}</span>
+            <time className="header-short" aria-label={formatDate(state.day, lang)}>{formatDateShort(state.day, lang)}</time>
             <span className="header-era" data-testid="era-badge">
               {t(state.classic ? 'era.classic' : `era.${eraForState(state).id}`)}
             </span>
@@ -95,7 +96,7 @@ export default function App() {
           <div className="header-clock">{gameClockLabel(state)}</div>
         </div>
         <div className="header-row">
-          <div className="header-cash">
+          <div className="header-cash" data-testid="hud-cash">
             <span className="muted">{t('header.cash')}</span> {formatMoney(player.cash)}
           </div>
           <div className="header-controls">
@@ -140,7 +141,7 @@ export default function App() {
         <strong>{t(`nav.${screen}`)}</strong>
       </div>}
       <main className="app-main" tabIndex={-1} ref={main} aria-label={t(`nav.${screen}`)} key={store.session}>
-        <div hidden={!['building', 'production', 'transmission'].includes(screen)}>
+        <div className="building-host" hidden={!['building', 'production', 'transmission'].includes(screen)}>
           <BuildingScreen navigate={navigate} screen={screen} />
         </div>
         {screen === 'schedule' && (

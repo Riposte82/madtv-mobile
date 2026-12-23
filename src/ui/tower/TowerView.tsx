@@ -1,5 +1,6 @@
-import { TowerArt, Car, Door, Employee } from './TowerArt';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { TowerArt, Car, Door, Employee, trims } from './TowerArt';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { useGame } from '../../app/GameProvider';
 import { playerStation } from '../../app/gameStore';
 import {
@@ -12,31 +13,13 @@ import {
 } from './towerModel';
 import type { JourneyPhase, JourneyStep, TowerFloor } from './towerModel';
 import {
-  TOWER_ART_LAYOUT,
-  floorBand,
-  roofBand,
-  floorBaselinePct,
+  facadeSize, floorBaselinePct, floorY, landing, HEIGHT, ROOF, STOREY,
   roomArtForFloor,
   roomArtLabel,
 } from './roomArt';
 
-const SCREEN_PALETTE = ['#e2574c', '#4c8fe2', '#4ce28a', '#e2c14c', '#b04ce2', '#4cd6e2'];
-
-// Used by TowerHUD for the live programme screen colour.
-export function screenColourFor(programmeId: number): string {
-  return SCREEN_PALETTE[Math.abs(programmeId) % SCREEN_PALETTE.length] ?? '#e2574c';
-}
-
-// Stand beside the door. The crossing animation covers the last 14 grid pixels.
-const waitingX = TOWER_ART_LAYOUT.doorX - 14 / 1.8;
 const staff = [['runner', 1], ['editor', 2], ['sound', 4]] as const;
-
-interface CharState {
-  level: number;
-  // Horizontal position in percent of the artwork.
-  xPct: number;
-  facing: 1 | -1;
-}
+const pct = (n: number, total = HEIGHT) => `${100*n/total}%`;
 
 interface TowerViewProps {
   selectedId: string;
@@ -53,11 +36,19 @@ export function TowerView({ selectedId, onSelect, onArrive, onPhaseChange }: Tow
   const model = buildTowerModel(player);
 
   const [phase, setPhase] = useState<'idle' | JourneyPhase>('idle');
-  const [char, setChar] = useState<CharState>({
-    level: 0,
-    xPct: waitingX,
-    facing: 1,
-  });
+  const frame = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState(() => facadeSize(390, 720));
+  useLayoutEffect(() => {
+    const node = frame.current!;
+    const measure = () => {
+      if (node.clientWidth && node.clientHeight) setSize(facadeSize(node.clientWidth, node.clientHeight));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  const [level, setLevel] = useState(0);
   const [rideMs, setRideMs] = useState(0);
   const [returning, setReturning] = useState(false);
   const [atDoor, setAtDoor] = useState(true);
@@ -93,31 +84,26 @@ export function TowerView({ selectedId, onSelect, onArrive, onPhaseChange }: Tow
         enterable,
         reducedMotion,
       );
-      if (steps === null) return;
+      if (steps === null) { onArrive(floor.id); return; }
       if (steps.length === 0) {
         // Reduced motion: jump straight to the floor and door.
         levelRef.current = floor.level;
         atDoorRef.current = enterable;
         setAtDoor(enterable);
-        setChar({ level: floor.level, xPct: enterable ? waitingX : TOWER_ART_LAYOUT.liftX, facing: 1 });
+        setLevel(floor.level);
         applyPhase('idle');
         onArrive(floor.id);
         return;
       }
       const applyStep = (step: JourneyStep): void => {
-        const layout = TOWER_ART_LAYOUT;
         if (step.phase === 'ride') {
           setRideMs(step.durationMs);
           levelRef.current = floor.level;
-          setChar((c) => ({ level: floor.level, xPct: layout.liftX, facing: c.facing }));
-        } else if (step.phase === 'walkToDoor') {
-          setChar((c) => ({ ...c, xPct: waitingX, facing: 1 }));
-        } else if (step.phase === 'crossDoor') {
+          setLevel(floor.level);
+        }
+        if (step.phase === 'crossDoor') {
           atDoorRef.current = true;
           setAtDoor(true);
-          setChar((c) => ({ ...c, xPct: waitingX, facing: 1 }));
-        } else {
-          setChar((c) => ({ ...c, xPct: layout.liftX, facing: layout.liftX > c.xPct ? 1 : -1 }));
         }
         applyPhase(step.phase);
       };
@@ -153,96 +139,71 @@ export function TowerView({ selectedId, onSelect, onArrive, onPhaseChange }: Tow
           : phase === 'crossDoor'
             ? CROSS_DOOR_MS
             : 0;
-  const { liftCar: car, door } = TOWER_ART_LAYOUT;
-
+  const { units } = size;
+  const { wait, facing } = landing(units, level);
+  const direction = phase === 'walkIn' ? -facing : facing;
+  const x = phase === 'walkToDoor' || atDoor ? wait : units/2;
+  const bottom = `${floorBaselinePct(level)}%`;
   return (
-    <div className="tower-art" role="group" data-testid="tower-view" aria-label={t('tower.title')}>
-      <TowerArt night={state.cell < 14 || state.cell >= 40} channels={player.channels} />
-      {model.floors.filter(f => f.walkable).map(f => (
-        <div key={f.id} aria-hidden="true" className="tower-door" data-door={f.id}
-          data-motion={f.level !== char.level ? 'closed' :
-            phase === 'crossDoor' ? 'enter' : returning ? 'exit' : 'closed'}
-          onAnimationEnd={() => { if (returning) setReturning(false); }}
-          style={{ left: `${door.x}%`, bottom: `${floorBaselinePct(f.level)}%`,
-            width: `${door.w}%`, height: `${door.h}%`, animationDuration: `${CROSS_DOOR_MS}ms` }}>
-          <Door locked={!f.owned} />
-        </div>
-      ))}
-      {staff.map(([role, level]) => (
-        <div key={role} aria-hidden="true" className={`crew stride ${role}`}
-          style={{ bottom: `${floorBaselinePct(level)}%` }}>
-          <Employee role={role} />
-        </div>
-      ))}
-
-      {model.floors.map((floor) => {
-        const box = floor.kind === 'mast' ? roofBand(model.maxLevel) : floorBand(floor.level);
-        const room = roomArtForFloor(floor);
-        const name = floorLabel(t, floor);
-        const label = room ? roomArtLabel(t, room) : name;
-        return (
-          <button
-            key={floor.id}
-            type="button"
-            className="tower-floor tower-hitbox"
-            data-testid={`tower-floor-${floor.kind}`}
-            data-floor-id={floor.id}
+    <div className="tower-frame" ref={frame}>
+      <div className="tower-art tower-front" role="group" data-testid="tower-view"
+        aria-label={t('tower.title')} style={{ width: size.w, height: size.h }}>
+        <TowerArt night={state.cell < 14 || state.cell >= 40} channels={player.channels} width={units}/>
+        {model.floors.filter(f => f.walkable).map(f => (
+          <div key={f.id} aria-hidden="true" className="tower-door" data-door={f.id}
+            data-motion={f.level !== level ? 'closed' :
+              phase === 'crossDoor' ? 'enter' : returning ? 'exit' : 'closed'}
+            onAnimationEnd={() => { if (returning) setReturning(false); }}
+            style={{ left: pct(landing(units, f.level).door-8, units),
+              bottom: `${floorBaselinePct(f.level)}%`, width: pct(16, units),
+              height: pct(18), animationDuration: `${CROSS_DOOR_MS}ms` }}>
+            <Door locked={!f.owned} />
+          </div>
+        ))}
+        {staff.map(([role, floor]) => {
+          const east = floor % 2 !== 0;
+          return <div key={role} aria-hidden="true" className={`crew stride ${role}`}
+            style={{ bottom: `${floorBaselinePct(floor)}%`, width: pct(13, units), height: pct(16),
+              '--from': east ? '64%' : '7%', '--to': east ? '84%' : '27%' } as CSSProperties}>
+            <Employee role={role} />
+          </div>;
+        })}
+        {model.floors.map(floor => {
+          const roof = floor.kind === 'mast';
+          const room = roomArtForFloor(floor);
+          const name = floorLabel(t, floor);
+          const label = !floor.owned ? t('tower.lease') : room ? roomArtLabel(t, room) : name;
+          const centre = roof ? .892*units : landing(units, floor.level).door;
+          const height = roof ? ROOF : STOREY;
+          const y = roof ? 0 : floorY(floor.level);
+          return <button key={floor.id} type="button" className="tower-floor tower-hitbox"
+            data-testid={`tower-floor-${floor.kind}`} data-floor-id={floor.id}
             data-selected={selectedId === floor.id}
             aria-label={name === label ? name : `${name} · ${label}`}
             aria-pressed={selectedId === floor.id}
-            style={{
-              left: `${box.x}%`,
-              top: `${box.y}%`,
-              width: `${box.w}%`,
-              height: `${box.h}%`,
-            }}
+            style={{ left: pct(centre, units), top: `clamp(22px, ${pct(y+height/2)}, calc(100% - 22px))`, height: pct(height),
+              width: roof ? '21%' : '43%', '--trim': trims[floor.level] ?? '#ffcf58',
+              '--sign-size': `${Math.max(11, Math.min(20, size.h / 43, size.w / 24))}px`
+            } as CSSProperties}
             disabled={phase !== 'idle'}
-            onClick={() => {
-              onSelect(floor.id);
-              startJourney(floor);
-            }}
-          >
-            <span>{floor.kind === 'channel' && <small>{t('tower.channelFloor', { n: floor.level })}</small>}
-              {floor.owned ? label : t('tower.locked')}</span>
-          </button>
-        );
-      })}
-
-      <div
-        data-testid="tower-lift"
-        className="tower-lift"
-        aria-hidden="true"
-        style={{
-          left: `${TOWER_ART_LAYOUT.liftX}%`,
-          bottom: `${floorBaselinePct(char.level)}%`,
-          width: `${car.w}%`,
-          height: `${car.h}%`,
-          transitionDuration: phase === 'ride' ? `${rideMs}ms` : '0ms',
-        }}
-      ><Car /></div>
-
-      <div
-        data-testid="tower-char"
-        data-phase={phase}
-        data-level={char.level}
-        data-atdoor={atDoor}
-        aria-hidden="true"
-        className={
-          isWalking
-            ? 'tower-char tower-char-walking stride'
-            : `tower-char${phase === 'crossDoor' ? ' tower-char-crossing' : returning ? ' tower-return' : ''}`
-        }
-        style={{
-          left: `${char.xPct}%`,
-          bottom: `${floorBaselinePct(char.level)}%`,
-          height: `${20 / 1.8}%`,
-          width: `${16 / 1.8}%`,
-          animationDuration: `${CROSS_DOOR_MS}ms`,
-          transitionDuration: `${moveDuration}ms`,
-        }}
-      >
-        <div style={{ transform: `scaleX(${char.facing})`, height: '100%' }}>
-          <Employee role="operator" />
+            onClick={() => { onSelect(floor.id); startJourney(floor); }}>
+            <span>{label}</span>
+            {floor.kind === 'channel' && <small>{t('tower.channelFloor', { n: floor.level })}</small>}
+          </button>;
+        })}
+        <div data-testid="tower-lift" className="tower-lift" aria-hidden="true"
+          style={{ left: '50%', bottom, width: pct(22, units), height: pct(25),
+            transitionDuration: phase === 'ride' ? `${rideMs}ms` : '0ms' }}>
+          <Car/>
+        </div>
+        <div data-testid="tower-char" data-phase={phase} data-level={level}
+          data-atdoor={atDoor} aria-hidden="true"
+          className={isWalking ? 'tower-char tower-char-walking stride'
+            : `tower-char${phase === 'crossDoor' ? ' tower-char-crossing' : returning ? ' tower-return' : ''}`}
+          style={{ left: pct(x, units), bottom, height: pct(20), width: pct(16, units),
+            '--cross': `${facing*81.25-50}%`, animationDuration: `${CROSS_DOOR_MS}ms`,
+            transitionDuration: `${moveDuration}ms` } as CSSProperties}>
+          <div style={{ transform: `scaleX(${direction})`, height: '100%' }}><Employee role="operator" /></div>
         </div>
       </div>
     </div>

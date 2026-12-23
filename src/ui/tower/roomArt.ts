@@ -1,11 +1,11 @@
 import type { Translate } from '../i18n';
 import type { TowerFloor } from './towerModel';
 
-export type RoomArtKey = 'player-office' | 'boss-office' | 'archive' | 'schedule' | 'studio';
+export type RoomArtKey = 'player-office' | 'boss-office' | 'archive' | 'schedule' | 'studio' | 'sales';
 /** Which room artwork a floor opens after the door crossing. null = no room. */
 export function roomArtForFloor(floor: TowerFloor): RoomArtKey | null {
   if (!floor.walkable) return null;
-  if (floor.kind === 'studio') return 'studio';
+  if (floor.kind === 'studio' || floor.kind === 'sales') return floor.kind;
   if (floor.kind === 'lobby') return 'player-office';
   if (floor.kind !== 'channel' || !floor.owned) return null;
   if (floor.channelIndex === 0) return 'schedule';
@@ -13,48 +13,26 @@ export function roomArtForFloor(floor: TowerFloor): RoomArtKey | null {
   return 'boss-office';
 }
 
-// Match TowerArt’s five bays on the 180-unit grid.
-export const TOWER_ART_LAYOUT = {
-  groundPct: 172 / 1.8,
-  bandHeightPct: 28 / 1.8,
-  facade: { x: 6 / 1.8, w: 168 / 1.8 },
-  shaft: { x: 19 / 1.8, w: 23 / 1.8 },
-  door: { x: 92 / 1.8, w: 16 / 1.8, h: 19 / 1.8 },
-  liftCar: { w: 21 / 1.8, h: 24 / 1.8 },
-  liftX: 30.5 / 1.8,
-  doorX: 100 / 1.8,
-} as const;
+// All vertical distances are pixels in the same grid as the building art.
+// Only the corridor length varies with the viewport. Doors and actors stay square-pixel.
+export const HEIGHT = 216;
+export const STOREY = 30;
+export const GROUND = 212;
+export const ROOF = GROUND - 6 * STOREY;
 
-export interface TowerArtBox {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
+export function facadeSize(width: number, height: number) {
+  const availableWidth = width * (width <= height ? .985 : .83);
+  const h = Math.min(height, availableWidth * HEIGHT / 112);
+  const units = 2 * Math.round(Math.min(availableWidth * HEIGHT / h, 480) / 2);
+  return { units, w: units * h / HEIGHT, h };
 }
 
-export function floorBand(level: number): TowerArtBox {
-  return {
-    x: TOWER_ART_LAYOUT.facade.x,
-    y: TOWER_ART_LAYOUT.groundPct - (level + 1) * TOWER_ART_LAYOUT.bandHeightPct,
-    w: TOWER_ART_LAYOUT.facade.w,
-    h: TOWER_ART_LAYOUT.bandHeightPct,
-  };
-}
-
-/** Band above the top floor (transmitter mast / roof). */
-export function roofBand(studioLevel: number): TowerArtBox {
-  return {
-    x: TOWER_ART_LAYOUT.facade.x,
-    y: 0,
-    w: TOWER_ART_LAYOUT.facade.w,
-    h: floorBand(studioLevel).y,
-  };
-}
-
-/** Percent from the bottom where a floor's walking line sits. */
-export function floorBaselinePct(level: number): number {
-  const band = floorBand(level);
-  return 100 - (band.y + band.h) + 3 / 1.8;
+export const floorY = (level: number) => GROUND - (level + 1) * STOREY;
+export const floorBaselinePct = (level: number) => 100 - (floorY(level) + 27) * 100 / HEIGHT;
+export function landing(width: number, level: number) {
+  const facing = level % 2 === 0 ? 1 : -1;
+  const door = Math.round(width * (level % 2 === 0 ? .755 : .245));
+  return { door, facing, wait: door - facing * 13, windowX: width - door };
 }
 
 // Painted work objects, centred in the same 160 × 96 grid as the props.
@@ -63,6 +41,7 @@ type WorkObject = readonly [
   Exclude<import('../App').ScreenId, 'building' | 'transmission'>, number, number, number, number,
 ];
 export const WORK_OBJECTS: Record<RoomArtKey, WorkObject[]> = {
+  sales: [['ads', 103, 37, 61, 48]],
   'player-office': [
     ['stats', 24, 22, 40, 32], ['rivals', 73, 24, 40, 32],
     ['finance', 59, 74, 40, 32], ['ads', 101, 58, 40, 34],
@@ -95,6 +74,7 @@ function prop(id: string, fx: GimmickFx, x: number, y: number): RoomGimmick {
 }
 
 export const ROOM_GIMMICKS: Record<RoomArtKey, RoomGimmick[]> = {
+  sales: [prop('phone', 'shake', 34, 69), prop('sample', 'wobble', 141, 77)],
   'player-office': [prop('mug', 'wobble', 19, 56), prop('plant', 'pop', 137, 54)],
   schedule: [prop('calendar', 'shake', 16, 24), prop('clock', 'pop', 144, 24)],
   studio: [prop('camera', 'wobble', 30, 52), prop('light', 'pop', 63, 16)],
@@ -107,6 +87,7 @@ const ROOM_LABEL_KEY: Record<RoomArtKey, string> = {
   'boss-office': 'room.bossOffice',
   archive: 'room.archive',
   studio: 'tower.studio',
+  sales: 'room.sales',
   schedule: 'room.schedule',
 };
 

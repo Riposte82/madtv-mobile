@@ -6,6 +6,7 @@ const rooms = [
   ['channel-0', 'schedule', 'schedule'],
   ['channel-1', 'archive', 'market'],
   ['studio', 'studio', 'stats'],
+  ['sales', 'sales', 'ads'],
   ['channel-2', 'boss-office', 'finance'],
 ] as const;
 
@@ -36,7 +37,7 @@ test('painted tower, owned rooms, props and exits at actual control sizes', asyn
   test.setTimeout(120_000);
   const touch = !!info.project.use.hasTouch;
   const shot = (name: string) => page.screenshot({
-    path: `artifacts/graphics/${info.project.name}-${name}.png`, scale: 'css',
+    path: `artifacts/tower-focus/${info.project.name}-${name}.png`, scale: 'css',
   });
   const click = (el: Locator) => touch ? el.tap() : el.click();
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -146,7 +147,7 @@ test('lift carries the operator and only the destination door slides open and sh
     return el.getBoundingClientRect().right <= el.closest('svg')!.getBoundingClientRect().left + 1;
   });
   await expect(page.locator('[data-motion="enter"]')).toHaveCount(1);
-  await page.screenshot({ path: `artifacts/graphics/${info.project.name}-crossing.png`, scale: 'css' });
+  await page.screenshot({ path: `artifacts/tower-focus/${info.project.name}-crossing.png`, scale: 'css' });
   await page.getByTestId('room-exit').click();
   await expect(page.locator('[data-door="studio"]')).toHaveAttribute('data-motion', 'exit');
   await expect(page.locator('[data-door="studio"]')).toHaveAttribute('data-motion', 'closed');
@@ -214,5 +215,126 @@ test('studio and roof work by keyboard from day one with a locked third channel'
   await expect(page.locator('.header-cash')).not.toHaveText(cash, { useInnerText: true });
   await page.getByTestId('workflow-back').click();
   await expect(mast).toBeFocused();
-  await expect(page.locator('[data-floor-id="channel-2"]')).toContainText('locked');
+  await expect(page.locator('[data-floor-id="channel-2"]')).toHaveAccessibleName(/locked/);
+});
+
+for (const [width, height] of [[320, 568], [390, 844], [844, 390], [568, 320], [1280, 720]] as const) {
+  test(`fresh launch devotes the viewport to the building and rooms at ${width}x${height}`, async ({ page }, info) => {
+    const touch = !!info.project.use.hasTouch;
+    await page.setViewportSize({ width, height });
+    await page.goto('./');
+    const tower = page.getByTestId('tower-view');
+    await expect(tower).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const main = page.getByRole('main');
+    const usable = (await main.boundingBox())!;
+    expect(usable.height).toBeGreaterThan(height * .82);
+    const checkStage = async (scene: Locator) => {
+      await audit(page);
+      const box = (await scene.boundingBox())!;
+      expect(box.width).toBeGreaterThan(width * (width > height ? .75 : .94));
+      expect(box.height).toBeGreaterThan(usable.height * .85);
+      expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThan(2);
+      expect(box.y + box.height).toBeLessThanOrEqual(height);
+      expect(await main.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+      await expect(page.locator('.tower-detail, .card:visible, .app-nav')).toHaveCount(0);
+    };
+    await checkStage(tower);
+    if (width === 320) await expect(page.locator('.header-short')).toHaveText('1 Jan 91');
+    await expect(page.locator('[data-floor-id]')).toHaveCount(7);
+    expect(await page.locator('[data-door]').evaluateAll(doors => doors.map(door => {
+      const r = door.getBoundingClientRect();
+      return document.elementFromPoint(r.x + r.width/2, r.y + r.height/2)
+        ?.closest('[data-floor-id]')?.getAttribute('data-floor-id') === door.getAttribute('data-door');
+    }))).toEqual(Array(6).fill(true));
+    for (const target of await page.locator('[data-floor-id]').all()) {
+      await expect(target).toBeInViewport({ ratio: .99 });
+    }
+    await page.screenshot({ path: `artifacts/tower-focus/${info.project.name}-fresh-${width}x${height}.png`, scale: 'css' });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await enter(page, 'lobby', touch);
+    const office = page.getByTestId('room-view');
+    await expect(office).toBeVisible();
+    await checkStage(office);
+    await expect(page.getByTestId('room-exit')).toBeInViewport({ ratio: .99 });
+    const actor = (await page.locator('.foyer-actor').boundingBox())!;
+    const exit = (await page.locator('.corridor-door svg').boundingBox())!;
+    expect(actor.x + actor.width / 2).toBeLessThan(exit.x);
+    const desk = (await page.locator('.room-art').boundingBox())!;
+    expect(desk.width).toBeGreaterThan(width * (width > height ? .51 : .94));
+    expect(desk.width / desk.height).toBeCloseTo(5/3, 2);
+    await page.getByTestId('room-go-finance').click();
+    await expect(main).toHaveAccessibleName('Finance');
+    await page.getByTestId('workflow-back').click();
+    await expect(office).toBeVisible();
+    await page.getByTestId('room-exit').click();
+    await expect(tower).toBeVisible();
+  });
+}
+
+test('walk from film rights to scheduling to advertising, book a campaign and exit', async ({ page }, info) => {
+  test.setTimeout(90_000);
+  const touch = !!info.project.use.hasTouch;
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const leave = async (room: string, door: string) => {
+    await page.getByTestId('workflow-back').click();
+    await expect(page.getByTestId('room-view')).toHaveAttribute('data-room', room);
+    await page.getByTestId('room-exit').click();
+    await expect(page.locator(`[data-floor-id="${door}"]`)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator(`[data-door="${door}"]`)).toHaveAttribute('data-motion', 'closed');
+  };
+  await page.goto('./');
+  await button('Pause').click();
+  const wallet = page.getByTestId('hud-cash');
+  const start = await wallet.innerText();
+  await enter(page, 'channel-1', touch);
+  await page.getByTestId('room-go-market').click();
+  await button('Films').click();
+  const film = page.getByTestId('market-title').first();
+  const title = await film.locator('.item-title').innerText();
+  await film.getByRole('button', { name: 'Buy' }).click();
+  await expect(wallet).not.toHaveText(start, { useInnerText: true });
+  await expect(page.locator('.placing-banner')).toContainText(title);
+  // Decline immediate placement. Carry the licence back to the planner in the tower.
+  await leave('archive', 'channel-1');
+
+  await enter(page, 'channel-0', touch);
+  await page.getByTestId('room-go-schedule').click();
+  await button('Choose title').click();
+  await button('Mine').click();
+  await page.getByTestId('market-title').filter({ hasText: title }).getByRole('button', { name: 'Schedule' }).click();
+  await page.locator('button[data-channel="0"][data-cell="32"]').click();
+  await expect(page.getByTestId('sched-block')).toHaveText(title);
+  await leave('schedule', 'channel-0');
+
+  await enter(page, 'sales', touch);
+  await page.getByTestId('room-go-ads').click();
+  await expect(page.getByText('Comet Corner')).toBeVisible();
+  await button('Sign').click();
+  await expect(page.getByTestId('active-contract')).toContainText('0/4');
+  await leave('sales', 'sales');
+  await expect(page.getByTestId('tower-char')).toHaveAttribute('data-level', '5');
+  await expect(page.locator('[data-floor-id="channel-2"]')).toHaveAccessibleName(/locked/);
+  await enter(page, 'channel-0', touch);
+  await page.getByTestId('room-go-schedule').click();
+  await expect(page.getByTestId('sched-block')).toHaveAttribute('data-ads', '1');
+  await leave('schedule', 'channel-0');
+});
+
+test('the 1× minute stays synchronized inside a room and freezes on pause', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  await page.locator('[data-floor-id="lobby"]').click();
+  await expect(page.getByTestId('room-view')).toBeVisible();
+  const clocks = () => page.locator('.header-clock, [data-testid="hud-clock"]').allTextContents();
+  const [start] = await clocks();
+  await expect.poll(clocks).not.toEqual([start, start]);
+  const [minute, broadcast] = await clocks();
+  expect(minute).toBe(broadcast);
+  expect(Number(minute!.slice(-2))).toBe(Number(start!.slice(-2)) + 1);
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  const frozen = await clocks();
+  await page.getByTestId('room-exit').click();
+  await page.waitForTimeout(1200);
+  expect(await clocks()).toEqual(frozen);
 });
